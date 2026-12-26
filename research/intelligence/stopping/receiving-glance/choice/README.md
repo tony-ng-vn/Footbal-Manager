@@ -19,7 +19,7 @@ The 49 remaining choices include all eight openings at both pressing levels.
 | 0.64 | 52 | 26 | 0 | 26 | 6 | 10 | 4 | 0 |
 | 0.86 | 38 | 14 | 1 | 23 | 9 | 9 | 1 | 1 |
 
-After the reference fixture finished, we replayed the [ordinary chooser](rank.ts) on the receiver's observations and required the original kick exactly.
+After the reference fixture finished, we replayed the [ordinary chooser](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/receiving-glance/choice/rank.ts) on the receiver's observations and required the original kick exactly.
 We then tried only the opponent records from the inside glance, keeping the original ball, teammates, run estimates and scoring rules.
 The updated ranking never controlled the player.
 The [protocol](protocol.md) describes which comparisons qualify.
@@ -54,7 +54,7 @@ The two live receivers can look, move and decide differently.
 
 ## When did the player request the pass?
 
-Of the 17 situations with pass strikes in both live replays, 16 had the same [first pass request](../replay.ts) time.
+Of the 17 situations with pass strikes in both live replays, 16 had the same [first pass request](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/receiving-glance/replay.ts) time.
 The remaining pair accounts for the largest change in strike time.
 A request here means a pass intention with positive swing, which can occur after the kick choice.
 We measure from the first request even if the player subsequently changes intention.

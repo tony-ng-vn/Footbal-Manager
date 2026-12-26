@@ -82,6 +82,15 @@ Later changes to defending, dribbler attention, approach and shot-angle valuatio
 Tactical plans stay fixed, unlike the adaptive sidelines in the [release pilot](../release-time/README.md).
 The two studies have different samples and clocks.
 
+The replay script extracts the original probes and tests from the Git revisions for each stage.
+Use a full clone. To inspect the last checkout copies separately, run this from the repository root.
+
+```sh
+snapshot=$(mktemp -d)
+git archive bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb -- research/intelligence/stopping/receiving-glance | tar -xf - -C "$snapshot"
+echo "$snapshot/research/intelligence/stopping/receiving-glance"
+```
+
 Use Bash, Git, Node 24.13.0 and Python 3.12 from the repository root.
 Fetch any missing study commits without switching branches.
 
@@ -96,7 +105,7 @@ bash research/intelligence/stopping/receiving-glance/reproduce.sh
 Open `report.html` in the printed folder.
 The script checks the archived probes, replay invariants and saved scores before building the offline report.
 It uses disposable source copies and leaves gameplay untouched.
-The [unchanged control](replay.ts) matched all 38,432 reference frames, including private views, decisions and events.
+The [unchanged control](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/receiving-glance/replay.ts) matched all 38,432 reference frames, including private views, decisions and events.
 Every physical comparison matched through the original decision and the next incoming state.
 The trace SHA-256 is `670142f91ec33ceb649c97caea6b7ef3d39ac8f2153b2c63ae9235b1eb0ce051`.
 

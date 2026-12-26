@@ -24,7 +24,7 @@ Compare the two existing forecasts using three sets of private information.
 3. **Memory** also includes opponents still in the player's memory but out of sight at the request.
    This is the main comparison.
 
-In every comparison use the [same saved projections](lane.ts) for the paired players.
+In every comparison use the [same saved projections](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/release-time/clearance/lane.ts) for the paired players.
 For every added player, use the native [movement projection](https://github.com/tony-ng-vn/Footbal-Manager/blob/356cf8e22269e303346fb2deef01e34242e87a97/src/small-match/perception/sight.ts#L29-L32) on the player's own belief.
 Account for time already projected since the last sighting.
 Use the same added points for both forecasts.

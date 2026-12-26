@@ -82,6 +82,15 @@ The [strike comparison](clearance/README.md) scores the same movement estimates 
 
 ## Reproduce the pilot
 
+The replay script extracts the original probes and tests from the Git revisions for each stage.
+Use a full clone. To inspect the last checkout copies separately, run this from the repository root.
+
+```sh
+snapshot=$(mktemp -d)
+git archive bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb -- research/intelligence/stopping/release-time | tar -xf - -C "$snapshot"
+echo "$snapshot/research/intelligence/stopping/release-time"
+```
+
 Use Bash, Git, Node 24.13.0 and Python 3.12 from the repository root.
 Fetch missing source commits without changing the checked-out branch.
 The source archives use the engine before the receiving glance and the corrected observer.

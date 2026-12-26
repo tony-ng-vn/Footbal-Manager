@@ -13,7 +13,7 @@ They cannot say that a particular sighting caused an earlier strike.
 
 This [follow-up](protocol.md) used the already inspected pilot.
 We kept the observer, ball and physical movement fixed.
-After each fixture ended, we asked the [original chooser](../visibility.ts) which teammates qualified using the original records, just the updated teammates, just the updated opponents, then both updates.
+After each fixture ended, we asked the [original chooser](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/receiving-glance/visibility.ts) which teammates qualified using the original records, just the updated teammates, just the updated opponents, then both updates.
 The chooser still used its own tests for age, minimum distance and the estimated offside line.
 With the line filter disabled, switching opponents never changed the list.
 
@@ -77,7 +77,7 @@ For each changed outlet, `metres` gives the current distance from the ball and `
 Compare it with `line.actual`.
 The physical checks happen after the private comparisons and never enter a player decision.
 
-The [recount](recount.ts) checks the incoming trace, all 38,432 original frames, both private views and both original lists.
+The [recount](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/receiving-glance/options/recount.ts) checks the incoming trace, all 38,432 original frames, both private views and both original lists.
 It regenerates only the original paths.
 The independent receiving decisions and outcomes in the report come from the pilot trace.
 No new opponents, training or policy selection.

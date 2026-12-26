@@ -51,7 +51,7 @@ This differs from scoring the gap at a fixed 250 ms.
 Report mean absolute error in centimetres for each press and together.
 Count smaller, equal and larger errors for Combined against Recent.
 Show each opening separately and the subsets under pressure, short under pressure and within four metres of the intended lane at the request.
-Use the [original definitions](../score.ts) of short passes and pressure.
+Use the [original definitions](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/release-time/score.ts) of short passes and pressure.
 Call differences in absolute error of at most 1e-9 cm ties to avoid counting numerical noise.
 Also report the 106 clean cases without an interruption from the original choice to the request.
 Include unscored requests, particularly missing strikes and unavailable observations, in coverage.

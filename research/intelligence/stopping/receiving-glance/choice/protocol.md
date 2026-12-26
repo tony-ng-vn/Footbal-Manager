@@ -14,7 +14,7 @@ Do not run a different match policy or select a controller.
 Use one low-priority CPU worker for at most five minutes per recount.
 
 After each trigger, find the first new kick commitment made by the original receiver.
-End at the first stoppage, contact or control by another player, powered strike or three seconds, just as in [the pilot](../outcome.ts).
+End at the first stoppage, contact or control by another player, powered strike or three seconds, just as in [the pilot](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/receiving-glance/outcome.ts).
 Include the choice at the three-second boundary if it is still open.
 An own passive touch does not close the opportunity.
 Process the delivered events before the choice at the same tick.
