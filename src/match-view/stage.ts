@@ -33,5 +33,5 @@ export function stage(canvas: HTMLCanvasElement, pitch: Pitch, players: THREE.Gr
     contact(renderer,scene,camera)
     sightline(camera)
   }
-  return { renderer, world, ball }
+  return { renderer, world, ball, sun }
 }
