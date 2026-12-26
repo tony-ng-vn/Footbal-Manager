@@ -128,13 +128,8 @@ def status(folder, lanes):
     print("\n".join(lines) if busy else "idle")
 
 
-def acquire(slot, lane, start, wait, share=False):
-    # Do not carry a headroom decision through a queue. If an old or
-    # exclusive job blocks sharing, wait for the entire gate instead.
-    if share and try_lock(slot, fcntl.LOCK_SH):
-        os.set_inheritable(slot.fileno(), True)
-        return
-    if not try_lock(slot):
+def lock_until(slot, lane, start, wait, mode):
+    if not try_lock(slot, mode):
         if not wait:
             raise TimeoutError
         with waiting(Path(slot.name).parent, lane):
@@ -147,9 +142,23 @@ def acquire(slot, lane, start, wait, share=False):
             signal.signal(signal.SIGALRM, expired)
             try:
                 signal.setitimer(signal.ITIMER_REAL, remaining)
-                fcntl.flock(slot, fcntl.LOCK_EX)
+                fcntl.flock(slot, mode)
             finally:
                 signal.setitimer(signal.ITIMER_REAL, 0)
+
+
+def acquire(slot, lane, start, wait, share=False):
+    if share:
+        # Both heavy lanes can queue behind a legacy or exclusive holder.
+        # Check capacity only once the gate opens, never before a long wait.
+        lock_until(slot, lane, start, wait, fcntl.LOCK_SH)
+        if headroom():
+            os.set_inheritable(slot.fileno(), True)
+            return
+        # Release before upgrading so two contenders cannot deadlock.
+        # The second wait still counts against the original deadline.
+        fcntl.flock(slot, fcntl.LOCK_UN)
+    lock_until(slot, lane, start, wait, fcntl.LOCK_EX)
     slot.seek(0)
     slot.truncate()
     slot.write(str(os.getpid()))
@@ -205,7 +214,7 @@ def schedule(folder, lane, command, start, wait):
         for name, path in reservations:
             slot = stack.enter_context(path.open("a+"))
             try:
-                share = path == gate and lane != "exclusive" and headroom()
+                share = path == gate and lane != "exclusive"
                 acquire(slot, name, start, wait, share)
             except TimeoutError:
                 print(f"compute: not started after {time.monotonic() - start:.3f}s in queue "
