@@ -48,7 +48,10 @@ test('uneven chunks preserve every event, final frame and private sightings thro
         })
         assert.deepEqual(new Map(decision.tracks.map(p => [p.id, p.age])), new Map(others.map(p => [p.id, p.age])))
         const plan = expected[decision.tick].frame.intents[i]
+        assert.equal(decision.action, plan.action)
         assert.equal(decision.reason, plan.reason)
+        assert.deepEqual(decision.target, { x: Math.fround(plan.target.x), y: Math.fround(plan.target.y) })
+        assert.equal(decision.facing, Math.fround(plan.facing))
         assert.equal(decision.swing, Math.fround(plan.swing))
         assert.equal(decision.chosenAt, plan.chosenAt)
         assert.deepEqual(decision.aim, plan.aim && { x: Math.fround(plan.aim.x), y: Math.fround(plan.aim.y) })
@@ -67,6 +70,29 @@ test('uneven chunks preserve every event, final frame and private sightings thro
     }
     assert.throws(() => archive.frame(441))
   }
+})
+
+test('transferred decisions agree across the packet reason limit', () => {
+  const config = reference(42)
+  config.halfSeconds = 4.65 // 187 ticks. Only 186 * 22 possible reasons fit in 12 bits.
+  const [compact, wide] = [186, 187].map(size => {
+    const archive = new Archive()
+    for (const packet of record(config, size)) {
+      const transfer = packetArrays(packet).map(a => a.buffer)
+      archive.append(structuredClone(packet, { transfer }))
+    }
+    return archive
+  })
+  let decisions = 0
+  for (let t = wide.end; t >= 0; t--) {
+    if (wide.traceTick(t) !== t) continue
+    for (let i = 0; i < wide.roster.length; i++) {
+      assert.deepEqual(compact.inspect(t, i), wide.inspect(t, i))
+      decisions++
+    }
+  }
+  const bytes = (a: Archive) => a.packets.reduce((sum, p) => sum + p.decisions.byteLength, 0)
+  assert.equal(bytes(wide) - bytes(compact), 12 * decisions)
 })
 
 test('a keeper sees only their last recorded estimate with elapsed time, including after a seek', () => {
