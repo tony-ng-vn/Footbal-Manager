@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { summarize, verifyClears } from './stability-report.mjs'
+import { steering, summarize, verifyClears } from './stability-report.mjs'
 
 test('link consecutive carries through own control, break on outside contact and track fresh plans', () => {
   const trace = [], events = []
@@ -65,4 +65,13 @@ test('own deflection preserves a carry sequence but does not count as recovery',
     { player: 'b', team: 1, kind: 'control', time: .8 }]
   const r = summarize({ trace, events }, true)
   assert.deepEqual([r.afterCarry_opponent, r.afterCarry_self], [1, 0])
+})
+
+test('several steering ticks can follow one carry and a later deflection', () => {
+  const steer = { kind: 'steer', player: 'a', rule: 'pursue' }
+  const events = [{ player: 'a', kind: 'strike', decisionTick: 6, action: 'carry' },
+    { player: 'a', kind: 'touch', decisionTick: 9 }]
+  const trace = [{ ...steer, rule: 'coast', tick: 7 }, ...[8, 9, 10].map(tick => ({ ...steer, tick }))]
+  assert.deepEqual(steering({ trace, events }),
+    { coast: 1, pursue: 3, coastAfterCarry: 1, pursueAfterCarry: 2, affectedCarries: 1 })
 })
