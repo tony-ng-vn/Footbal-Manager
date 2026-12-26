@@ -16,8 +16,9 @@ import time
 import numpy as np
 import torch
 
-from common import ARTIFACTS, BASELINE, EXPERIMENT, HERE, OBS, REWARD, STATE, spec, symmetric, write_json
+from common import ARTIFACTS, BASELINE, EXPERIMENT, HERE, OBS, REWARD, STATE, spec, symmetric
 from bridge import Bridge, job, seeds
+from checkpoint import Checkpoint
 from ppo import PPO, collect, from_json, mlp, to_json
 
 
@@ -64,19 +65,12 @@ def main():
     actor, critic = symmetric(net), mlp([STATE, 64, 64, 1])
     learner = PPO(actor, critic, head="gaussian", lr=a.lr, critic_lr=a.critic_lr, gamma=a.gamma, lam=a.lam, epochs=a.epochs,
                   minibatch=4096, hz=20, central=True, seed=a.seed)
-    iteration, games, cpu = 0, 0, 0.
-    state_file = out / "state.pt"
-    if state_file.exists():
-        state = torch.load(state_file, weights_only=False)
-        net.load_state_dict(state["net"])
-        critic.load_state_dict(state["critic"])
-        learner.opt.load_state_dict(state["opt"])
-        learner.generator.set_state(state["generator"])
-        iteration, games, cpu = state["iteration"], state["games"], state["cpu"]
-        print(f"resuming {a.name} at iteration {iteration}", flush=True)
-    else:
-        write_json(out / "weights" / "it-000.json", to_json(net))
-        write_json(out / "config.json", vars(a))
+
+    def export(i, settings):
+        return out / "weights" / f"it-{i:03d}.json", json.dumps(to_json(net), indent=1) + "\n"
+
+    run = Checkpoint(learner, out, a, export, log=log_file, net=net)
+    iteration, games, cpu = run.iteration, run.games, run.cpu
     base_profile = profile_arg(a.profile) if a.profile else None
     opponents = a.opponents.split(",")
     dev = seeds(EXPERIMENT, "train", a.eval_openings, 45_000_000)
@@ -119,7 +113,6 @@ def main():
             cpu += sum(r["ms"] for r in results) / 1000
             row = {"iteration": iteration, "games": games, "std": round(std, 4), "trainGd": round(gd, 4), "trainGoals": round(goals, 4),
                    **{k: (round(v, 5) if isinstance(v, float) else v) for k, v in stats.items()}}
-            write_json(out / "weights" / f"it-{iteration:03d}.json", to_json(net))
             if a.eval_every and iteration % a.eval_every == 0:
                 # Exploration off, both sides, fixed development openings from the train split.
                 calm = learner_spec(std, to_json(net))
@@ -131,10 +124,7 @@ def main():
                 row["games"] = games
             row["seconds"] = round(time.monotonic() - started, 1)
             row["cpuSeconds"] = round(cpu, 1)
-            with log_file.open("a") as f:
-                f.write(json.dumps(row) + "\n")
-            torch.save({"net": net.state_dict(), "critic": critic.state_dict(), "opt": learner.opt.state_dict(),
-                        "generator": learner.generator.get_state(), "iteration": iteration, "games": games, "cpu": cpu}, state_file)
+            run.commit(row, games=games, cpu=cpu)
             print(json.dumps(row), flush=True)
 
 

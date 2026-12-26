@@ -23,6 +23,7 @@ import torch
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "train"))
 from bridge import REPO, Bridge, job, seeds  # noqa: E402
+from checkpoint import Checkpoint  # noqa: E402
 from ppo import PPO, collect, from_json, mlp, to_json  # noqa: E402
 
 EXPERIMENT = "03-release-timing-ppo"
@@ -75,21 +76,17 @@ def main():
     critic = mlp([OBS, a.hidden, 1])
     learner = PPO(actor, critic, head="categorical", lr=a.lr, critic_lr=3e-3, gamma=a.gamma, lam=.9, hz=20, epochs=4,
                   minibatch=1024, entropy=a.entropy, seed=a.seed)
-    state_file, log_file = out / "state.pt", out / "training.jsonl"
-    start = 0
-    if state_file.exists():
-        state = torch.load(state_file, weights_only=False)
-        actor.load_state_dict(state["actor"]); critic.load_state_dict(state["critic"]); learner.opt.load_state_dict(state["opt"])
-        learner.generator.set_state(state["generator"])
-        start = state["iteration"]
-        print(f"resuming {out} at iteration {start}", flush=True)
-    else:
-        (out / "specs" / "iter-000.json").write_text(json.dumps(spec(to_json(actor), kicks, a.max_wait, "ppo-000")))
-        (out / "config.json").write_text(json.dumps(vars(a), indent=1))
+
+    def export(i, settings):
+        if i % settings["every"] == 0 or i == settings["iters"]:
+            policy = spec(to_json(actor), kicks, a.max_wait, f"ppo-{i:03d}")
+            return out / "specs" / f"iter-{i:03d}.json", json.dumps(policy)
+
+    run = Checkpoint(learner, out, a, export)
     names = a.opponents.split(",")
 
     with Bridge() as bridge:
-        for it in range(start, a.iters):
+        for it in range(run.iteration, a.iters):
             began = time.monotonic()
             me = spec(to_json(actor), kicks, a.max_wait, "learner")
             jobs = []
@@ -112,14 +109,7 @@ def main():
                    "reconsider": round(float((act == 2).float().mean()), 4), "kl": round(stats["kl"], 5),
                    "explained": round(stats["explained"], 4), "value_loss": round(stats["value_loss"], 5),
                    "cpu": round(sum(r["ms"] for r in results) / 1000, 1), "seconds": round(time.monotonic() - began, 1)}
-            with log_file.open("a") as f:
-                f.write(json.dumps(row) + "\n")
-            partial = state_file.with_suffix(".tmp")
-            torch.save({"actor": actor.state_dict(), "critic": critic.state_dict(), "opt": learner.opt.state_dict(),
-                        "generator": learner.generator.get_state(), "iteration": it + 1}, partial)
-            partial.replace(state_file)
-            if (it + 1) % a.every == 0 or it + 1 == a.iters:
-                (out / "specs" / f"iter-{it + 1:03d}.json").write_text(json.dumps(spec(to_json(actor), kicks, a.max_wait, f"ppo-{it + 1:03d}")))
+            run.commit(row)
             print(json.dumps(row), flush=True)
 
 
