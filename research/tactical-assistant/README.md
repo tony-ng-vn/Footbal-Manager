@@ -2,7 +2,7 @@
 
 This local study asks whether an instruction that looks useful after one minute still looks useful later, and whether the assistant would benefit from more things to change. Read the [pilot result](result.md), [decision rules](protocol.md) and [Fireworks zero-dollar conditions](fireworks.md).
 
-The [local baseline study](baseline.md) trains and evaluates two small policy trees on separate seeds.
+The [local baseline study](baseline.md) trains and evaluates two small policy trees on separate seeds. The [later-window study](windows.md) compares rules and trees with and without short passing options, pressure escapes and controlled breaches behind the line.
 
 ## Reproduce locally
 
