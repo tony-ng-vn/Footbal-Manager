@@ -182,3 +182,22 @@ test('a warm reader and a cold reader agree after skipped epochs and nested edit
   rows[0].weights.w[0][1] = 2
   assert.deepEqual(append(), rows)
 })
+
+test('only identical history requests share a serialized reply', t => {
+  const history = createHistoryRange()
+  const file = '{"id":"run","snapshots":[{"epoch":0,"score":1},{"epoch":1}]}'
+  const prefix = JSON.parse(history(file, '0-0')!).revision
+  const append = history(file, '1-1', prefix)
+  const parse = t.mock.method(JSON, 'parse')
+  assert.equal(history(file, '1-1', prefix), append)
+  assert.equal(parse.mock.callCount(), 0)
+  parse.mock.restore()
+
+  const corrected = file.replace('"score":1', '"score":2')
+  for (const [text, range, revision] of [
+    [file, '1-1', 'unknown'], [file, '1-1'], [file, '0-1'], [file, '1-1', prefix],
+    [corrected, '1-1', prefix], [corrected.replace('"epoch":0', '"epoch":9'), '1-1', prefix],
+  ]) {
+    assert.equal(history(text, range, revision), createHistoryRange()(text, range, revision))
+  }
+})
