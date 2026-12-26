@@ -24,10 +24,13 @@ function simulate(control, seconds, decide, plan) {
   }
 }
 
-export function baseline(control) {
+export function baseline(control, observe) {
   const decisions = []
   const plans = new Map()
-  const frames = simulate(control, 180, d => { decisions.push(structuredClone(d)) }, (belief, commitment) => {
+  const frames = simulate(control, 180, (d, facts) => {
+    decisions.push(structuredClone(d))
+    observe?.(d, facts)
+  }, (belief, commitment) => {
     const latest = decisions.at(-1)
     if (latest && latest.belief.tick === belief.tick && latest.belief.self.id === belief.self.id)
       plans.set(key(latest), structuredClone(commitment))
@@ -38,12 +41,13 @@ export function baseline(control) {
 
 // Restore all memories and physical state from kickoff. Compare the entire
 // prefix, the focal menu and the pre-execution state, including other intents.
-export function replay(base, d, index) {
+export function replay(base, d, index, observe) {
   const { tick, self } = d.belief
   const end = tick + horizon * hz
   const reranks = []
   let hits = 0, plan
-  const frames = simulate(base.control, end / hz, row => {
+  const frames = simulate(base.control, end / hz, (row, facts) => {
+    if (row.belief.tick >= tick) observe?.(row, facts)
     if (row.belief.self.id !== self.id || row.belief.tick < tick) return
     if (row.belief.tick === tick) {
       assert.deepEqual(row, d)
