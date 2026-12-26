@@ -52,7 +52,7 @@ export function simplify(source: BufferGeometry, detail: Detail) {
     if (position.getY(i)<.001) locks[i] = 1
     data.set(normal.array.subarray(i*3,i*3+3),i*stride)
     data.set(uv.array.subarray(i*2,i*2+2),i*stride+3)
-    for (let k=0;k<2;k++) {
+    for (let k=0;k<skinWeight.itemSize;k++) {
       const joint = skinIndex.array[i*4+k]
       data[i*stride+5+joint] += skinWeight.array[i*4+k]
     }
