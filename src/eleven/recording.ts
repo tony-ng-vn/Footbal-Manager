@@ -52,12 +52,16 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
   }
   let current = advance()
   let previous: MatchFrame['intents'] = []
+  // Only the trimmed copies leave the generator. Even if every tick has a
+  // trace, one packet's scratch space is enough for the whole recording.
+  const capacity = Math.min(size, last + 1) * n
+  const decisions = new Float32Array(capacity * mind)
+  const ages = new Uint8Array(capacity * n)
   for (let first = 0; first <= last; first += size) {
     const count = Math.min(size, last - first + 1)
     const poses = new Float32Array(stride * count)
     const rows = new Int32Array(count).fill(-1)
-    const decisions = new Float32Array(count * n * mind)
-    const ages = new Uint8Array(count * n * n).fill(absent)
+    ages.fill(absent, 0, count * n * n) // A previously visible track may now be missing.
     const turns = new Float32Array(count * turn.length)
     const packet: Packet = { first, count, turns, poses, rows, decisions, ages, reasons: [], events: [], hits: [], changes: [] }
     let traces = 0
@@ -115,10 +119,21 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
           code = packet.reasons.push(plan.reason) - 1
           reasons.set(plan.reason, code)
         }
-        decisions.set([actions.indexOf(plan.action), code, plan.target.x, plan.target.y, plan.facing,
-          plan.swing, plan.aim?.x ?? NaN, plan.aim?.y ?? NaN, view.ball?.age ?? -1,
-          view.ball?.x ?? NaN, view.ball?.y ?? NaN, view.ball?.vx ?? NaN, view.ball?.vy ?? NaN,
-          plan.chosenAt ?? -1], row * mind)
+        let d = row * mind
+        decisions[d++] = actions.indexOf(plan.action)
+        decisions[d++] = code
+        decisions[d++] = plan.target.x
+        decisions[d++] = plan.target.y
+        decisions[d++] = plan.facing
+        decisions[d++] = plan.swing
+        decisions[d++] = plan.aim?.x ?? NaN
+        decisions[d++] = plan.aim?.y ?? NaN
+        decisions[d++] = view.ball?.age ?? -1
+        decisions[d++] = view.ball?.x ?? NaN
+        decisions[d++] = view.ball?.y ?? NaN
+        decisions[d++] = view.ball?.vx ?? NaN
+        decisions[d++] = view.ball?.vy ?? NaN
+        decisions[d++] = plan.chosenAt ?? -1
         for (const q of view.others)
           ages[row * n + identities.get(q.id)!] = Math.round(q.age * TICK_HZ)
       }
