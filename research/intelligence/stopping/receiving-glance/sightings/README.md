@@ -63,7 +63,7 @@ Keep that approach in the sighting and outcome counts.
 
 In 39 of the 49 comparable choices, the early receiver had seen at least one initially hidden rival sooner.
 Only five retained a different record for any of those rivals.
-We [replayed the waiting player's choice](decision.ts) with just those rivals' records replaced, then the remaining rivals and then all rivals.
+We [replayed the waiting player's choice](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/receiving-glance/sightings/decision.ts) with just those rivals' records replaced, then the remaining rivals and then all rivals.
 The player's ball, teammates, run estimates and scoring rules stayed fixed.
 The records include later observations and estimates of motion.
 These comparisons isolate information available to the choice.

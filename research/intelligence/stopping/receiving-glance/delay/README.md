@@ -73,7 +73,7 @@ No controller or further evaluation was selected.
 These 90 opportunities came from 32 one-minute development fixtures against one unfamiliar squad with fixed plans and both assignments of sides.
 They share eight openings.
 The [summary](results.json) keeps each opening together and includes the usual receiver as a separate reference.
-The [replay](audit.ts) checked all 38,432 original frames and both earlier histories against the [execution audit](../execution/README.md).
+The [replay](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/receiving-glance/delay/audit.ts) checked all 38,432 original frames and both earlier histories against the [execution audit](../execution/README.md).
 It compared private views through the first change in a movement command or the close of the opportunity, whichever came first.
 Only 85 immediate paths still supported that comparison at 250 ms.
 The pilot could inspect all 90 at that instant because it held the original movement fixed.

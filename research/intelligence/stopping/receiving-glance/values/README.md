@@ -92,7 +92,7 @@ Read `bids.json` for all 1,641 scored candidates across 100 rankings, including 
 Of these, the 98 matched rankings contain 725 passes, 588 carries and 294 shots.
 The [saved summary](results.json) includes all 16 opening and press groups and the six fixed-target comparisons.
 
-The [recorder](record.awk) adds two lines in a temporary copy of the archived chooser.
+The [recorder](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/receiving-glance/values/record.awk) adds two lines in a temporary copy of the archived chooser.
 We verify the first maximum, all candidates in order, their benefits and both winners against the untouched chooser.
 The [diagnostic protocol](protocol.md) keeps all comparisons on the same 32 reference paths from 78700000 through 78700007.
 The original observations and decisions matched byte for byte.

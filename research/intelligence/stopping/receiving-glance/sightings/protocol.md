@@ -53,7 +53,7 @@ Count both player records and affected opportunities, since a receiver can see o
 Repeated players and approaches in the same opening are dependent.
 
 For earlier opponents, check whether a different track survives at the limit.
-Separate changed presence or age from equal age with different estimated motion, using the [existing sensor comparison](../windows/history.ts).
+Separate changed presence or age from equal age with different estimated motion, using the [existing sensor comparison](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/receiving-glance/windows/history.ts).
 An earlier sighting can become irrelevant after both players look again.
 Compare the recorded pass requests, strikes and intended teammates from both paths, including missed passes.
 Retain cases with no new choice or no earlier sighting.

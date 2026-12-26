@@ -97,11 +97,11 @@ It cannot assign the entire impulse to the latest choice.
 ## Verification and limits
 
 The [protocol](protocol.md) uses the original fixture, private views and command clock.
-The [observer](trace.ts) reproduces each receiver on copied inputs from kickoff and checks its view and command against the actual branch.
+The [observer](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/receiving-glance/execution/trace.ts) reproduces each receiver on copied inputs from kickoff and checks its view and command against the actual branch.
 A new kick gets a new identity even if the player selects the same teammate again.
-The [native ranking](../choice/rank.ts) recovers the intended teammate from the chosen option.
+The [native ranking](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/receiving-glance/choice/rank.ts) recovers the intended teammate from the chosen option.
 A contact delivered on the next observation belongs to the preceding [physical interval](https://github.com/tony-ng-vn/Footbal-Manager/blob/356cf8e22269e303346fb2deef01e34242e87a97/src/small-match/engine.ts#L119-L158).
-The [link](link.ts) keeps other actions, interventions, simultaneous contacts, stoppages and timeouts separate.
+The [link](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/receiving-glance/execution/link.ts) keeps other actions, interventions, simultaneous contacts, stoppages and timeouts separate.
 
 The ordinary paths matched all 32 original match digests.
 Both branches matched the saved event batches, pass requests and outcomes.

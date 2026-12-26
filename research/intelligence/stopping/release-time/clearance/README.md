@@ -35,7 +35,7 @@ Better and worse count the change from the recent reading to both readings.
 
 Groups overlap and there were no ties.
 Short means at most 13 m to the aim.
-[Pressure](../score.ts) and the distance of the nearest tracked opponent to the lane are measured at the request.
+[Pressure](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/release-time/score.ts) and the distance of the nearest tracked opponent to the lane are measured at the request.
 Of [310 requests](../README.md), 176 had no qualifying pass within one second.
 Another 18 did not meet the uninterrupted first-request rule.
 All remaining 116 had comparable sightings and distinct strikes.

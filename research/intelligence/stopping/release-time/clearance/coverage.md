@@ -27,7 +27,7 @@ The [native projection](https://github.com/tony-ng-vn/Footbal-Manager/blob/356cf
 Mean absolute error is in centimetres.
 Better, tied and worse compare both observations with the recent observation alone on the same request.
 The three-sighting forecast here is also scored against all eleven opponents.
-Short under pressure uses [the same rule](../score.ts) as the original timing pilot.
+Short under pressure uses [the same rule](https://github.com/tony-ng-vn/Footbal-Manager/blob/bf0c97a3dd3973a97a81ff9147a65a680b9a9cfb/research/intelligence/stopping/release-time/score.ts) as the original timing pilot.
 
 | Initial press | Group | Included | Strikes | Recent | Both | Better | Tied | Worse |
 |---|---|---|---:|---:|---:|---:|---:|---:|
