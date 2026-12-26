@@ -491,8 +491,6 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
   document.addEventListener('pointerdown', outside)
   document.addEventListener('focusin', outside)
 
-  select('scenario').onchange = () => location.assign('/' + select('scenario').value)
-  window.addEventListener('pageshow', () => { select('scenario').value = '' })
   document.addEventListener('visibilitychange', () => { last = performance.now() })
   button('play').onclick = () => {
     if (!run.clock.paused) run.clock.step(0)

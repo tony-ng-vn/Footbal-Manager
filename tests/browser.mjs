@@ -290,12 +290,13 @@ await withBrowser(async page => {
   await page.locator('#grid i', {hasText:'#7 received'}).waitFor()
 
   // The same strike must be inspectable without downloading the 3D renderer.
-  await page.addInitScript(() => {
+  const disableWebGL = () => {
     const get = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
       return kind === 'webgl2' ? null : get.call(this, kind, ...args)
     }
-  })
+  }
+  await page.addInitScript(disableWebGL)
   await page.setViewportSize({width:390, height:844})
   await page.goto(`/?seed=42&tick=${tick}&event=${index}`)
   await page.waitForSelector('#panel')
@@ -305,6 +306,26 @@ await withBrowser(async page => {
   await shot('match-map')
   const assets = await page.evaluate(() => performance.getEntriesByType('resource').map(r => new URL(r.name).pathname))
   assert.deepEqual(assets.filter(path => /\/(three[./]|motion\/)/.test(path)), [])
+
+  // A dropped map import should preserve the replay. A lasting outage must still let us leave.
+  const interrupted = await page.context().browser().newPage()
+  interrupted.on('pageerror', error => errors.push(error.message))
+  await interrupted.addInitScript(disableWebGL)
+  let attempts = 0
+  await interrupted.route('**/src/match-view/map.ts*', route =>
+    ++attempts === 2 ? route.continue() : route.abort('connectionreset'))
+  await interrupted.goto(page.url())
+  await interrupted.waitForSelector('#panel')
+  assert.equal(attempts, 2)
+  assert.equal(await interrupted.inputValue('#event'), String(index))
+  await interrupted.reload()
+  await interrupted.getByRole('alert').waitFor()
+  assert.match(await interrupted.textContent('#error'), /Reload/)
+  assert.equal(attempts, 4)
+  await interrupted.selectOption('#scenario', 'ball.html')
+  await interrupted.waitForURL('**/ball.html')
+  assert.deepEqual(errors, [])
+  await interrupted.close()
 
   // Return to a completed review before its idle timer fires. More returns
   // during the same request should cause just one follow-up after the 304.
