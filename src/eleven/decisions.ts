@@ -1,22 +1,19 @@
 import { TICK_HZ } from '../types.ts'
-import { OFFSET } from '../possession.ts'
 import { postDeflection } from '../small-match/rules/frame.ts'
-import { atan2, sin, cos } from '../small-match/angles.ts'
+import { angle, atan2, sin, cos, wrap } from '../small-match/angles.ts'
 import { arrival, receptionTime } from '../small-match/perception/reach.ts'
 import { roll } from '../small-match/perception/sight.ts'
 import { readLine } from '../small-match/perception/line.ts'
 import { trackBall } from '../small-match/perception/gaze.ts'
 import { intercept, makeBrain, pursuitSeconds } from '../small-match/player.ts'
 import { attacks, retreat } from '../small-match/rules/boundary.ts'
-import { approachTime, bodyRadius, bootRadius, running } from '../small-match/model.ts'
+import { OFFSET, approachTime, distance, inside, limit, bodyRadius, bootRadius, running } from '../small-match/model.ts'
 import type { Belief, Brain, Direction, Intent, Point, Runner, Support, Team } from '../small-match/model.ts'
 import type { Ground } from './formation.ts'
 import { opening } from './offers.ts'
 import type { Plan, Role } from './coaching.ts'
 
 const clamp = (x: number, low: number, high: number) => Math.max(low, Math.min(x, high))
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
-const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
 export type Ability = { peripheral: number, lead: number }
 export type Observe = (belief: Belief, intent: Intent) => void
 export type BrainOptions = NonNullable<Parameters<typeof makeBrain>[1]>
@@ -51,10 +48,15 @@ function checkShoulder({ self, ball }: Belief, sign: Direction, pitch: Ground) {
   if (remaining < .25 || remaining > .8) return
   const pass = angle(self, ball)
   const forward = angle(self, { x: sign * pitch.length / 2, y: 0 })
-  const turn = atan2(sin(forward - pass), cos(forward - pass))
+  const turn = wrap(forward - pass)
   // A forward-facing receiver can already see this part of the field.
   if (Math.abs(turn) < Math.PI / 2) return
   return pass + Math.sign(turn) * 75 * Math.PI / 180
+}
+
+function glanceInside(self: Point, look: number, direction: number, pitch: Ground, arc: number) {
+  const ahead = Math.min(9, pitch.length / 2 - direction * self.x)
+  return look + limit(wrap(atan2(-self.y, direction * ahead) - look), arc)
 }
 
 // During the first strides after a touch, look towards a short outlet
@@ -62,10 +64,7 @@ function checkShoulder({ self, ball }: Belief, sign: Direction, pitch: Ground) {
 // The sensor still has to turn, see past defenders and remember the lane.
 function lookInside({ justTouched, self, ball }: Belief, sign: Direction, pitch: Ground) {
   if (!justTouched || !ball || ball.age || distance(self, ball) > 2.5) return
-  const foot = angle(self, ball)
-  const ahead = Math.min(9, pitch.length / 2 - sign * self.x)
-  const turn = atan2(-self.y, sign * ahead) - foot
-  return foot + clamp(atan2(sin(turn), cos(turn)), -Math.PI / 3, Math.PI / 3)
+  return glanceInside(self, angle(self, ball), sign, pitch, Math.PI / 3)
 }
 
 // When there is time for a glance, check the inside shoulder for cover.
@@ -81,10 +80,7 @@ function checkCover(view: Belief, sign: Direction, pitch: Ground, phase: Phase) 
   if (ball.age || gap < 1.6 || gap > 6) return look
   if (phase.glance === undefined || tick - phase.glance >= TICK_HZ) phase.glance = tick
   if (tick - phase.glance >= .2 * TICK_HZ) return look
-  const behind = Math.min(9, pitch.length / 2 + sign * self.x)
-  const turn = atan2(-self.y, -sign * behind) - look
-  const limit = 75 * Math.PI / 180
-  return look + clamp(atan2(sin(turn), cos(turn)), -limit, limit)
+  return glanceInside(self, look, -sign, pitch, 75 * Math.PI / 180)
 }
 
 // Anticipate a roll across our own goal line using only the keeper's
@@ -185,7 +181,7 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
     if (!dribbling) {
       if (reach >= Math.min(1.5, gap - .45) || future >= 1.6) continue
       const turn = angle(p, next) - p.facing
-      const seconds = Math.abs(atan2(sin(turn), cos(turn))) / running.turn
+      const seconds = Math.abs(wrap(turn)) / running.turn
       if (seconds > arrival(self, next) + p.age) continue
     }
     if (!screened(p, ball, pitch)) { carrier = p; nearest = reach }
@@ -265,7 +261,7 @@ function nextTouch(view: Belief, pitch: Ground) {
   // Discount a distant prediction over the last second of the search.
   const first = Math.min(us, them)
   if (first >= pursuitSeconds) return 0
-  return clamp((them - us) / lead, -1, 1) * Math.min(1, pursuitSeconds - first)
+  return limit((them - us) / lead, 1) * Math.min(1, pursuitSeconds - first)
 }
 
 function readControl(state: Phase, view: Belief, ally: number, enemy: number, pitch: Ground) {
@@ -275,7 +271,7 @@ function readControl(state: Phase, view: Belief, ally: number, enemy: number, pi
     // A couple of strides separate clear control from a contested touch.
     // Discount a ball out of reach and an old estimate of its position.
     const proximity = clamp((6 - Math.min(ally, enemy)) / 4, 0, 1)
-    const near = proximity ? clamp((enemy - ally) / 2, -1, 1) * proximity : 0
+    const near = proximity ? limit((enemy - ally) / 2, 1) * proximity : 0
     // At a jog, closeness still matters. By sprint speed the next
     // reachable point matters more than who is near the ball right now.
     const ball = view.ball!
@@ -308,24 +304,24 @@ export function runFacing(self: Runner, ball: Point, target: Point) {
   // Compare the two turns from the current stance. Near a run directly
   // away from the ball there are two possible leading shoulders. Measuring
   // from the ball instead would swap them as the bearing crosses behind.
-  const relative = (heading: number) => atan2(sin(heading - self.facing), cos(heading - self.facing))
+  const relative = (heading: number) => wrap(heading - self.facing)
   const watch = relative(look)
   const run = relative(atan2(y, x))
   // Keep the ball within a head turn and peripheral vision (2.3 radians).
   const arc = run - watch
-  let open = clamp(arc, -2.3, 2.3)
+  let open = limit(arc, 2.3)
   if (Math.abs(arc) > Math.PI) {
     // The other shoulder becomes useful when the run goes behind us.
     // A sideways stride can hold its stance. Running backwards cannot.
     const change = Math.max(0, -cos(run))
-    const other = clamp(atan2(sin(arc), cos(arc)), -2.3, 2.3)
+    const other = limit(wrap(arc), 2.3)
     open += change * (other - open)
   }
   // While running, ask for a turn the next planted stride can follow.
   // At speed v, changing the velocity heading at w requires v*w m/s^2.
   const speed = Math.hypot(self.vx, self.vy)
   const rate = Math.min(running.turn, running.acceleration / (speed || 1))
-  return self.facing + clamp((watch + open * stride) / approachTime, -rate, rate) / TICK_HZ
+  return self.facing + limit((watch + open * stride) / approachTime, rate) / TICK_HZ
 }
 
 // Judge the space left behind a proposed step, even when currently the
@@ -431,14 +427,15 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
       if (gap < nearest && p.age < .8) { nearest = gap; mark = p }
     }
   }
-  const previous = phase.tick === view.tick - 1 && !restart ? phase.marking : undefined
-  if (phase.tick !== view.tick - 1 || restart) {
-    phase.offer = undefined
-    phase.offset = undefined
-  }
+  const continuing = phase.tick === view.tick - 1 && !restart
+  const previous = continuing ? phase.marking : undefined
   phase.marking = undefined
   const weight = readControl(phase, view, eligibleAlly, eligibleEnemy, pitch)
   const attacking = phase.attacking
+  if (!continuing || !attacking) {
+    phase.offer = undefined
+    phase.offset = undefined
+  }
   const kickoff = restart?.kind === 'kickoff'
   const anchor = (axis: 0 | 1, slot = role) => kickoff ? slot.home[axis]
     : slot.defend[axis] + weight * (slot.attack[axis] - slot.defend[axis])
@@ -509,7 +506,7 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
     // Ease a change of angle over a step. A fleeting loss of sight must
     // not call the runner all the way back to the centre of the role.
     const offset = phase.offset ??= { x: 0, y: 0 }
-    const away = mark && nearest < 4 ? sign * clamp((self.y - mark.y) * 1.5, -3, 3) : 0
+    const away = mark && nearest < 4 ? sign * limit((self.y - mark.y) * 1.5, 3) : 0
     const dx = phase.offer ? sign * phase.offer.x - x : 0
     const dy = phase.offer ? sign * phase.offer.y - y : away
     offset.x += (dx - offset.x) / (.3 * TICK_HZ)
@@ -522,8 +519,6 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
       reason = 'Move across the screen to open a passing angle.'
     }
   } else {
-    phase.offer = undefined
-    phase.offset = undefined
     const gap = distance(self, ball)
     const screen = !restart && cover && gap < 4 + 9 * plan.press && enemy < 3.5 && passingLane(view)
     if (screen) {
@@ -543,17 +538,12 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
       }
     }
   }
-  const target = { x: sign * clamp(x, -half + 1, half - 1), y: sign * clamp(y, -side + 1, side - 1) }
-  const gap = distance(self, target)
-  if (gap <= tolerance) {
-    target.x = self.x
-    target.y = self.y
-  } else {
-    target.x += (self.x - target.x) * tolerance / gap
-    target.y += (self.y - target.y) * tolerance / gap
-  }
-  target.x = clamp(target.x, -half + 1, half - 1)
-  target.y = clamp(target.y, -side + 1, side - 1)
+  const centre = inside({ x: sign * x, y: sign * y }, pitch, 1)
+  const gap = distance(self, centre)
+  const target = inside(gap <= tolerance ? self : {
+    x: centre.x + (self.x - centre.x) * tolerance / gap,
+    y: centre.y + (self.y - centre.y) * tolerance / gap,
+  }, pitch, 1)
   const facing = runFacing(self, ball, target)
   return { action, target, facing, swing: 0, reason }
 }
@@ -566,10 +556,9 @@ function makeSearch(pitch: Ground) {
   return ({ self, tick, gaze }: Belief): Intent => {
     if (!step || tick !== step.last + 1 || tick - step.start >= TICK_HZ) {
       const facing = gaze ?? self.facing
-      const lateral = (side: number) => ({
-        x: clamp(self.x - side * sin(facing), 1 - pitch.length / 2, pitch.length / 2 - 1),
-        y: clamp(self.y + side * cos(facing), 1 - pitch.width / 2, pitch.width / 2 - 1)
-      })
+      const lateral = (side: number) => inside({
+        x: self.x - side * sin(facing), y: self.y + side * cos(facing)
+      }, pitch, 1)
       // About two strides. Stay in the field even when close to a line.
       const sign = self.vy * cos(facing) - self.vx * sin(facing) < 0 ? -1 : 1
       const first = lateral(sign * 2.5)

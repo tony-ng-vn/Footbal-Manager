@@ -1,9 +1,7 @@
-import { OFFSET } from '../../possession.ts'
 import { atan2, cos, sin } from '../angles.ts'
-import { contactDistance, running, type Belief, type Runner, type Point } from '../model.ts'
+import { OFFSET, contactDistance, distance, running, type Belief, type Runner, type Point } from '../model.ts'
 
 type Seen = Belief['others'][number]
-const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
 
 // Estimate time for the incoming ball to close the gap to the front
 // boot at the current relative speed. Used for posture and attention.

@@ -1,6 +1,6 @@
 import { advance } from './motion.ts'
 import { strike } from './strike.ts'
-import { DT, type Ball, type Environment, type Swing, type Vec } from './types.ts'
+import { copyBall, DT, type Ball, type Environment, type Swing, type Vec } from './types.ts'
 
 export const presets = {
   'Ground pass': { speed: 9, azimuth: 0, elevation: 0, side: 0, height: 0 },
@@ -35,7 +35,7 @@ export function record(swing: Swing, env: Environment): Shot {
   shot.end = 'Time limit'
   for (let tick = 1; tick <= 20 / DT; tick++) {
     const last = shot.frames[tick - 1]
-    const next = { position: { ...last.position }, velocity: { ...last.velocity }, spin: { ...last.spin } }
+    const next = copyBall(last)
     const impact = advance(next, env)
     const { x, y, z } = next.position
     shot.frames.push(next)

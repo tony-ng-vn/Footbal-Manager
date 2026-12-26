@@ -1,6 +1,6 @@
 import { TICK_HZ } from '../../types.ts'
-import { atan2, cos, sin } from '../angles.ts'
-import type { Action, Belief } from '../model.ts'
+import { angle, atan2, wrap } from '../angles.ts'
+import { limit, type Action, type Belief } from '../model.ts'
 import { viewCutoff } from './sight.ts'
 
 // A world bearing for the next observation. Undefined returns toward the
@@ -12,8 +12,6 @@ export type GazeMemory = { direction?: number, target?: number, tick?: number }
 // receiver study. A torso turn can move the reachable arc during a glance.
 const reach = 105 * Math.PI / 180
 const step = 400 * Math.PI / 180 / TICK_HZ
-const limit = (a: number, r: number) => Math.max(-r, Math.min(r, a))
-const wrap = (a: number) => atan2(sin(a), cos(a))
 
 export function turn(gaze: GazeMemory, facing: number, tick: number) {
   if (gaze.direction === undefined || gaze.tick !== tick - 1) {
@@ -29,7 +27,7 @@ export function turn(gaze: GazeMemory, facing: number, tick: number) {
 // A simple reference policy. Even a ball tracker can only aim at its last
 // estimate and must still turn through the intervening angles.
 export const trackBall: Attention = ({ ball, self }) =>
-  ball && atan2(ball.y - self.y, ball.x - self.x)
+  ball && angle(self, ball)
 
 // A look only has to keep the ball inside the view cone, not at its centre.
 // Turn a look at the ball, or no look, towards the teammate seen longest
@@ -39,12 +37,12 @@ export const trackBall: Attention = ({ ball, self }) =>
 export function lookAround(view: Belief, look: number | undefined, peripheral = 0) {
   const { self, ball, others } = view
   if (!ball) return look
-  const toBall = atan2(ball.y - self.y, ball.x - self.x)
+  const toBall = angle(self, ball)
   if (look !== undefined && Math.abs(wrap(look - toBall)) > 1e-9) return look
   let stalest: Belief['others'][number] | undefined
   for (const p of others) if (p.team === self.team && p.age > (stalest?.age ?? 0)) stalest = p
   if (!stalest) return look
   const cutoff = limit(viewCutoff(peripheral, Math.hypot(self.vx, self.vy)), 1)
   const room = Math.max(0, atan2(Math.sqrt(1 - cutoff * cutoff), cutoff) - step)
-  return toBall + limit(wrap(atan2(stalest.y - self.y, stalest.x - self.x) - toBall), room)
+  return toBall + limit(wrap(angle(self, stalest) - toBall), room)
 }

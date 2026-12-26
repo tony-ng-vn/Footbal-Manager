@@ -1,5 +1,5 @@
 // Metres and seconds. Team 0 attacks +x by default. One tick is a TICK_HZ observation.
-import { RADIUS } from '../physics/types.ts'
+import { DT, RADIUS } from '../physics/types.ts'
 import type { Frame, Player } from '../types.ts'
 
 export type Pitch = Readonly<{ length: number, width: number, goalWidth: number, goalHeight: number }>
@@ -10,6 +10,7 @@ export type MarkedPitch = Pitch & Readonly<{
 }>
 export type Direction = 1 | -1
 export const field: Pitch = Object.freeze({ length: 32, width: 22, goalWidth: 4, goalHeight: 2 })
+export const OFFSET = .4 // single effective boot in front of the pelvis
 // Centre-to-centre distance when the front boot first meets a ground ball.
 export const contactDistance = RADIUS + .1
 export const bootRadius = contactDistance - RADIUS
@@ -25,7 +26,20 @@ export const swingLimit = Object.freeze({ prepare: .05, acceleration: 60 })
 export const windup = (swing: number) => swingLimit.prepare + swing / swingLimit.acceleration
 export type Team = Player['team']
 export type Point = { x: number, y: number }
+export const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
+export const limit = (value: number, max: number) => Math.max(-max, Math.min(max, value))
+export const inside = (p: Point, pitch: Pitch, margin = .8) =>
+  ({ x: limit(p.x, pitch.length / 2 - margin), y: limit(p.y, pitch.width / 2 - margin) })
+
 export type Runner = Player & { vx: number, vy: number }
+
+export function accelerate(p: Pick<Runner, 'vx' | 'vy'>, vx: number, vy: number) {
+  const ax = vx - p.vx, ay = vy - p.vy
+  const change = Math.min(1, running.acceleration * DT / (Math.hypot(ax, ay) || 1))
+  p.vx += ax * change
+  p.vy += ay * change
+}
+
 export type Restart = {
   kind: 'kickoff' | 'kick-in' | 'corner' | 'goal-kick' | 'indirect'
   team: Team

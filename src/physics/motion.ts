@@ -1,15 +1,13 @@
-import { DT, GRAVITY, MASS, RADIUS, type Ball, type Environment } from './types.ts'
+import { DT, GRAVITY, inertiaFactor as K, MASS, RADIUS, type Ball, type Environment } from './types.ts'
 
-// SI units. Approximate an inflated ball as a thin spherical shell (I = k m R²).
 // These are initial tuning values for a flat pitch, not measured turf data.
-const K = 2 / 3
 const AIR = 0.5 * 1.225 * Math.PI * RADIUS ** 2 / MASS
-const DRAG = AIR * 0.24
-const TURF = {
+export const DRAG = AIR * 0.24
+export const TURF = {
   dry:   { restitution: 0.60, friction: 0.55, rolling: 1.05 },
   slick: { restitution: 0.63, friction: 0.32, rolling: 0.70 },
   slow:  { restitution: 0.49, friction: 0.68, rolling: 1.55 },
-}
+} as const
 
 // Native exp can differ in the last bit on a partial flight. That spin
 // feeds the grip impulse on landing. At 120 Hz the largest exponent in

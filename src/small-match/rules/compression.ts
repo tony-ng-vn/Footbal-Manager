@@ -1,11 +1,9 @@
 import { frameImpulse } from './frame.ts'
-import { impact } from '../../physics/strike.ts'
+import { impact, passive, powered } from '../../physics/strike.ts'
 import { RADIUS, type Ball, type Vec } from '../../physics/types.ts'
 
 export type Constraint = { index: number, strike: boolean, foot: Vec, normal: Vec }
-export const passive = { rebound: .31, friction: .08 }
-// The powered contact uses the same coefficients as physics/strike.ts.
-const powered = { rebound: .65, friction: .45 }
+export { passive }
 const zero = { x: 0, y: 0, z: 0 }
 const add = (a: Vec, b: Vec, s = 1): Vec => ({ x: a.x + s*b.x, y: a.y + s*b.y, z: a.z + s*b.z })
 const size = (v: Vec) => Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z))

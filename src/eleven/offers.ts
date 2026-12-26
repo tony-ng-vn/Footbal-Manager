@@ -1,10 +1,9 @@
 import { TICK_HZ } from '../types.ts'
 import { arrival, danger, meetingPoint, passSwing } from '../small-match/perception/reach.ts'
-import type { Belief, Direction, Point } from '../small-match/model.ts'
+import { distance, type Belief, type Direction, type Point } from '../small-match/model.ts'
 import type { Ground } from './formation.ts'
 
 type Offer = Point & { until: number }
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
 // Compare a few positions around the assigned role, using only what this
 // runner can see. A distant outlet keeps the width or pins the last line.

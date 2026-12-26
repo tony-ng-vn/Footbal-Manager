@@ -1,22 +1,14 @@
-import { advance as flight, spinDecay } from '../physics/motion.ts'
-import { DT, GRAVITY, MASS, RADIUS, type Ball, type Environment } from '../physics/types.ts'
+import { advance as flight, spinDecay, DRAG, TURF } from '../physics/motion.ts'
+import { DT, GRAVITY, inertiaFactor as K, RADIUS, type Ball, type Environment } from '../physics/types.ts'
 
-// Same thin shell and provisional turf settings as the frozen 2v1 experiments.
-const K = 2 / 3
 const SHARE = K / (1 + K)
-const DRAG = .5 * 1.225 * Math.PI * RADIUS ** 2 * .24 / MASS
-const turf = {
-  dry:   { friction: .55, rolling: 1.05 },
-  slick: { friction: .32, rolling: .70 },
-  slow:  { friction: .68, rolling: 1.55 },
-}
 
 // A free interval within a match physics step. Flight still resolves its own landing.
 export function advance(ball: Ball, env: Environment, h = DT): boolean {
   const { position: p, velocity: v, spin: w } = ball
   if (p.z > 0 || v.z !== 0) return flight(ball, env, h)
   if (h <= 0) return false
-  const { friction, rolling } = turf[env.surface]
+  const { friction, rolling } = TURF[env.surface]
   const limit = friction * GRAVITY * h
   const sx = v.x - RADIUS * w.y, sy = v.y + RADIUS * w.x
   const slip = Math.sqrt(sx * sx + sy * sy)
