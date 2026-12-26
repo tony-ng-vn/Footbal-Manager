@@ -126,20 +126,22 @@ It runs the same files in one Node process, so the files share imports and globa
 Keep `npm test` for isolated verification. It runs one file at a time inside a scheduled command and keeps the Node runner's default parallelism outside it. To preserve isolation on one available slot, use `node --test --test-concurrency=1 tests/*.test.ts`.
 
 On a shared Mac or Linux host with Python 3, run `npm run compute -- --status` to see this user's slots across clones and worktrees.
-One short headless check can run alongside one compute job. Each slot runs one foreground command at a time.
+Each slot runs one foreground command at a time. One short check can run alongside heavy work. Two heavy jobs can overlap only when one uses the batch slot and both pass the capacity check.
 
 - Use `npm run check:queued -- src/ball-replay.ts` for related tests and `npm run test:queued` for the isolated suite. Both take the check slot and run one test file at a time.
-- Use the default compute slot for builds, browsers, training and simulations. Submit independent steps separately so other sessions can run between them.
-- Use `--lane exclusive` for timing measurements or memory-heavy jobs that need both slots. It reserves compute first, then waits for any active check to finish. The two waits share one deadline.
+- Keep browsers, training and general heavy jobs on the default compute slot. Submit independent steps separately.
+- Use `--lane batch` for one-worker builds and bounded simulations with independent outputs. Never run two writers to the same output directory. Keep memory-heavy jobs and browsers out of this slot.
+- Use `--lane exclusive` for timing measurements or memory-heavy jobs that need the whole host. It blocks both heavy slots first, then waits for any active check to finish. The two waits share one deadline.
 
 ```sh
 npm run compute -- --lane check -- node --test --test-concurrency=1 tests/eleven-recording.test.ts
-npm run compute -- --wait 45 -- npm run build
+npm run compute -- --lane batch --wait 45 -- npm run build
 npm run compute -- --lane exclusive --wait 0 -- node simulation-engine/run.ts --pilot --workers 1
 ```
 
-The scheduler does not measure resource pressure. Set `FM_COMPUTE_SERIAL=1` on a command to reserve both slots, for example `FM_COMPUTE_SERIAL=1 npm run test:queued`.
-Keep both lock files in `~/.cache/football-match-lab`. Older checkouts use the compute slot only. Their status command cannot see new checks.
+Heavy jobs default to running one at a time when pressure is high or unknown. Sharing requires at least four CPUs and a one-minute load average below the CPU count minus two. It also requires normal macOS memory pressure or at least 4 GiB available on Linux. A detected CPU or memory cap at the cgroup v2 root disables sharing. These are admission checks. They cannot predict a later spike or enforce a process memory limit.
+Set `FM_COMPUTE_SERIAL=1` on a command to reserve all slots, for example `FM_COMPUTE_SERIAL=1 npm run test:queued`.
+Keep the lock files in `~/.cache/football-match-lab`. Older compute jobs block both heavy slots. Older status tools cannot distinguish shared holders and may show a stale PID.
 Status shows active PIDs, approximate wall time since slot acquisition and any visible waiters with their oldest wait.
 Only updated schedulers advertise waiters. Counts are a snapshot, include no command lines and do not predict completion or queue order.
 Use `npm run compute -- --status --lane check` to inspect just the check slot.

@@ -1,11 +1,46 @@
+import fcntl
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+
+if __package__:
+    from . import compute
+else:
+    import compute
 
 SCRIPT = Path(__file__).with_name("compute.py").resolve()
+
+
+class Capacity(unittest.TestCase):
+    @patch.object(os, "process_cpu_count", return_value=8, create=True)
+    @patch.object(os, "getloadavg", return_value=(1, 1, 1))
+    def test_capacity_probes_fail_closed(self, load, cpus):
+        with patch.object(sys, "platform", "darwin"), patch.object(subprocess, "check_output") as level:
+            level.return_value = b"1\n"
+            self.assertTrue(compute.headroom())
+            load.return_value = (6, 1, 1)
+            self.assertFalse(compute.headroom())
+            load.return_value = (1, 1, 1)
+            cpus.return_value = 3
+            self.assertFalse(compute.headroom())
+            cpus.return_value = 8
+            level.return_value = b"2\n"
+            self.assertFalse(compute.headroom())
+            level.side_effect = OSError()
+            self.assertFalse(compute.headroom())
+        with patch.object(sys, "platform", "linux"), patch.object(Path, "exists", return_value=False), \
+                patch.object(Path, "read_text") as info:
+            info.return_value = "MemAvailable: 4194304 kB"
+            self.assertTrue(compute.headroom())
+            info.return_value = "MemAvailable: 1024 kB"
+            self.assertFalse(compute.headroom())
+            with patch.object(Path, "exists", return_value=True):
+                info.return_value = "200000 100000"
+                self.assertFalse(compute.headroom())
 
 
 class Admission(unittest.TestCase):
@@ -21,14 +56,24 @@ class Admission(unittest.TestCase):
         self.a.mkdir()
         self.b.mkdir()
 
+    def capacity(self, available):
+        # Exercise both branches independently of pressure on the test host.
+        script = self.a / "probe.py"
+        script.write_text(f"import sys; sys.path.insert(0, {str(SCRIPT.parent)!r})\n"
+                          f"import compute; compute.headroom = lambda: {available!r}\n"
+                          "sys.exit(compute.main())")
+        self.script = script
+
+    script = SCRIPT
+
     def run_slot(self, *args):
         # Process startup on a loaded host is separate from the in-tool queue deadline.
-        return subprocess.run([sys.executable, SCRIPT, *args], cwd=self.b, env=self.env,
+        return subprocess.run([sys.executable, self.script, *args], cwd=self.b, env=self.env,
                               capture_output=True, text=True, timeout=20)
 
     def holder(self, *options):
         code = "console.log('ready'); process.stdin.resume()"
-        proc = subprocess.Popen([sys.executable, SCRIPT, *options, "--", "node", "-e", code], cwd=self.a,
+        proc = subprocess.Popen([sys.executable, self.script, *options, "--", "node", "-e", code], cwd=self.a,
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=self.env, text=True)
         self.addCleanup(proc.__exit__, None, None, None)
         self.assertEqual(proc.stdout.readline().strip(), "ready")
@@ -90,6 +135,41 @@ class Admission(unittest.TestCase):
         self.env["FM_COMPUTE_SERIAL"] = "1"
         self.assertEqual(self.run_slot("--lane", "check", "--wait", "0", "--", "true").returncode, 75)
 
+    def test_spare_capacity_allows_one_batch_and_one_regular_job(self):
+        self.capacity(True)
+        batch = self.holder("--lane", "batch")
+        regular = self.holder("--wait", "0")
+        status = self.run_slot("--status").stdout
+        self.assertIn(f"compute: busy (PID {regular.pid}", status)
+        self.assertIn(f"batch: busy (PID {batch.pid}", status)
+        for lane in ("batch", "compute", "exclusive"):
+            self.assertEqual(self.run_slot("--lane", lane, "--wait", "0", "--", "true").returncode, 75)
+        self.assertEqual(self.run_slot("--lane", "check", "--wait", "0", "--", "true").returncode, 0)
+        batch.kill()
+        batch.wait(timeout=5)
+        self.assertEqual(self.run_slot("--lane", "batch", "--wait", "0", "--", "true").returncode, 0)
+        self.capacity(False)
+        self.assertEqual(self.run_slot("--lane", "batch", "--wait", ".05", "--", "true").returncode, 75)
+        regular.stdin.close()
+        regular.wait(timeout=5)
+        self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
+
+    def test_pressure_and_legacy_owners_prevent_overlap(self):
+        self.capacity(False)
+        batch = self.holder("--lane", "batch")
+        self.capacity(True)
+        self.assertEqual(self.run_slot("--wait", "0", "--", "true").returncode, 75)
+        batch.stdin.close()
+        batch.wait(timeout=5)
+        gate = Path(self.env["HOME"]) / ".cache" / "football-match-lab" / "compute.lock"
+        with gate.open("a+") as legacy:
+            fcntl.flock(legacy, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.assertEqual(self.run_slot("--lane", "batch", "--wait", "0", "--", "true").returncode, 75)
+        self.holder("--lane", "batch")
+        with gate.open("a+") as legacy:
+            with self.assertRaises(BlockingIOError):
+                fcntl.flock(legacy, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
     def test_exclusive_blocks_both_and_releases_partial_reservations(self):
         check = self.holder("--lane", "check")
         blocked = self.run_slot("--lane", "exclusive", "--wait", ".05", "--", "true")
@@ -98,7 +178,7 @@ class Admission(unittest.TestCase):
         check.stdin.close()
         check.wait(timeout=5)
         owner = self.holder("--lane", "exclusive")
-        for lane in ("compute", "check"):
+        for lane in ("compute", "batch", "check"):
             self.assertEqual(self.run_slot("--lane", lane, "--wait", "0", "--", "true").returncode, 75)
         owner.kill()
         owner.wait(timeout=5)
