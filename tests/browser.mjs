@@ -60,6 +60,12 @@ await withBrowser(async page => {
   await page.selectOption('#event', String(index))
   const tick = Math.ceil(match.events[index].time * TICK_HZ - 1e-9)
   const strike = match.frames[tick]
+  const checkSharedStrike = async viewer => {
+    // The panel opens before the first draw fills in the event selection.
+    await viewer.waitForSelector('#panel')
+    await viewer.waitForFunction(() => document.querySelector('#status').textContent === 'Paused')
+    assert.equal(await viewer.inputValue('#event'), String(index))
+  }
   assert.deepEqual((await state()).ball, strike.ball)
   await page.selectOption('#camera', 'Tactical')
   assert.equal((await state()).tick, tick)
@@ -70,12 +76,11 @@ await withBrowser(async page => {
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
   await page.click('#copy-frame')
   await page.goto(new URL(await page.inputValue('#frame-link')).href)
-  await page.waitForSelector('#panel')
+  await checkSharedStrike(page)
   assert.equal((await state()).tick, tick)
   assert((await state()).paused)
   assert.equal(await page.inputValue('#camera'), 'Tactical')
   assert.equal(await page.inputValue('#subject'), match.events[index].player)
-  assert.equal(await page.inputValue('#event'), String(index))
   // Restart from a shared frame. Read kickoff before the next animation frame advances play.
   await page.selectOption('#subject', 'away-7')
   await page.selectOption('#speed', '2')
@@ -299,9 +304,8 @@ await withBrowser(async page => {
   await page.addInitScript(disableWebGL)
   await page.setViewportSize({width:390, height:844})
   await page.goto(`/?seed=42&tick=${tick}&event=${index}`)
-  await page.waitForSelector('#panel')
+  await checkSharedStrike(page)
   assert(await page.isDisabled('#camera'))
-  assert.equal(await page.inputValue('#event'), String(index))
   assert.deepEqual((await state()).ball, strike.ball)
   await shot('match-map')
   const assets = await page.evaluate(() => performance.getEntriesByType('resource').map(r => new URL(r.name).pathname))
@@ -315,9 +319,8 @@ await withBrowser(async page => {
   await interrupted.route('**/src/match-view/map.ts*', route =>
     ++attempts === 2 ? route.continue() : route.abort('connectionreset'))
   await interrupted.goto(page.url())
-  await interrupted.waitForSelector('#panel')
+  await checkSharedStrike(interrupted)
   assert.equal(attempts, 2)
-  assert.equal(await interrupted.inputValue('#event'), String(index))
   await interrupted.reload()
   await interrupted.getByRole('alert').waitFor()
   assert.match(await interrupted.textContent('#error'), /Reload/)
