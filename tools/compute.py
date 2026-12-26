@@ -1,4 +1,4 @@
-"""Share a compute slot and a short-check slot across Football Manager checkouts."""
+"""Schedule heavy work and short checks across Football Manager checkouts."""
 import argparse
 from contextlib import ExitStack, contextmanager
 import fcntl
@@ -6,13 +6,37 @@ import math
 import os
 from pathlib import Path
 import signal
+import subprocess
 import sys
 import time
 
 
-# Keep compute.lock compatible with older worktrees. Exclusive jobs take
-# both locks in this order so two exclusive requests cannot deadlock.
-LANES = ("compute", "check")
+LANES = ("compute", "batch", "check")
+
+
+def headroom():
+    """Only allow an extra single-worker job on a lightly loaded host."""
+    try:
+        cpus = getattr(os, "process_cpu_count", os.cpu_count)() or 1
+        if cpus < 4 or os.getloadavg()[0] >= cpus - 2:
+            return False
+        if sys.platform == "darwin":
+            level = subprocess.check_output(
+                ["/usr/sbin/sysctl", "-n", "kern.memorystatus_vm_pressure_level"],
+                stderr=subprocess.DEVNULL, timeout=1)
+            return level.strip() == b"1"
+        if sys.platform == "linux":
+            # Host totals can overstate capacity in a constrained container.
+            for resource in ("cpu.max", "memory.max"):
+                limit = Path("/sys/fs/cgroup") / resource
+                if limit.exists() and limit.read_text().split()[0] != "max":
+                    return False
+            for line in Path("/proc/meminfo").read_text().splitlines():
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) >= 4 * 1024 * 1024
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        pass
+    return False
 
 
 def expired(*_):
@@ -27,9 +51,9 @@ def holder(slot):
     return f"PID {pid}, about {age:.0f}s since admission"
 
 
-def try_lock(slot):
+def try_lock(slot, mode=fcntl.LOCK_EX):
     try:
-        fcntl.flock(slot, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(slot, mode | fcntl.LOCK_NB)
         return True
     except BlockingIOError:
         return False
@@ -67,24 +91,41 @@ def queue_info(folder, lane):
     return f", {len(ages)} waiting, oldest about {max(ages):.0f}s" if ages else ""
 
 
+def slot_path(folder, lane):
+    # compute.lock remains the gate used by old checkouts and exclusive jobs.
+    return folder / ("regular.lock" if lane == "compute" else f"{lane}.lock")
+
+
 def status(folder, lanes):
     lines = []
     busy = False
+    with (folder / "compute.lock").open("a+") as gate:
+        blocker = None if try_lock(gate, fcntl.LOCK_SH) else holder(gate)
     for lane in lanes:
-        with (folder / f"{lane}.lock").open("a+") as slot:
-            state = "idle" if try_lock(slot) else f"busy ({holder(slot)})"
+        with slot_path(folder, lane).open("a+") as slot:
+            if lane != "check" and blocker:
+                state = f"busy ({blocker}, shared capacity reserved)"
+            else:
+                state = "idle" if try_lock(slot) else f"busy ({holder(slot)})"
         queue = queue_info(folder, lane)
         busy |= state != "idle" or bool(queue)
         lines.append(f"{lane}: {state}{queue}")
     print("\n".join(lines) if busy else "idle")
 
 
-def acquire(slot, lane, start, wait):
+def acquire(slot, lane, start, wait, share=False):
+    # Do not carry a headroom decision through a queue. If an old or
+    # exclusive job blocks sharing, wait for the entire gate instead.
+    if share and try_lock(slot, fcntl.LOCK_SH):
+        os.set_inheritable(slot.fileno(), True)
+        return
     if not try_lock(slot):
         if not wait:
             raise TimeoutError
         with waiting(Path(slot.name).parent, lane):
-            print(f"compute: waiting for {lane} ({holder(slot)}, wait limit {wait:g}s)", file=sys.stderr, flush=True)
+            # A shared gate can have multiple owners. Its last writer may be gone.
+            owner = "heavy capacity reserved" if Path(slot.name).name == "compute.lock" else holder(slot)
+            print(f"compute: waiting for {lane} ({owner}, wait limit {wait:g}s)", file=sys.stderr, flush=True)
             remaining = wait - (time.monotonic() - start)
             if remaining <= 0:
                 raise TimeoutError
@@ -104,7 +145,8 @@ def acquire(slot, lane, start, wait):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--status", action="store_true", help="show slot availability")
-    parser.add_argument("--lane", choices=(*LANES, "exclusive"), help="default compute, check for short tests, exclusive for both")
+    parser.add_argument("--lane", choices=(*LANES, "exclusive"),
+                        help="compute for heavy jobs, batch for single-worker work, check for short tests, exclusive for all")
     parser.add_argument("--wait", type=float, help="maximum seconds in the queue (default FM_COMPUTE_WAIT or 60)")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -129,13 +171,21 @@ def main():
 
     lane = "exclusive" if os.environ.get("FM_COMPUTE_SERIAL") == "1" else args.lane or "compute"
     start = time.monotonic()
-    # Never unlink lock files. The kernel releases them on exit, including
-    # after a crash. A failed second admission also releases the first lock.
+    # Take the lane first so its waiters never hold the gate. A legacy
+    # compute job takes this gate exclusively, as does --lane exclusive.
     with ExitStack() as stack:
-        for name in LANES if lane == "exclusive" else (lane,):
-            slot = stack.enter_context((folder / f"{name}.lock").open("a+"))
+        gate = folder / "compute.lock"
+        if lane == "exclusive":
+            reservations = [("compute", gate), ("check", slot_path(folder, "check"))]
+        else:
+            reservations = [(lane, slot_path(folder, lane))]
+            if lane != "check":
+                reservations.append((lane, gate))
+        for name, path in reservations:
+            slot = stack.enter_context(path.open("a+"))
             try:
-                acquire(slot, name, start, args.wait)
+                share = path == gate and lane != "exclusive" and headroom()
+                acquire(slot, name, start, args.wait, share)
             except TimeoutError:
                 print(f"compute: not started after {time.monotonic() - start:.3f}s in queue "
                       f"({name}, wait limit {args.wait:g}s)", file=sys.stderr)
