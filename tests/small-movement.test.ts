@@ -4,6 +4,7 @@ import { DT } from '../src/physics/types.ts'
 import { clearPosts } from '../src/small-match/ankle.ts'
 import { outfield, resolvePhysical, type Boot, type Intent, type Point, type Runner } from '../src/small-match/model.ts'
 import { arrival } from '../src/small-match/perception/reach.ts'
+import { sprintTime } from '../src/small-match/perception/sprint.ts'
 import { bootAt, motor, type Legs } from '../src/small-match/movement.ts'
 
 const body = (id: string, x = 0, vx = 0): Runner =>
@@ -218,4 +219,16 @@ test('the outfield sprint estimate tracks a planted start and a running start', 
     assert(Math.abs(ticks * DT - prediction) < .05)
     assert(p.vx > 8 && p.vx < outfield.speed)
   }
+})
+
+test('sprint times preserve fractional starts, crowded samples and individual limits', () => {
+  // At this pace each step halves the speed left to gain, starting at .5, .75, .875.
+  const body = { speed: 1, acceleration: 60 }
+  assert.equal(sprintTime(body, .5, .75 * DT), DT)
+  assert.equal(sprintTime({ ...body }, .625, .375 * DT), .5 * DT)
+  assert.equal(sprintTime(body, 1 - 2 ** -20, (1 - 2 ** -21) * DT), DT)
+  assert.equal(sprintTime({ ...body, speed: 2 }, .5, .875 * DT), DT)
+  assert.equal(sprintTime({ speed: 2, acceleration: 30 }, .25, .46875 * DT), DT)
+  assert.equal(sprintTime({ ...body, speed: .5 }, .25, .25 * DT), .5 * DT)
+  assert.equal(sprintTime(body, .75, .875 * DT), DT)
 })
