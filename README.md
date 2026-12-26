@@ -127,7 +127,7 @@ The scenario menu also opens the training examples, Ball Lab and the scripted 24
 
 For fast feedback on known test files, run `npm run test:reuse -- tests/eleven.test.ts tests/eleven-shape.test.ts`. Omit the paths to check all headless files. The output marks each file `RUN` or `REUSED`. A hit reports a previous pass, never a new execution. Keep `npm test` for fresh isolated verification before publishing.
 
-Only reviewed deterministic tests with static local inputs qualify. The runner compares the test, local TypeScript imports and re-exports, package metadata, its own source, Node version, platform and architecture. It reads working files, including uncommitted edits. Failures, unfamiliar tests, external imports, dynamic inputs and coverage runs execute fresh. Browser checks and benchmarks are separate.
+Only reviewed deterministic tests with static local inputs qualify. The runner compares the test, local TypeScript imports and re-exports, statically imported untrained, early and best intelligence checkpoints, package metadata, its own source, Node version, platform and architecture. It reads working files, including uncommitted edits. Failures, unfamiliar tests, external imports, dynamic inputs and coverage runs execute fresh. Browser checks and benchmarks are separate.
 
 On macOS and Linux start `node tools/test-reuse.mjs [test paths...]` directly. Matching passes need no slot. Misses use Python 3 and the check slot, then recheck inputs after admission so simultaneous requests can share the first pass. Use `FM_COMPUTE_WAIT=300` for a longer queue. Inside a scheduled job the runner uses the existing reservation.
 
