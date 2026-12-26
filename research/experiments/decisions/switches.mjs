@@ -6,78 +6,9 @@ import { load } from './audit.mjs'
 import controls from './controls.json' with { type: 'json' }
 import { baseline, fork, key } from './replay.mjs'
 import { inventory } from './inventory.mjs'
+import { probe } from './switch-probe.mjs'
 
-const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
-const status = f => f.reason ?? f.status
 const persisted = x => JSON.parse(JSON.stringify(x))
-
-// Price exactly the original kick at the later observation. Swap only the
-// indicated parts of the actor's own forecast. No new sightings are supplied.
-function compare(x, predicted, original) {
-  const { belief, ball, boot, estimate, receiver, rivals, options, field, forecastRelease, passPath } = x
-  function risk(body, motion) {
-    const f = forecastRelease(body ? predicted.runner : belief.self, motion ? predicted.seen : ball,
-      original, options, body ? predicted.boot : boot, structuredClone(motion ? predicted.state : estimate))
-    if (f.status !== 'known') return status(f)
-    return passPath(f.launch, receiver, rivals, field, f.delay)?.risk ?? 'out'
-  }
-  const actual = risk(false, false)
-  if (!predicted || ball.age || ball.motionUnknown) return { actual }
-  return {
-    actual, body: risk(true, false), ball: risk(false, true), both: risk(true, true),
-    playerError: distance(predicted.runner, belief.self), bootError: distance(predicted.boot, boot),
-    ballError: distance(predicted.seen, ball),
-    velocityError: Math.hypot(predicted.seen.vx - ball.vx, predicted.seen.vy - ball.vy)
-  }
-}
-
-function probe(id, route, original, reference) {
-  const { tick, target } = route
-  let done = false, lastReset, current, checked
-  const path = [], rankings = []
-  const active = belief => !done && belief.tick >= tick && belief.self.id === id
-  return {
-    reference, rankings,
-    before(at, events) {
-      if (at > tick && events.some(e => e.player !== id || !['control', 'touch'].includes(e.kind))) done = true
-    },
-    start(belief, receiver) {
-      if (active(belief) && belief.tick === tick && receiver?.id === target) return path
-    },
-    observe(x) {
-      if (!active(x.belief) || x.receiver.id !== target) return
-      if (x.recheck) checked = { tick: x.belief.tick, status: status(x.forecast) }
-      else current = x
-    },
-    reset(belief, why) {
-      if (active(belief) && belief.tick > tick) lastReset = { tick: belief.tick, ...why }
-    },
-    choose(d, facts) {
-      if (!active(d.belief)) return
-      const at = d.belief.tick
-      const index = d.candidates.findIndex(c => c.kick.route?.id === target)
-      const best = d.candidates[d.win]
-      const offered = d.candidates[index]
-      const prior = d.prior?.kick.route?.id
-      const same = prior === target
-      const state = current?.belief.tick === at ? current : undefined
-      rankings.push({
-        at, prior, reset: lastReset, checked: checked?.tick === at ? checked.status : undefined,
-        winner: best.kick.route?.id ?? best.kick.action, pressure: facts.pressure,
-        status: facts.routes.find(r => r.id === target)?.status ?? 'unlisted',
-        risk: offered?.kick.route.risk, gap: offered && best.utility - offered.utility,
-        comparison: state && index !== d.win ? compare(state, path[at - tick], original) : undefined
-      })
-      lastReset = undefined
-      if (!same || !offered) done = true
-      if (index === d.win) return
-      if (!reference || done) { done = true; return }
-      this.changedAt ??= at
-      return index
-    }
-  }
-}
-
 const [source, timings, out] = process.argv.slice(2)
 const { primary } = load(source)
 mkdirSync(out)
