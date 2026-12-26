@@ -40,3 +40,23 @@ test('local edits take priority over committed changes and unknown inputs widen 
   assert.match(check(), /Running 4 of 4/)
   assert.match(check('library.ts'), /Running 1 of 4 .*a\.test\.ts/)
 })
+
+test('the full fallback skips TypeScript and runs scheduled test files serially', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'related-fallback-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  const script = join(import.meta.dirname, 'test-related.mjs')
+  mkdirSync(join(cwd, 'tests'))
+  const check = `
+    import { writeFileSync, unlinkSync } from 'node:fs'
+    writeFileSync('active', '', { flag: 'wx' })
+    await new Promise(resolve => setTimeout(resolve, 50))
+    unlinkSync('active')
+  `
+  for (const name of ['a', 'b']) writeFileSync(join(cwd, 'tests', name + '.test.ts'), check)
+  // A failed Git lookup must select all tests without importing TypeScript.
+  const guard = "import { registerHooks } from 'node:module'; registerHooks({resolve(id, ctx, next) { " +
+    "if (id === 'typescript') throw new Error(id); return next(id, ctx) }})"
+  const output = execFileSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(guard), script],
+    { cwd, env: { ...process.env, GIT_DIR: join(cwd, 'absent'), FM_COMPUTE_SLOT: '1' }, encoding: 'utf8', stdio: 'pipe' })
+  assert.match(output, /Running 2 of 2/)
+})
