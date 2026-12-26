@@ -150,22 +150,6 @@ def train(a):
             save()
 
 
-def style_timeline(result, side):
-    """Seconds at which a coached team changed style, read from the label it puts in its stated reasons."""
-    changes, last = [], None
-    for frame in result["frames"]:
-        tags = set()
-        for player, intent in zip(frame["players"], frame["intents"]):
-            if player["team"] == side and intent["reason"].startswith("["):
-                tags.add(intent["reason"][1:intent["reason"].index("]")])
-        if len(tags) == 1:
-            tag = next(iter(tags))
-            if tag != last:
-                changes.append([round(frame["tick"] / 20, 2), tag])
-                last = tag
-    return changes
-
-
 def evaluate(a):
     pk = read_json(PICKER)
     names, dnas = pk["names"], [s["dna"] for s in pk["styles"]]
