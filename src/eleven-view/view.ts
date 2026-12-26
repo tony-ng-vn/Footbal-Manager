@@ -3,6 +3,7 @@ import { skyAndRed } from '../body/match.ts'
 import { reference, type Command, type Fixture } from '../eleven/match.ts'
 import { lookahead } from '../eleven/playback.ts'
 import { Archive, type Packet } from '../eleven/recording.ts'
+import { ballOrientation } from './ball.ts'
 import { labelShape, shirt } from './shape.ts'
 import { matchScene, presentation } from './presentation.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
@@ -475,6 +476,8 @@ function startMatch() {
   if (!Number.isSafeInteger(config.seed) || config.seed < 0 || config.seed > 0xffffffff)
     throw new RangeError('Use a whole-number seed from 0 to 4294967295.')
   archive = new Archive()
+  // Packets can arrive before the scene finishes loading.
+  const orient = ballOrientation(archive)
   half = config.halfSeconds * TICK_HZ
   finish = 2 * half
   at = clamp(Math.round(Number(args.get('tick')) || 0))
@@ -522,6 +525,7 @@ function startMatch() {
     if ('error' in data) return fail(data.error)
     try {
       archive.append(data)
+      orient.prepareNext()
       if (data.roster) for (const p of data.roster) {
         const team = config.teams[p.team]
         const name = team.roster.find(r => r.number === p.number)!.name
@@ -538,18 +542,19 @@ function startMatch() {
     } catch (error) { fail(error) }
   }
   source.postMessage({ ...config, viewTick: at })
+  return orient
 }
 
 async function boot() {
-  startMatch()
+  const orient = startMatch()
   canvas.addEventListener('webglcontextlost', () => fail('The graphics device lost its context. Reload to resume.'))
   const scene = await matchScene(canvas, config.pitch)
-  live = presentation(scene, archive, config)
+  live = presentation(scene, archive, config, orient)
   controls(() => {
     if (failed) return location.reload()
     try {
-      startMatch()
-      live = presentation(scene, archive, config)
+      const orient = startMatch()
+      live = presentation(scene, archive, config, orient)
     } catch (error) { fail(error) }
   })
   requestAnimationFrame(animate)
