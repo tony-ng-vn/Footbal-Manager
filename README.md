@@ -166,7 +166,8 @@ Heavy jobs check capacity when the shared lock becomes available. They can overl
 At critical macOS memory pressure or below 1 GiB available on Linux, new jobs reserve all slots, including short checks. Linux also checks the remaining allowance at the cgroup v2 root when capped. The scheduler rechecks after waiting and keeps the original deadline. It leaves running jobs alone. Use `npm run compute -- --status` to see a critical pressure warning.
 Set `FM_COMPUTE_SERIAL=1` on a command to reserve all slots, for example `FM_COMPUTE_SERIAL=1 npm run test:queued`.
 Keep the lock files in `~/.cache/football-match-lab`. When an exclusive job is waiting at the heavy gate, new heavy requests from updated checkouts cannot pass it. This does not guarantee strict arrival order across lanes. Older compute jobs block both heavy slots. Older status tools cannot distinguish shared holders and may show a stale PID.
-Status shows active PIDs, approximate wall time since slot acquisition and any visible waiters with their oldest wait.
+Status shows active PIDs, approximate wall time since slot acquisition and any visible waiters with their oldest total wait across slots.
+A heavy slot marked `blocked` is free but cannot admit a job while another request is waiting at the heavy gate.
 Only updated schedulers advertise waiters. Counts are a snapshot, include no command lines and do not predict completion or queue order.
 Use `npm run compute -- --status --lane check` to inspect just the check slot.
 The default wait is 60 seconds. For a longer queue, use `FM_COMPUTE_WAIT=300 npm run test:queued` to wait up to five minutes in one submission.
