@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads'
 import { branch, fixture, menu, parity, type State } from './replay.ts'
 import { windowSeeds } from './windows.ts'
@@ -35,14 +36,26 @@ if (isMainThread) {
   assert.equal(process.permission.has('net'), false)
   const n = Number(process.argv[3] ?? 6)
   assert(Number.isInteger(n) && n > 0 && n <= 6)
-  if (split === 'train') {
+  const part = process.argv[4] ?? 'initial'
+  assert(part === 'initial' || part === 'extra' || part === 'later')
+  const seedsForSplit = part === 'later' ? windowSeeds(split) : seeds(split, part)
+  const completed = new Set<number>()
+  // A resume writes only the remaining rows to a separate stream. The combined
+  // dataset still has to pass full validation before fitting or evaluation.
+  if (process.argv[5]) {
+    assert(part === 'later')
+    for (const line of readFileSync(process.argv[5], 'utf8').trim().split('\n')) {
+      const row: RecordRow = JSON.parse(line)
+      assert(row.split === split && seedsForSplit.includes(row.seed) && !completed.has(row.seed))
+      completed.add(row.seed)
+    }
+  }
+  const queue = seedsForSplit.filter(seed => !completed.has(seed))
+  if (split === 'train' && completed.size === 0) {
     for (const i of [0, 1]) parity({ ...fixture(1100000000 + i, !!i), halfSeconds: 120 })
     console.error('Pass-through parity passed')
   }
-  const part = process.argv[4] ?? 'initial'
-  assert(part === 'initial' || part === 'extra' || part === 'later')
-  const queue = part === 'later' ? windowSeeds(split) : seeds(split, part)
-  let done = 0
+  let done = completed.size
   for (let i = 0; i < n; i++) {
     const worker = new Worker(new URL(import.meta.url), { workerData: { split, later: part === 'later' } })
     const next = () => worker.postMessage(queue.shift() ?? null)
