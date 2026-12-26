@@ -51,6 +51,34 @@ def relabel(name, label, spec):
     return f"specs/media/{name}.json"
 
 
+def choose_climb(bridge, arms, demo):
+    """Run each comparison only for openings still eligible for the clip."""
+    zero_spec, middle_spec, final_spec = [spec for _, spec, _ in arms]
+    # Keep every champion strike for scorer(), including passes. Other arms
+    # need only goal times and shot counts for the caption.
+    finals = bridge.run([job("3v3", final_spec, BASELINE, seed, seconds=60, events=True) for seed in demo])
+    eligible = []
+    for seed, fin in zip(demo, finals, strict=True):
+        times = goal_times(fin, 0)
+        if times and 6 <= times[0] <= 24:
+            eligible.append((seed, times[0], fin))
+
+    zeros = bridge.run([job("3v3", zero_spec, BASELINE, seed, seconds=60, shotsOnly=True) for seed, _, _ in eligible])
+    contenders = []
+    for (seed, t, fin), zero in zip(eligible, zeros, strict=True):
+        if fin["score"][0] > zero["score"][0] and not any(x <= t + 3 for x in goal_times(zero, 0)):
+            contenders.append((seed, t, zero, fin))
+
+    mids = bridge.run([job("3v3", middle_spec, BASELINE, seed, seconds=60, shotsOnly=True) for seed, *_ in contenders])
+    best = None
+    for (seed, t, zero, fin), mid in zip(contenders, mids, strict=True):
+        between = zero["score"][0] <= mid["score"][0] <= fin["score"][0] and gd(mid, 0) >= gd(zero, 0)
+        rank = (between, t <= 16, gd(fin, 0) - gd(zero, 0), -t)
+        if best is None or rank > best[0]:
+            best = (rank, seed, t, zero, mid, fin)
+    return best
+
+
 def main():
     guard()
     p = argparse.ArgumentParser()
@@ -81,22 +109,7 @@ def main():
         arms = [("Generation 0", BASELINE, hand),
                 (league[a.middle]["label"], middle, relabel("middle", league[a.middle]["label"], middle)),
                 ("League champion", final, relabel("champion", "League champion", final))]
-        results = bridge.run([job("3v3", spec, BASELINE, seed, seconds=60, events=True) for seed in demo for _, spec, _ in arms])
-        best = None
-        for k, seed in enumerate(demo):
-            zero, mid, fin = results[3 * k:3 * k + 3]
-            times = goal_times(fin, 0)
-            # A compare clip that starts at kickoff shows the moment the two matches split, and a reel wants clips under 40 s.
-            if not times or times[0] < 6 or times[0] > 24:
-                continue
-            t = times[0]
-            if any(x <= t + 3 for x in goal_times(zero, 0)) or fin["score"][0] <= zero["score"][0]:
-                continue
-            # Prefer openings where the middle generation sits between the two.
-            between = zero["score"][0] <= mid["score"][0] <= fin["score"][0] and mid["score"][0] - mid["score"][1] >= zero["score"][0] - zero["score"][1]
-            rank = (between, t <= 16, fin["score"][0] - fin["score"][1] - (zero["score"][0] - zero["score"][1]), -t)
-            if best is None or rank > best[0]:
-                best = (rank, seed, t, zero, mid, fin)
+        best = choose_climb(bridge, arms, demo)
         if best:
             _, seed, t, zero, mid, fin = best
             start, end = 0, int(t + 4)
@@ -181,7 +194,8 @@ def main():
         # 3. A defeat of the final team.
         worst = None
         for rival in a.loser_against:
-            batch = bridge.run([job("3v3", final, spec_of(rival), seed, seconds=60, events=True) for seed in demo])
+            opponent = spec_of(rival)
+            batch = bridge.run([job("3v3", final, opponent, seed, seconds=60, shotsOnly=True) for seed in demo])
             for seed, r in zip(demo, batch):
                 margin = r["score"][1] - r["score"][0]
                 times = goal_times(r, 1)
