@@ -3,7 +3,7 @@
 import { resolve } from 'node:path'
 import { TICK_HZ } from '../../../src/types.ts'
 import type { MatchEvent, MatchFrame } from '../../../src/small-match/model.ts'
-import { run, type Played, type PlayOptions } from './arena.ts'
+import { run, run3, type Played, type PlayOptions } from './arena.ts'
 import { load, root, type Env, type Step, type TeamSpec } from './spec.ts'
 
 export type Job = PlayOptions & {
@@ -36,15 +36,19 @@ export async function runJob(job: Job): Promise<JobResult> {
   const teams: [Awaited<ReturnType<typeof load>>, Awaited<ReturnType<typeof load>>] = [await load(job.home), await load(job.away)]
   const scorer = job.reward ? await import(resolve(root, job.reward)) : undefined
   if (scorer && typeof scorer.reward !== 'function') throw new Error(job.reward + ' must export reward(ctx)')
-  const wantFrames = !!scorer?.needsFrames
+  // Only opted-in critics accept sparse frames. Full replay, audit and
+  // 11v11 requests keep the original frame and impact history.
+  const sparse = scorer?.needsFrames === 'decisions' && job.env === '3v3' && !job.frames && !job.audit
+  const wantFrames = !!scorer?.needsFrames && !sparse
+  const decisionFrames: MatchFrame[] | undefined = sparse ? [] : undefined
   const options: PlayOptions = { ...job, events: job.events || job.shotsOnly || !!scorer, frames: job.frames || (wantFrames ? true : undefined) }
-  const played = run(job.env, teams, job.seed, options)
+  const played = decisionFrames ? run3(teams, job.seed, options, decisionFrames) : run(job.env, teams, job.seed, options)
   const { steps, ...rest } = played
   const out: JobResult = rest
   if (steps) {
     let rew = steps.map(() => 0), done: number[] | undefined, state: number[][] | undefined
     if (scorer) {
-      const scored: Rewarded = scorer.reward({ steps, events: played.events!, frames: played.frames, score: played.score,
+      const scored: Rewarded = scorer.reward({ steps, events: played.events!, frames: decisionFrames ?? played.frames, score: played.score,
         seconds: played.seconds, env: job.env, hz: TICK_HZ, params: job.rewardParams, result: played } satisfies RewardContext)
       const r = Array.isArray(scored) ? { rew: scored } : scored
       if (r.rew.length !== steps.length || !r.rew.every(Number.isFinite)) throw new Error('reward() must return one finite number per step')

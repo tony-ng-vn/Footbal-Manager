@@ -10,7 +10,7 @@
 import { possessions, teamStats } from '../../../small-match/evaluation/events.ts'
 import type { RewardContext } from '../../core/jobs.ts'
 
-export const needsFrames = true
+export const needsFrames = 'decisions'
 type Weights = { direct?: number, turnover?: number, look?: number }
 
 export function reward({ steps, events, frames, hz, params, seconds, env }: RewardContext) {
