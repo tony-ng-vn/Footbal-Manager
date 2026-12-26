@@ -3,6 +3,7 @@ import { inertiaFactor, MASS, RADIUS, type Ball, type Swing, type Vec } from './
 // Provisional rig parameters. Effective striking mass translates without rotating.
 // Spin is angular velocity in rad/s. The ball is a thin spherical shell.
 const FOOT_MASS = 2.5
+export { FOOT_MASS as footMass }
 export const powered = Object.freeze({ rebound: .65, friction: .45 })
 export const passive = Object.freeze({ rebound: .31, friction: .08 })
 const INERTIA = inertiaFactor * MASS * RADIUS ** 2

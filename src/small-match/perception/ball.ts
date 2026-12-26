@@ -1,8 +1,7 @@
 import { dryPitch, GRAVITY, RADIUS, type Ball } from '../../physics/types.ts'
 import { TICK_HZ } from '../../types.ts'
-import { substeps } from '../engine.ts'
 import { advance } from '../turf.ts'
-import type { Belief } from '../model.ts'
+import { substeps, type Belief } from '../model.ts'
 
 export type Sample = Ball['position'] & { tick: number }
 const spin = (x: number, y: number) => ({ x: -y / RADIUS, y: x / RADIUS, z: 0 })

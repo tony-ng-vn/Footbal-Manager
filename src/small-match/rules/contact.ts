@@ -20,7 +20,7 @@ type Contact = {
   position: Point
   speed: number
 }
-type Step = { ball: Ball, contacts: Contact[], exit?: Exit, stoppedAt?: number, frameHits?: (FrameHit & { touching: number[] })[] }
+type Step = { ball: Ball, contacts: Contact[], exit?: Exit, frameHits?: (FrameHit & { touching: number[] })[] }
 type Feet = { start: Boot[], end: Boot[], spent: Set<number>, ankles?: Ankles }
 
 function travel(ball: Ball, duration: number) {
@@ -254,10 +254,7 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
     }
     // Coupled impulses form one physical instant. The referee may end
     // play here, before another sweep can move the ball or load a boot.
-    if (stopAfter?.(contacts.slice(firstContact), result.frameHits)) {
-      result.stoppedAt = elapsed
-      break
-    }
+    if (stopAfter?.(contacts.slice(firstContact), result.frameHits)) break
   }
   result.ball = ball
   return result

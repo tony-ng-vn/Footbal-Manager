@@ -1,12 +1,13 @@
+import { footMass } from '../physics/strike.ts'
 import { DT, MASS, RADIUS, type Ball } from '../physics/types.ts'
-import { OFFSET, bootRadius, contactDistance, type Pitch, type Boot, type Point } from './model.ts'
+import { OFFSET, bootHeight, bootRadius, contactDistance, type Pitch, type Boot, type Point } from './model.ts'
 import { nearbyPost, postDeflection } from './rules/frame.ts'
 
 // One effective boot per runner. Keep its displacement from the motor target
 // in the physical state, so resuming a replay also resumes a loaded ankle.
 export type Ankles = Map<number, Point>
 export const give = .002 // metres of compliance around a sustained contact
-export const bootHeight = .12
+export { bootHeight }
 
 // The same contact can span steps while an ankle yields to the ball.
 export function separated(boot: Point, position: Ball['position']) {
@@ -17,7 +18,6 @@ export function separated(boot: Point, position: Ball['position']) {
 // A 6 m/s run plus a 6 rad/s turn at that reach sweeps at most 8.4 m/s.
 const range = .29, deflectionSpeed = 8.4
 const recoverySpeed = .65, recoveryRate = 15
-const footMass = 2.5 // same effective mass as physics/strike.ts
 
 export function recover(ankles: Ankles, feet: Boot[], ball: Ball, before: Boot[]) {
   const p = ball.position

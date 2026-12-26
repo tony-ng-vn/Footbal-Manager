@@ -1,10 +1,11 @@
 import { advance } from './physics/motion.ts'
 import { bootCrossing, impact, passive } from './physics/strike.ts'
 import { magnitude, presets } from './physics/shot.ts'
-import { copyBall, dryPitch, DT, type Ball } from './physics/types.ts'
+import { copyBall, dryPitch, DT, stationary, type Ball } from './physics/types.ts'
 import { rng } from './random.ts'
 import { TICK_HZ, type Frame, type Scenario } from './types.ts'
-import { OFFSET, accelerate, bodyRadius, contactDistance, distance, limit, running, type Point, type Runner } from './small-match/model.ts'
+import { OFFSET, accelerate, bootHeight, bodyRadius, contactDistance, controlSeconds, distance, inControlRange,
+  limit, running, substeps, touchSeconds, type Point, type Runner } from './small-match/model.ts'
 
 export { OFFSET }
 export const possession: Scenario = {
@@ -44,7 +45,7 @@ export function startingWorld(seed: number, defenderY = 8): World {
   const random = rng(seed)
   const player = (team: 0 | 1, number: number, x: number, y: number, facing: number): Runner =>
     ({ id: (team ? 'away-' : 'home-') + number, number, team, keeper: false, x, y, facing, vx: 0, vy: 0 })
-  const ball = { position: { x: -7, y: 0, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 } }
+  const ball = stationary({ x: -7, y: 0 })
   const mate = player(0, 7, 7 + 2 * random(), 3 * random() - 1.5, Math.PI)
   const facing = angle(ball.position, mate)
   const start = shift(ball.position, facing, -3.5)
@@ -142,7 +143,7 @@ function step(world: World, decisions: Decision[], boots: Point[], time: number)
     const dx = end.x - foot.x, dy = end.y - foot.y
     const u = bootCrossing(contactDistance, ball.position.x - foot.x, ball.position.y - foot.y,
       next.position.x - ball.position.x - dx, next.position.y - ball.position.y - dy)
-    if (u > 1 || u >= first || ball.position.z > .12) continue
+    if (u > 1 || u >= first || ball.position.z > bootHeight) continue
     first = u
     hit = { p, intent, dx, dy, foot: { x: foot.x + u*dx, y: foot.y + u*dy } }
   }
@@ -226,14 +227,13 @@ function simulate(start: World, approach: Approach | undefined, { samples, branc
   const boots = world.players.map(p => shift(p, p.facing, OFFSET))
   const touches: Touch[] = from?.touches ?? []
   let lastContact = from?.lastContact
-  const substeps = Math.round(1 / (TICK_HZ * DT))
   let settledSince = from?.settledSince
   for (let tick = from?.tick ?? 0; ; tick++) {
-    const control = settledSince !== undefined && tick / TICK_HZ - settledSince >= .2 ? lastContact?.player : undefined
+    const control = settledSince !== undefined && tick / TICK_HZ - settledSince >= controlSeconds ? lastContact?.player : undefined
     const done = control !== undefined || tick === 6 * TICK_HZ
     const decisions = world.players.map(p => {
       const last = lastContact
-      const seen = observe(world, p, last?.player === p.id && tick / TICK_HZ - last.time < .35)
+      const seen = observe(world, p, last?.player === p.id && tick / TICK_HZ - last.time < touchSeconds)
       // Initial commitments affect intent only. Both clocks start together,
       // and normal acceleration, turning and contacts still apply.
       let intent: Intent
@@ -281,10 +281,7 @@ function simulate(start: World, approach: Approach | undefined, { samples, branc
         lastContact = contact
       }
       const last = world.players.find(p => p.id === lastContact?.player)
-      const { position, velocity } = world.ball
-      const close = last && distance(last, position) < .85 && position.z < .12 &&
-        Math.hypot(velocity.x - last.vx, velocity.y - last.vy) < 1.6
-      if (close) settledSince ??= tick / TICK_HZ + (s + 1) * DT
+      if (last && inControlRange(last, world.ball)) settledSince ??= tick / TICK_HZ + (s + 1) * DT
       else settledSince = undefined
     }
   }
