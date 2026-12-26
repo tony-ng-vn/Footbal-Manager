@@ -160,6 +160,33 @@ class Admission(unittest.TestCase):
         regular.wait(timeout=5)
         self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
 
+    def test_waiters_recheck_capacity_after_exclusive_job(self):
+        # Two independent checkouts blocked on the old gate. Only a fresh
+        # decision after the gate opens can safely let both start.
+        for recovered in (True, False):
+            with self.subTest(recovered=recovered):
+                owner = self.holder("--lane", "exclusive")
+                flag = self.a / "capacity"
+                flag.write_text(str(int(not recovered)))
+                script = self.a / "queued.py"
+                script.write_text(f"import sys; sys.path.insert(0, {str(SCRIPT.parent)!r})\n"
+                                  "import compute\n"
+                                  f"compute.headroom = lambda: compute.Path({str(flag)!r}).read_text() == '1'\n"
+                                  "compute.memory_state = lambda: 'normal'\n"
+                                  "sys.exit(compute.main())")
+                with subprocess.Popen([sys.executable, script, "--lane", "batch", "--wait", "15",
+                                       "--", "node", "-e", "console.log('ready');process.stdin.resume()"],
+                                      cwd=self.b, env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                      stderr=subprocess.PIPE, text=True) as waiter:
+                    self.assertIn("waiting", waiter.stderr.readline())
+                    flag.write_text(str(int(recovered)))
+                    owner.stdin.close()
+                    owner.wait(timeout=5)
+                    self.assertEqual(waiter.stdout.readline().strip(), "ready")
+                    self.assertEqual(self.run_slot("--wait", "0", "--", "true").returncode,
+                                     0 if recovered else 75)
+                self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
+
     def test_pressure_and_legacy_owners_prevent_overlap(self):
         self.capacity(False)
         batch = self.holder("--lane", "batch")
