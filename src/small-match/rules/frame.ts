@@ -128,18 +128,19 @@ export function frameImpact(ball: Ball, free: Ball, duration: number, before: nu
   const end = field.length / 2
   const a = ball.position, b = free.position
   if (Math.max(Math.abs(a.x), Math.abs(b.x)) < end - .055 - RADIUS) return
-  let first: { frame: FrameHit, ball: Ball } | undefined
+  let first: { frame: FrameHit, ball: Ball, incomingSpin: Vec } | undefined
   let grazing = false
   for (const member of goalMembers(field)) {
     const hit = sweep(a, b, member)
     if (!hit || hit.fraction >= before) continue
     const at = travel(ball, duration * hit.fraction)
+    const incomingSpin = { ...at.spin }
     if (!frameImpulse(at, hit.normal, restitution)) {
       grazing = true
       continue
     }
     at.position = { ...hit.position }
-    first = { frame: hit, ball: at }
+    first = { frame: hit, ball: at, incomingSpin }
     before = hit.fraction
   }
   if (first || !grazing || before <= 1) return first
@@ -147,13 +148,14 @@ export function frameImpact(ball: Ball, free: Ball, duration: number, before: nu
   // A tangent ball can accelerate back into the surface during a substep.
   // Apply resting support only to real overlap at the end of the chord.
   const at = travel(ball, duration)
+  const incomingSpin = { ...at.spin }
   for (const member of goalMembers(field)) {
     const contact = separation(at.position, member)
     if (!contact || contact.distance >= RADIUS - 1e-12) continue
     const { normal, distance } = contact
     for (const k of axes) at.position[k] += normal[k] * (RADIUS - distance)
     frameImpulse(at, normal, 0)
-    first = { ball: at, frame: { fraction: 1, resting: true,
+    first = { ball: at, incomingSpin, frame: { fraction: 1, resting: true,
       normal, position: { ...at.position }, part: member.part } }
   }
   return first

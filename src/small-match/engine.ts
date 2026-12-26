@@ -8,7 +8,7 @@ import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, MatchOptions
 import { createOffside, type OffsideState } from './rules/offside.ts'
 import { attacks, directExit, indirect, kickoff, waitForRestart, type Placement } from './rules/boundary.ts'
 import { bootHeight, clearPosts, recover, separated, yieldToBall, type Ankles } from './ankle.ts'
-import { goalThreat, stepBall } from './rules/contact.ts'
+import { goalThreat, releaseSwings, stepBall } from './rules/contact.ts'
 
 export const substeps = Math.round(1 / (TICK_HZ * DT))
 // Divide once, as for observation ticks. Multiplying by the rounded DT can
@@ -103,6 +103,7 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
   if (recentTouches && !from.recentTouches && last?.player) recentTouches.set(last.player, last.time)
   const decide = players.map(p => brains[p.team]())
   const move = motor()
+  const turn = branch?.turn && { x: 0, y: 0, z: 0, record: branch.turn }
   let events: MatchEvent[] = [], frameHits: FrameImpact[] | undefined
   let eventCount = from.eventCount
   for (let tick = from.tick; tick <= ticks; tick++) {
@@ -151,14 +152,15 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
       boots = move(players, intents, pitch)
       if (ankles.size) recover(ankles, boots, ball, before)
       clearPosts(ankles, boots, before, players, pitch)
-      if (pending) continue
       // A runner can cross an exclusion line between observations. Require
       // legal positioning at both ends of the contact interval.
-      if (restart && (restart.waiting || waitForRestart(restart, players, home, circle, pitch))) {
-        yieldToBall(ankles, boots, ball, pitch)
-        restart.waiting = true
+      if (restart && !pending) restart.waiting ||= waitForRestart(restart, players, home, circle, pitch)
+      if (pending || restart?.waiting) {
+        releaseSwings(spent, boots, intents)
+        if (!pending) yieldToBall(ankles, boots, ball, pitch)
         continue
       }
+      if (turn) turn.x = turn.y = turn.z = 0
       const result = stepBall(ball, players, intents, { start: before, end: boots, spent, ankles },
         last?.team ?? restart!.team, restart, pitch, home, (touches, posts) => {
           let whistle: MatchEvent | undefined
@@ -214,23 +216,9 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
           }
           if (whistle) events.push(whistle)
           return !!whistle
-        })
+        }, turn)
       ball = result.ball
-      if (branch?.turn) {
-        // Integrate sampled angular velocities, never translation / radius.
-        // Split at real touches so a late strike cannot spin the ball
-        // throughout the approach. Stop at the first whistle or crossing.
-        let from = 0, x = 0, y = 0, z = 0
-        for (const c of result.contacts) {
-          const dt = (c.fraction - from) * DT
-          x += c.incident.spin.x * dt
-          y += c.incident.spin.y * dt
-          z += c.incident.spin.z * dt
-          from = c.fraction
-        }
-        const dt = ((result.stoppedAt ?? result.exit?.fraction ?? 1) - from) * DT
-        branch.turn(step, x + ball.spin.x * dt, y + ball.spin.y * dt, z + ball.spin.z * dt)
-      }
+      if (turn) turn.record(step, turn.x, turn.y, turn.z)
       if (result.frameHits) for (const { fraction, part, position } of result.frameHits) {
         const hits = frameHits ??= []
         hits.push({ time: secondsAt(step + fraction), part, position })

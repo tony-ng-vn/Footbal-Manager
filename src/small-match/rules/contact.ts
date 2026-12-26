@@ -2,7 +2,7 @@ import { sin, cos } from '../angles.ts'
 import { advance } from '../turf.ts'
 import { magnitude } from '../../physics/shot.ts'
 import { impact } from '../../physics/strike.ts'
-import { DT, RADIUS, type Ball, type Environment } from '../../physics/types.ts'
+import { DT, RADIUS, type Ball, type Environment, type Vec } from '../../physics/types.ts'
 import { contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
 import { bootHeight, give, recoil, separated, type Ankles } from '../ankle.ts'
 import { coupled, passive, type Constraint } from './compression.ts'
@@ -133,16 +133,28 @@ function prepared(boot: Boot, command: Intent, player: Runner, spent: boolean) {
     cos(command.facing - player.facing) >= cos(.2)
 }
 
-// A sweep ends at the first real impulse or line crossing. After an impulse,
-// retest the remaining path, including other boots, before accepting any exit.
-export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { start, end, spent, ankles }: Feet,
-  last: Team, restart?: Restart, field: Pitch = small, home: Direction = 1,
-  stopAfter?: (touches: readonly Contact[], posts: Step['frameHits']) => boolean): Step {
+export function releaseSwings(spent: Set<number>, end: Boot[], intents: Intent[]) {
   // One powered impact per continuous motor swing. A pinned ball can rebound
   // onto the same foot, but that boot must recover before it can strike again.
   // Brief loss of alignment or support can put swing speed through zero
   // while the same command is still winding up. Require a released request.
   for (const i of spent) if (end[i].swing === 0 && intents[i].swing === 0) spent.delete(i)
+}
+
+// Sample spin at the end of each committed flight, before the next impulse.
+// A rejected sweep or simultaneous constraint adds no angular travel.
+function addTurn(turn: Vec, spin: Vec, dt: number) {
+  turn.x += spin.x * dt
+  turn.y += spin.y * dt
+  turn.z += spin.z * dt
+}
+
+// A sweep ends at the first real impulse or line crossing. After an impulse,
+// retest the remaining path, including other boots, before accepting any exit.
+export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { start, end, spent, ankles }: Feet,
+  last: Team, restart?: Restart, field: Pitch = small, home: Direction = 1,
+  stopAfter?: (touches: readonly Contact[], posts: Step['frameHits']) => boolean, turn?: Vec): Step {
+  releaseSwings(spent, end, intents)
   const contacts: Contact[] = []
   const result: Step = { ball, contacts }
   let elapsed = 0, impacts = 0
@@ -192,6 +204,7 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
     if (!hit && obstacle) {
       // A rebound is a physical impact, never a new player touch. Rerun
       // the race on the remaining time, including a possible second face.
+      if (turn) addTurn(turn, obstacle.incomingSpin, remaining * obstacle.frame.fraction * DT)
       ball = obstacle.ball
       roundImpact(ball)
       elapsed += remaining * obstacle.frame.fraction
@@ -210,11 +223,15 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       continue
     }
     if (!hit) {
-      result.ball = free
-      if (!exit) return result
+      if (!exit) {
+        if (turn) addTurn(turn, free.spin, remaining * DT)
+        result.ball = free
+        return result
+      }
       // The free endpoint was a prediction. End the step at the whistle,
       // on the same chord that decided whether the boot arrived in time.
       const at = travel(ball, remaining * exit.fraction * DT)
+      if (turn) addTurn(turn, at.spin, remaining * exit.fraction * DT)
       Object.assign(at.position, exit.position)
       exit.fraction = elapsed + remaining * exit.fraction
       result.ball = at
@@ -223,6 +240,7 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
     }
     if (++impacts > 24) throw new Error('Boot contact did not converge within the physics step')
     const incident = travel(ball, first * remaining * DT)
+    if (turn) addTurn(turn, incident.spin, first * remaining * DT)
     elapsed += remaining * first
     if (!restart) supports(hit.constraints, incident, elapsed, start, end, contacts)
     const resolved = resolve(hit, incident, players, field, result.frameHits)
