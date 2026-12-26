@@ -24,7 +24,8 @@ args = ap.parse_args()
 rows = load([args.rows])
 table = []
 for name in args.arms.split(","):
-    s = summarize(rows, f"{name}@{args.span}")
+    # Selection consumes point estimates and normal intervals only.
+    s = summarize(rows, f"{name}@{args.span}", bootstrap=False)
     m = s["measures"]
     table.append({"checkpoint": name, "seeds": s["seeds"], "windows": s["windows"], "outcomeChanged": s["outcomeChanged"],
                   "reward": s["reward"]["delta"], "rewardCi95": s["reward"]["ci95"],
