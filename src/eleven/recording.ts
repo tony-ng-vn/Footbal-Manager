@@ -53,13 +53,6 @@ function packAges(ages: Uint8Array, start: number, tracks: Uint8Array, n: number
   return end
 }
 
-// Compare stored Float32 values including age, velocity and signed zero.
-function sameSight(a: Float32Array, i: number, ball: NonNullable<Belief['ball']>) {
-  return Object.is(a[i], Math.fround(ball.age)) &&
-    Object.is(a[i+1], Math.fround(ball.x)) && Object.is(a[i+2], Math.fround(ball.y)) &&
-    Object.is(a[i+3], Math.fround(ball.vx)) && Object.is(a[i+4], Math.fround(ball.vy))
-}
-
 type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
 export type Packet = {
   first: number, count: number, roster?: Identity[]
@@ -77,28 +70,23 @@ export function packetArrays(p: Packet) {
 export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet> {
   if (!Number.isSafeInteger(size) || size < 1) throw new RangeError('Invalid recording size.')
   const last = config.halfSeconds * 2 * TICK_HZ
-  const roster = config.teams.flatMap(t => t.plan.roles)
-  const n = roster.length, stride = poseStride(n)
+  const n = config.teams.reduce((count, team) => count + team.plan.roles.length, 0)
+  const stride = poseStride(n)
   const identities = new Map<string, number>()
   let views: Belief[] = []
   const turn = new Float32Array(3 * substeps)
   const game = match(config, {
     observe(view) { views.push(view) },
-    turn(step, x, y, z) {
-      const i = 3 * (step % substeps)
-      turn[i] = x
-      turn[i + 1] = y
-      turn[i + 2] = z
-    },
+    turn(step, x, y, z) { turn.set([x, y, z], 3 * (step % substeps)) },
   })
   // Look ahead one interval so even a late contact retains its decision across packet boundaries.
   function advance() {
     views = []
     const sample = game.next()
     if (sample.done) throw new Error('The simulation ended before full time.')
-    return { sample: sample.value, views }
+    return sample.value
   }
-  let current = advance()
+  let sample = advance()
   let previous: MatchFrame['intents'] = []
   // Copy only used storage so transferring a packet leaves the scratch buffers intact.
   const ticks = Math.min(size, last + 1), capacity = ticks * n
@@ -120,7 +108,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
     let ageBytes = 0, used = 0, swingCount = 0
     const reasons = new Map<string, number>()
     for (let k = 0; k < count; k++) {
-      const { sample, views: eyes } = current
+      const eyes = views
       const { frame, period, events, frameHits, changes } = sample
       const { tick, players, boots, ball, score } = frame
       if (tick !== first + k || players.length !== n) throw new Error('Unexpected tick or roster.')
@@ -132,11 +120,11 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
       if (sample.halfEnd) packet.halfEnd = sample.halfEnd
       if (tick < last) {
         turn.fill(0) // no rotation during a restart wait
-        current = advance()
+        sample = advance()
         turns.set(turn, k * turn.length)
       }
       if (tick % traceStep === 0 || tick === last || events.length ||
-        current.sample.events.some(e => e.decisionTick === tick || e.kind === 'goal') ||
+        sample.events.some(e => e.decisionTick === tick || e.kind === 'goal') ||
         frame.intents.some((p, i) => p.chosenAt === tick || (p.swing > 0 && !previous[i]?.swing))) {
         rows[k] = used
         tracks.fill(absent)
@@ -145,25 +133,14 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
       previous = frame.intents
       if (frameHits) packet.hits.push(...frameHits)
       packet.changes.push(...changes)
-      let b = stride * k
-      poses[b++] = ball.x
-      poses[b++] = ball.y
-      poses[b++] = ball.z
-      poses[b++] = score[0]
-      poses[b++] = score[1]
-      poses[b++] = period
+      const row = stride * k
+      poses.set([ball.x, ball.y, ball.z, score[0], score[1], period], row)
       bootIndex[k] = swingCount
       let lastSight = -1
       for (let i = 0; i < n; i++) {
-        const p = players[i], boot = boots[i]
-        poses[b++] = p.x
-        poses[b++] = p.y
-        poses[b++] = p.facing
-        poses[b++] = p.vx
-        poses[b++] = p.vy
-        poses[b++] = boot.x
-        poses[b++] = boot.y
-        poses[b++] = boot.phase
+        const p = players[i], boot = boots[i], view = eyes[i]
+        if (!view || view.tick !== tick || view.self.id !== p.id || identities.get(p.id) !== i) throw new Error('Decision order changed.')
+        poses.set([p.x, p.y, p.facing, p.vx, p.vy, boot.x, boot.y, boot.phase, view.gaze ?? NaN], row + header + i * body)
         const sampleIndex = k * n + i
         const mask = bootMasks(count, sampleIndex), bit = 1 << (sampleIndex % 32)
         if (boot.plant) bootIndex[mask] |= bit
@@ -172,66 +149,43 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
           bootIndex[mask + 2] |= bit
           swings[swingCount++] = boot.swing
         }
-        const view = eyes[i]
-        if (!view || view.tick !== tick || view.self.id !== p.id || identities.get(p.id) !== i) throw new Error('Decision order changed.')
-        poses[b++] = view.gaze ?? NaN
         if (rows[k] < 0) continue
         const plan = frame.intents[i]
-        let code = reasons.get(plan.reason)
-        if (code === undefined) {
-          code = packet.reasons.push(plan.reason) - 1
-          reasons.set(plan.reason, code)
-        }
+        const code = reasons.get(plan.reason) ?? reasons.size
+        if (code === reasons.size) reasons.set(plan.reason, code)
         const start = rows[k] + i * mind
-        decisions[start] = plan.target.x
-        decisions[start+1] = plan.target.y
-        decisions[start+2] = plan.facing
+        decisions.set([plan.target.x, plan.target.y, plan.facing], start)
         let kickOffset = 0, sightOffset = 0
         if (plan.aim || plan.chosenAt !== undefined || !Object.is(plan.swing, 0)) {
           kickOffset = used - start
-          decisions[used++] = plan.swing
-          decisions[used++] = plan.aim?.x ?? NaN
-          decisions[used++] = plan.aim?.y ?? NaN
-          decisions[used++] = plan.chosenAt ?? -1
+          decisions.set([plan.swing, plan.aim?.x ?? NaN, plan.aim?.y ?? NaN, plan.chosenAt ?? -1], used)
+          used += kick
         }
         const seen = view.ball
         if (seen) {
-          if (lastSight < 0 || !sameSight(decisions, lastSight, seen)) {
+          // Compare stored Float32 values including age, velocity and signed zero.
+          const values = [seen.age, seen.x, seen.y, seen.vx, seen.vy]
+          if (lastSight < 0 || values.some((v, j) => !Object.is(decisions[lastSight + j], Math.fround(v)))) {
+            decisions.set(values, used)
             lastSight = used
-            decisions[used++] = seen.age
-            decisions[used++] = seen.x
-            decisions[used++] = seen.y
-            decisions[used++] = seen.vx
-            decisions[used++] = seen.vy
+            used += sight
           }
           sightOffset = lastSight - start
         }
         const action = actions.indexOf(plan.action) + 1
         if (mind === 4) codes[start+3] = action | code << 4 | kickOffset << 16 | sightOffset << 24
-        else {
-          codes[start+3] = action
-          codes[start+4] = code
-          codes[start+5] = kickOffset
-          codes[start+6] = sightOffset
-        }
-        for (let j = 0; j < view.others.length; j++) {
-          const q = view.others[j]
-          tracks[i * n + identities.get(q.id)!] = Math.round(q.age * TICK_HZ)
-        }
+        else codes.set([action, code, kickOffset, sightOffset], start + 3)
+        for (const q of view.others) tracks[i * n + identities.get(q.id)!] = Math.round(q.age * TICK_HZ)
       }
       if (rows[k] >= 0) {
         const end = unit === 1 ? packAges(ages, ageBytes, tracks, n) : undefined
-        if (end === undefined) {
-          rows[count + k] = ~(ageBytes / unit)
-          ages.set(tracks, ageBytes)
-          ageBytes += tracks.length
-        } else {
-          rows[count + k] = ageBytes
-          ageBytes = end
-        }
+        rows[count + k] = end === undefined ? ~(ageBytes / unit) : ageBytes
+        if (end === undefined) ages.set(tracks, ageBytes)
+        ageBytes = end ?? ageBytes + tracks.length
       }
       if (tick === last) packet.final = frame
     }
+    packet.reasons = [...reasons.keys()]
     packet.swings = swings.slice(0, swingCount)
     // Copy as words. Some integer bit patterns would be NaNs as floats.
     packet.decisions = new Float32Array(codes.slice(0, used).buffer)
