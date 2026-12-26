@@ -31,6 +31,11 @@ export type PlayOptions = {
   gaze?: boolean // with frames: add each player's line of sight to every kept frame as `gaze`, in player order
 }
 
+// Local observers see each sample after scoring. Keep callbacks off the job wire.
+type LocalOptions = PlayOptions & {
+  onSample?: (frame: MatchFrame, events: readonly MatchEvent[]) => void
+}
+
 type RecordedFrame = MatchFrame & { halfEnd?: HalfEnd }
 
 export type Played = {
@@ -113,7 +118,7 @@ function recordTag(changes: [number, string][], frame: MatchFrame, side: Team) {
   if (tag !== undefined && tag !== changes.at(-1)?.[1]) changes.push([frame.tick, tag])
 }
 
-export function run3(teams: [Loaded, Loaded], seed: number, options: PlayOptions = {},
+export function run3(teams: [Loaded, Loaded], seed: number, options: LocalOptions = {},
   decisionFrames?: MatchFrame[]): Played {
   const seconds = options.seconds ?? 60
   if (options.audit && seconds !== 60) throw new RangeError('The shared replay audit expects 60 seconds')
@@ -148,6 +153,7 @@ export function run3(teams: [Loaded, Loaded], seed: number, options: PlayOptions
     metrics.frame(s.frame)
     metrics.events(s.events)
     score = s.frame.score
+    options.onSample?.(s.frame, s.events)
     if (keep && s.frame.tick >= keep[0] && s.frame.tick <= keep[1]) {
       if (p.sight) stamp(s.frame, p.sight)
       frames.push(s.frame)
@@ -203,7 +209,7 @@ export function fixture(home: TeamSpec, away: TeamSpec, seed: number, halfSecond
     teams: [side(home), side(away)] }
 }
 
-export function run11(teams: [Loaded, Loaded], seed: number, options: PlayOptions = {}): Played {
+export function run11(teams: [Loaded, Loaded], seed: number, options: LocalOptions = {}): Played {
   const started = process.cpuUsage()
   const game = fixture(teams[0].spec, teams[1].spec, seed, options.halfSeconds)
   const seconds = options.seconds ?? 2 * game.halfSeconds
@@ -223,6 +229,7 @@ export function run11(teams: [Loaded, Loaded], seed: number, options: PlayOption
     metrics.frame(s.frame, s.period === 1 ? game.homeDirection : game.homeDirection === 1 ? -1 : 1)
     metrics.events(s.events)
     score = s.frame.score
+    options.onSample?.(s.frame, s.events)
     for (const c of s.changes) coach[c.team]++
     if (keep && s.frame.tick >= keep[0] && s.frame.tick <= keep[1]) {
       if (p.sight) stamp(s.frame, p.sight)
@@ -238,15 +245,15 @@ export function run11(teams: [Loaded, Loaded], seed: number, options: PlayOption
   return out
 }
 
-export const run = (env: Env, teams: [Loaded, Loaded], seed: number, options?: PlayOptions) =>
+export const run = (env: Env, teams: [Loaded, Loaded], seed: number, options?: LocalOptions) =>
   env === '3v3' ? run3(teams, seed, options) : run11(teams, seed, options)
 
-export async function play3(home: TeamSpec, away: TeamSpec, seed: number, options?: PlayOptions) {
+export async function play3(home: TeamSpec, away: TeamSpec, seed: number, options?: LocalOptions) {
   return run3([await load(home), await load(away)], seed, options)
 }
-export async function play11(home: TeamSpec, away: TeamSpec, seed: number, options?: PlayOptions) {
+export async function play11(home: TeamSpec, away: TeamSpec, seed: number, options?: LocalOptions) {
   return run11([await load(home), await load(away)], seed, options)
 }
-export async function play(env: Env, home: TeamSpec, away: TeamSpec, seed: number, options?: PlayOptions) {
+export async function play(env: Env, home: TeamSpec, away: TeamSpec, seed: number, options?: LocalOptions) {
   return env === '3v3' ? play3(home, away, seed, options) : play11(home, away, seed, options)
 }
