@@ -305,4 +305,29 @@ await withBrowser(async page => {
   await shot('match-map')
   const assets = await page.evaluate(() => performance.getEntriesByType('resource').map(r => new URL(r.name).pathname))
   assert.deepEqual(assets.filter(path => /\/(three[./]|motion\/)/.test(path)), [])
+
+  // Return to a completed review before its idle timer fires. More returns
+  // during the same request should cause just one follow-up after the 304.
+  await page.goto('about:blank')
+  await page.clock.install({time: 0})
+  await page.clock.pauseAt(60000)
+  await page.goto('/watch.html?cloud=1&epoch=0')
+  await page.locator('#review').waitFor()
+  const immediate = await page.evaluate(tag => {
+    window.polls = 0
+    window.fetch = async () => {
+      window.polls++
+      return new Response(null, {status:304, headers:{etag:tag}})
+    }
+    for (let i=0; i<3; i++) document.dispatchEvent(new Event('visibilitychange'))
+    return window.polls
+  }, etag)
+  assert.equal(immediate, 1)
+  await page.clock.runFor(1)
+  assert.equal(await page.evaluate(() => window.polls), 2)
+  await page.clock.fastForward(2400)
+  assert.equal(await page.evaluate(() => window.polls), 2)
+  await page.clock.runFor(100)
+  assert.equal(await page.evaluate(() => window.polls), 3)
+  assert.equal(await page.textContent('#epoch'), '0 / 1')
 }, undefined, { software: true })

@@ -114,13 +114,18 @@ test('a keeper sees only their last recorded estimate with elapsed time, includi
 })
 
 test('transferred tracks preserve fresh, missing and remembered players in roster order', () => {
-  // With two players even one older sighting makes a dense trace as small.
-  for (const small of [false, true]) {
+  for (const variant of ['standard', 'pair', 'narrow']) {
     const config = reference(83167)
     config.halfSeconds = 3.05
-    if (small) for (const team of config.teams) {
+    // With two players even one older sighting makes a dense trace as small.
+    if (variant === 'pair') for (const team of config.teams) {
       team.plan.roles = team.plan.roles.filter(p => p.number === team.starter)
       team.roster = team.roster.filter(p => p.number === team.starter)
+    }
+    // Narrow vision at speed leaves enough older sightings to overflow a byte offset.
+    if (variant === 'narrow') for (const team of config.teams) for (const p of team.roster) {
+      p.physical = { speed: 9 }
+      p.peripheral = .9
     }
     const views: Belief['others'][] = []
     const expected = [...match(config, { observe(view) { views.push(view.others) } })]
@@ -132,17 +137,24 @@ test('transferred tracks preserve fresh, missing and remembered players in roste
       archive.append(structuredClone(packet, { transfer }))
     }
     const n = archive.roster.length
+    let overflow = false
     for (const { frame } of expected.toReversed()) {
       const at = archive.traceTick(frame.tick)
       if (at === frame.tick) traces++
+      let offset = 0
       for (let i = 0; i < n; i++) {
-        const seen = new Map(views[at * n + i].map(p => [p.id, p.age]))
+        const others = views[at * n + i]
+        const older = others.filter(p => p.age > 1 / TICK_HZ).length
+        if (offset > 255 && older) overflow = true
+        offset += older
+        const seen = new Map(others.map(p => [p.id, p.age]))
         const tracks = archive.roster.filter(p => seen.has(p.id)).map(p => ({ ...p, age: seen.get(p.id) }))
         assert.deepEqual(archive.inspect(frame.tick, i).tracks, tracks)
       }
     }
     assert(bytes <= traces * n * n)
-    if (!small) assert(bytes < traces * n * n / 2)
+    if (variant === 'standard') assert(bytes < traces * n * n / 2)
+    if (variant === 'narrow') assert(overflow, 'an observer must read older ages beyond offset 255')
   }
 })
 
@@ -327,6 +339,28 @@ test('transfers preserve boot poses, contact decisions and earlier aims', () => 
   }
   assert(between && choices)
   assert.deepEqual(plants, new Set([-1, 0, 1]))
+})
+
+test('simultaneous boot swings keep roster order across replay masks', () => {
+  const config = reference(42)
+  const [packet] = record(config, 3)
+  // With 22 players, slots 9 and 10 on tick 1 are samples 31 and 32.
+  // Give them distinct swings without relying on two kicks coinciding in a match.
+  const high = 1 << 31
+  packet.bootIndex.set([
+    0, 1, 3, // Swing offsets for the three ticks.
+    high, high | 1, high | 1, // Plant, sign and swing masks for samples 0-31.
+    1, 0, 1, // Samples 32-63.
+    0, 0, 2, // Samples 64-65.
+  ])
+  packet.swings = Float32Array.of(-0, 2.7, 6.5, 4)
+  const archive = new Archive()
+  archive.append(structuredClone(packet, { transfer: packetArrays(packet).map(a => a.buffer) }))
+  const { reel } = strip(archive, config, 1)
+  const boots = (at: number) => reel.pose(at).boots.map(b => [b.plant, b.swing])
+  assert.deepEqual(boots(2)[21], [0, 4])
+  assert.deepEqual(boots(1.5).slice(8, 12), [[0, 0], [-1, Math.fround(2.7)], [1, 6.5], [0, 0]])
+  assert.deepEqual(boots(0)[0], [-0, -0])
 })
 
 test('a live strip expires before a later packet can change the shot on a repeat seek', () => {
