@@ -4,6 +4,7 @@
 import { matchPlayers, skyAndRed } from '/src/body/match.ts'
 import { fullPitch, smallPitch } from '/src/match-view/ground.ts'
 import { displayRadius, stage } from '/src/match-view/stage.ts'
+import { timeMap } from '../web/time.js'
 import { periods } from './period.js'
 import { timeline } from '/src/match-view/timeline.ts'
 import { broadcast, fixed } from '/src/match-view/camera.ts'
@@ -48,23 +49,10 @@ async function init(s) {
     renderer.render(world, camera)
     return pose
   }
-  // Output frames -> recording ticks, with optional slow ranges (in ticks).
-  const hz = replay.meta.hz
-  const pieces = []
-  let o = s.lead ?? .4
-  const marks = [...new Set([s.from, s.to, ...(s.slowmo ?? []).flatMap(r => [clamp(r.from, s.from, s.to), clamp(r.to, s.from, s.to)])])].sort((a, b) => a - b)
-  for (let i = 0; i < marks.length - 1; i++) {
-    const a = marks[i], b = marks[i + 1], mid = (a + b) / 2
-    const rate = (s.slowmo ?? []).find(r => mid >= r.from && mid <= r.to)?.rate ?? 1
-    pieces.push({ a, b, rate, o0: o, o1: o += (b - a) / rate })
-  }
-  const total = o + (s.tail ?? .6)
-  frames = Math.round(total * s.fps)
-  spec.at = seconds => {
-    const p = pieces.find(p => seconds < p.o1) ?? pieces.at(-1)
-    return { t: clamp(p.a + (seconds - p.o0) * p.rate, s.from, s.to), rate: seconds < p.o0 ? 1 : p.rate }
-  }
-  spec.hz = hz
+  const clock = timeMap(s, [], s.lead ?? .4, s.tail ?? .6)
+  frames = Math.round(clock.total * s.fps)
+  spec.at = clock.at
+  spec.hz = replay.meta.hz
   return { frames, seconds: frames / s.fps, renderer: renderer.getContext().getParameter(renderer.getContext().VERSION) }
 }
 

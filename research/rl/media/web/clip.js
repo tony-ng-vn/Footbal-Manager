@@ -1,6 +1,7 @@
 // Tactical clip: one recorded match, or two recordings of the same seed side
 // by side on a shared clock. Everything drawn here is read from the replay.
 import { T, kits, font, fit, block, chip, rr, safe, ground, curtain, clamp, lerp, ease, ramp, clockText } from './theme.js'
+import { timeMap } from './time.js'
 import { prepare, sample, ballTrail, playerTrail, followTrack, playReach } from './replay.js'
 import { makeView, drawPitch, drawPlayer, drawBall, drawMinimap, clipTo, markerRadius, ballRadius } from './pitch.js'
 
@@ -24,31 +25,7 @@ function timeline(spec, reps) {
   if (reps.length === 2 && spec.divergence?.before === undefined && split > from + .05 && split < to && (spec.splitHold ?? .9) > 0)
     holds.push({ at: split, seconds: spec.splitHold ?? .9, split: true })
   holds.sort((a, b) => a.at - b.at)
-  const slow = (spec.slowmo ?? []).filter(s => s.to > from && s.from < to)
-  const marks = [...new Set([from, to, ...holds.map(h => h.at), ...slow.flatMap(s => [clamp(s.from, from, to), clamp(s.to, from, to)])])]
-    .sort((a, b) => a - b)
-  const pieces = [{ hold: true, at: from, o0: 0, o1: lead, rate: 1 }]
-  let out = lead
-  for (let i = 0; i < marks.length - 1; i++) {
-    const a = marks[i], b = marks[i + 1], mid = (a + b) / 2
-    const rate = slow.find(s => mid >= s.from && mid <= s.to)?.rate ?? 1
-    pieces.push({ a, b, rate, o0: out, o1: out += (b - a) / rate })
-    for (const h of holds) if (h.at === b) pieces.push({ hold: true, at: b, o0: out, o1: out += h.seconds, rate, why: h })
-  }
-  pieces.push({ hold: true, at: to, o0: out, o1: out += tail, rate: 1 })
-  return {
-    total: out, holds,
-    at(o) {
-      const p = pieces.find(p => o < p.o1) ?? pieces.at(-1)
-      return p.hold ? { t: p.at, rate: p.rate, hold: p.why, progress: (o - p.o0) / (p.o1 - p.o0), frozen: true }
-        : { t: p.a + (o - p.o0) * p.rate, rate: p.rate }
-    },
-    // Output time at which a match moment is first shown.
-    outputAt(t) {
-      const p = pieces.find(p => !p.hold && t <= p.b) ?? pieces.at(-1)
-      return p.hold ? p.o0 : p.o0 + (clamp(t, p.a, p.b) - p.a) / p.rate
-    },
-  }
+  return timeMap(spec, holds, lead, tail, 1)
 }
 
 export function clipScene(ctx, spec) {
