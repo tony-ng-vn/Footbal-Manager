@@ -1,6 +1,7 @@
 // A ladder places teams on one Elo scale from matches on fixed openings.
 // Ratings are a Bradley-Terry style fit with a draw as half a win, the
 // baseline anchored at 1000 and intervals from resampling openings.
+import { seedRecord } from './seeds.ts'
 import type { Job, JobResult } from './jobs.ts'
 import { Pool } from './pool.ts'
 import { makeRng } from './rng.ts'
@@ -50,6 +51,7 @@ export type LadderRequest = {
 
 export async function ladder(request: LadderRequest) {
   const { entries, seeds, env, seconds, halfSeconds, mode = 'roundrobin' } = request
+  const openings = seedRecord(seeds)
   if (new Set(entries.map(e => e.id)).size !== entries.length) throw new RangeError('Entry ids must be distinct')
   const anchor = entries.findIndex(e => e.kind === 'baseline')
   if (anchor < 0) throw new RangeError('A ladder needs one baseline entry as its anchor')
@@ -114,7 +116,7 @@ export async function ladder(request: LadderRequest) {
   return {
     experiment: request.experiment, title: request.title, env, ...(request.sample ? { sample: true } : {}),
     xLabel: request.xLabel ?? 'Training step', anchor: { id: entries[anchor].id, elo: 1000 },
-    mode, seconds: length, seeds: { first: Math.min(...seeds), last: Math.max(...seeds), count: seeds.length },
+    mode, seconds: length, seeds: openings,
     games: jobs.length, simulatedMinutes: jobs.length * length / 60,
     entries: entries.map((e, i) => ({ id: e.id, label: e.label, kind: e.kind, step: e.step, elo: round(elo[i]),
       ...bounds(i), ...record[i], spec: e.specPath ?? e.spec })),

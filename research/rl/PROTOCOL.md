@@ -13,6 +13,11 @@ They extend [AGENTS.md](../../AGENTS.md) and the [research handoff](../../docs/H
 
 ## Seeds
 
+[The shared seed registry](core/seeds.json) records inclusive ranges. Experiments 09 and 10
+use reservations inside 07 and 06 respectively. Check reservations before allocating new
+openings. Paired and ladder reports list matching studies without blocking intentional replays.
+The ordered list in `seeds.ordered` is authoritative. The first and last fields are bounds.
+
 Seeds are unsigned 32-bit openings. Experiment `k` (1 to 8) owns `k × 100,000,000` plus these offsets. Use `seeds()` from [core/seeds.ts](core/seeds.ts) or [train/bridge.py](train/bridge.py).
 
 | Split | Offset | Use |

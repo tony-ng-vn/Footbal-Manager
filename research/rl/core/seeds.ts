@@ -1,31 +1,15 @@
-// One table of seed ownership for every RL experiment. Seeds are unsigned
-// 32-bit match openings. See PROTOCOL.md before using a range.
-export const experiments = [
-  '00-smoke', '01-coach-plan-es', '02-pass-choice-value', '03-release-timing-ppo', '04-press-or-cover',
-  '05-offball-mappo', '06-learned-gaze', '07-finishing-vs-keeper', '08-selfplay-league',
-] as const
-export type Experiment = typeof experiments[number] | 'showcase'
-export type Split = 'train' | 'selection' | 'validation' | 'final' | 'demo'
+import registry from './seeds.json' with { type: 'json' }
 
-const block = 100_000_000
-const offsets: Record<Split, [number, number]> = {
-  train: [0, 49_999_999],
-  selection: [50_000_000, 59_999_999],
-  validation: [60_000_000, 69_999_999],
-  final: [70_000_000, 79_999_999], // score once, after the policy is frozen
-  demo: [80_000_000, 89_999_999], // clips may be inspected freely
-}
-
-function base(experiment: Experiment) {
-  if (experiment === 'showcase') return 1_000_000_000
-  const k = experiments.indexOf(experiment)
-  if (k < 0) throw new RangeError('Unknown experiment ' + experiment)
-  return k === 0 ? 900_000_000 : k * block
-}
+const { bases, splits, reservations } = registry
+export type Experiment = keyof typeof bases
+export type Split = keyof typeof splits
+export const experiments = (Object.keys(bases) as Experiment[]).filter(e => e !== 'showcase')
 
 export function range(experiment: Experiment, split: Split): [number, number] {
-  const [lo, hi] = offsets[split]
-  return [base(experiment) + lo, base(experiment) + hi]
+  if (!Object.hasOwn(bases, experiment)) throw new RangeError('Unknown experiment ' + experiment)
+  if (!Object.hasOwn(splits, split)) throw new RangeError('Unknown split ' + split)
+  const [lo, hi] = splits[split]
+  return [bases[experiment] + lo, bases[experiment] + hi]
 }
 
 // `count` consecutive seeds starting `offset` into the split.
@@ -36,9 +20,25 @@ export function seeds(experiment: Experiment, split: Split, count: number, offse
   return Array.from({ length: count }, (_, i) => lo + offset + i)
 }
 
+export function seedRecord(list: readonly number[]) {
+  if (!list.length || new Set(list).size !== list.length) throw new RangeError('Supply distinct seeds')
+  let first = Infinity, last = -Infinity
+  for (const seed of list) {
+    if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) throw new RangeError('Supply unsigned 32-bit seeds')
+    first = Math.min(first, seed)
+    last = Math.max(last, seed)
+  }
+  const studies = []
+  for (const [study, { parent, ...ranges }] of Object.entries(reservations)) {
+    if (Object.values(ranges).flat().some(([lo, hi]) => lo <= last && hi >= first &&
+      list.some(seed => seed >= lo && seed <= hi))) studies.push(study)
+  }
+  return { first, last, count: list.length, ordered: list.slice(), reservations: studies }
+}
+
 export function owner(seed: number): { experiment: Experiment, split: Split } | undefined {
   for (const experiment of [...experiments, 'showcase'] as Experiment[]) {
-    for (const split of Object.keys(offsets) as Split[]) {
+    for (const split of Object.keys(splits) as Split[]) {
       const [lo, hi] = range(experiment, split)
       if (seed >= lo && seed <= hi) return { experiment, split }
     }

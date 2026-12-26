@@ -3,6 +3,7 @@
 // fictional and held out: do not tune against it.
 import { intensity, possession, type Plan, type Role } from '../../../src/eleven/coaching.ts'
 import { reference } from '../../../src/eleven/match.ts'
+import heldOut from './heldout.json' with { type: 'json' }
 import type { TeamSpec } from './spec.ts'
 
 type Anchor = [number, number]
@@ -43,13 +44,7 @@ export const plans: Record<string, { plan: Plan, abilities: [number, number][] }
 export const panel3 = {
   baseline: { label: 'baseline' } as TeamSpec,
   familiar: [{ label: 'baseline' }] as TeamSpec[],
-  heldOut: [
-    { label: 'compact', profile: { range: 5.5, depth: .64 } },
-    { label: 'stretched', profile: { range: 10, depth: .24 } },
-    { label: 'intermediate', profile: { range: 8, depth: .5 } },
-    { label: 'unfamiliar', profile: { range: 9, depth: .62 } },
-    { label: 'track-ball', attention: 'trackBall' },
-  ] as TeamSpec[],
+  heldOut: heldOut as TeamSpec[],
 }
 export const panel11 = {
   possession: { label: 'possession', plan: 'possession' } as TeamSpec,

@@ -22,9 +22,10 @@ const { values: v } = parseArgs({ args: rest, allowPositionals: false, options: 
   seconds: { type: 'string' }, half: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
   out: { type: 'string' }, config: { type: 'string' }, media: { type: 'string' }, workers: { type: 'string' },
   'head-to-head': { type: 'boolean' }, 'no-cache': { type: 'boolean' }, sample: { type: 'boolean' }, audit: { type: 'boolean' },
-  gaze: { type: 'boolean' },
+  gaze: { type: 'boolean' }, fixtures: { type: 'boolean' },
 } })
 
+if (v.fixtures && command !== 'paired') throw new RangeError('--fixtures requires paired')
 const env = v.env as Env
 if (env !== '3v3' && env !== '11v11') throw new RangeError('--env must be 3v3 or 11v11')
 const number = (text: string | undefined, name: string) => {
@@ -39,11 +40,14 @@ const seconds = number(v.seconds, 'seconds'), halfSeconds = number(v.half, 'half
 function seedList(config?: { seeds?: number[] | { experiment: Experiment, split: Split, count: number, offset?: number } }) {
   if (Array.isArray(config?.seeds)) return config.seeds
   if (config?.seeds) return owned(config.seeds.experiment, config.seeds.split, config.seeds.count, config.seeds.offset)
-  if (v.seeds) return v.seeds.split(',').map(Number)
+  if (v.seeds !== undefined) {
+    if (v.seeds.split(',').some(token => !token.trim())) throw new RangeError('Empty seed in --seeds')
+    return v.seeds.split(',').map(Number)
+  }
   const count = number(v.count, 'count')
   if (v.experiment && v.split && count) return owned(v.experiment as Experiment, v.split as Split, count, number(v.offset, 'offset') ?? 0)
   const first = number(v.first, 'first')
-  if (first !== undefined && count) return Array.from({ length: count }, (_, i) => first + i)
+  if (first !== undefined && count && Number.isSafeInteger(count) && count > 0) return Array.from({ length: count }, (_, i) => first + i)
   throw new RangeError('Give --seeds a,b,c or --first N --count M or --experiment ID --split NAME --count M')
 }
 
@@ -85,7 +89,7 @@ if (command === 'play') {
 } else if (command === 'paired') {
   const result = await paired({ env, candidate: specArg(need(v.candidate, 'candidate')),
     baseline: v.baseline ? specArg(v.baseline) : defaultSpec, opponents: opponents(v.opponents), seeds: seedList(),
-    seconds, halfSeconds, headToHead: v['head-to-head'], workers, cache: !v['no-cache'], progress: progress('paired') })
+    seconds, halfSeconds, fixtures: v.fixtures, headToHead: v['head-to-head'], workers, cache: !v['no-cache'], progress: progress('paired') })
   emit(result)
 } else if (command === 'ladder') {
   // The config holds experiment, title, env, entries [{ id, label, kind, step, spec: "file.json" | {...} }] and seeds.

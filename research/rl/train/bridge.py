@@ -17,16 +17,17 @@ from pathlib import Path
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[3]
-EXPERIMENTS = ["00-smoke", "01-coach-plan-es", "02-pass-choice-value", "03-release-timing-ppo", "04-press-or-cover",
-               "05-offball-mappo", "06-learned-gaze", "07-finishing-vs-keeper", "08-selfplay-league"]
-SPLITS = {"train": (0, 49_999_999), "selection": (50_000_000, 59_999_999), "validation": (60_000_000, 69_999_999),
-          "final": (70_000_000, 79_999_999), "demo": (80_000_000, 89_999_999)}
+REGISTRY = json.loads((REPO / "research/rl/core/seeds.json").read_text())
+BASES = REGISTRY["bases"]
+EXPERIMENTS = [name for name in BASES if name != "showcase"]
+SPLITS = REGISTRY["splits"]
 
 
 def seeds(experiment: str, split: str, count: int, offset: int = 0) -> list[int]:
-    """Consecutive seeds from one experiment's split. Mirrors core/seeds.ts."""
-    k = EXPERIMENTS.index(experiment)
-    base = 900_000_000 if k == 0 else k * 100_000_000
+    """Consecutive seeds from the shared RL registry."""
+    if experiment not in BASES or split not in SPLITS:
+        raise ValueError(f"Unknown seed range {experiment} {split}")
+    base = BASES[experiment]
     lo, hi = SPLITS[split]
     if count < 1 or offset < 0 or lo + offset + count - 1 > hi:
         raise ValueError(f"{count} seeds at offset {offset} do not fit {experiment} {split}")

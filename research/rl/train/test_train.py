@@ -13,7 +13,8 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bridge import REPO, mlp_from_vector, mlp_size, seeds  # noqa: E402
+from bridge import REPO, REGISTRY, mlp_from_vector, mlp_size, seeds  # noqa: E402
+from report import HELD_OUT, metric_verdict, saved_panel  # noqa: E402
 from es import evolve  # noqa: E402
 from ppo import PPO, Batch, from_json, mlp, to_json  # noqa: E402
 
@@ -89,10 +90,63 @@ class Trainers(unittest.TestCase):
         self.assertIsNone(skipped)
         self.assertTrue(torch.isfinite(entropy).all())
 
+    def test_fixture_audit_accepts_subsets_and_refuses_wrong_or_incomplete_panels(self):
+        candidate, baseline = {"label": "a"}, {"label": "b"}
+        games = [dict(panel=o, seed=seed, side=side, arm=arm, score=[arm, side], flags=[{}, {"outside": 1.5081}])
+                 for o in range(len(HELD_OUT)) for seed in (9, 1) for side in (0, 1) for arm in (0, 1)]
+        games.append(dict(panel=-1, seed=9, side=1, arm=0))
+        report = dict(env="3v3", seconds=60, seeds=dict(ordered=[9, 1], count=2),
+                      fixtures=dict(candidate=candidate, baseline=baseline, opponents=HELD_OUT, games=games))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, "panel.json")
+            path.write_text(json.dumps(report))
+            saved = saved_panel(path, candidate, baseline, [1])
+            self.assertEqual(saved[2, 1, 1, 0]["flags"][1]["outside"], 1.5081)
+            self.assertEqual(saved[2, 1, 0, 1]["score"], [1, 0])
+            with self.assertRaises(ValueError):
+                saved_panel(path, dict(candidate, profile={}), baseline, [1])
+            with self.assertRaises(ValueError):
+                saved_panel(path, candidate, baseline, [2])
+            for replacement in (games[:-2], games + [games[0]]):
+                report["fixtures"]["games"] = replacement
+                path.write_text(json.dumps(report))
+                with self.assertRaises(ValueError):
+                    saved_panel(path, candidate, baseline, [1])
+
+    def test_verdict_precedes_rounding_and_is_specific_to_the_measure(self):
+        raw = dict(ci95=[.00001, .12], boot95=[.00001, .11])
+        saved = dict(pooled=dict(gd=raw, direct=dict(ci95=[-.2, -.01], boot95=[-.1, -.03])))
+        self.assertEqual(metric_verdict(saved, "gd"), "win")
+        self.assertEqual(metric_verdict(saved, "direct"), "loss")
+        rounded = dict(gd=dict(ci95=[0, .12], boot95=[0, .11]))
+        self.assertEqual(metric_verdict(dict(pooled=rounded, verdict="win"), "gd"), "win")
+        self.assertEqual(metric_verdict(dict(metricVerdicts={"direct": "loss"}, verdict="win"), "direct"), "loss")
+
     def test_seed_table_matches_typescript(self):
-        script = "import { seeds } from './research/rl/core/seeds.ts'; console.log(JSON.stringify(seeds('05-offball-mappo', 'final', 3, 4)))"
-        out = subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", script], cwd=REPO, check=True, capture_output=True, text=True)
-        self.assertEqual(json.loads(out.stdout), seeds("05-offball-mappo", "final", 3, 4))
+        script = """import { range } from './research/rl/core/seeds.ts'
+          import registry from './research/rl/core/seeds.json' with { type: 'json' }
+          console.log(JSON.stringify(Object.keys(registry.bases).flatMap(e =>
+            Object.keys(registry.splits).map(s => range(e, s)))))"""
+        out = subprocess.check_output(["node", "--input-type=module", "-e", script], cwd=REPO)
+        edges = []
+        for name in REGISTRY["bases"]:
+            for split, (lo, hi) in REGISTRY["splits"].items():
+                edges.append(seeds(name, split, 1) + seeds(name, split, 1, hi - lo))
+                with self.assertRaises(ValueError):
+                    seeds(name, split, 2, hi - lo)
+        self.assertEqual(json.loads(out), edges)
+        used = []
+        for study in REGISTRY["reservations"].values():
+            for split, ranges in study.items():
+                if split == "parent":
+                    continue
+                start = seeds(study["parent"], split, 1)[0]
+                for first, last in ranges:
+                    self.assertLessEqual(first, last)
+                    self.assertEqual(seeds(study["parent"], split, 1, last - start), [last])
+                    self.assertGreaterEqual(first, start)
+                    self.assertFalse(any(first <= b and a <= last for a, b in used))
+                    used.append((first, last))
 
 
 if __name__ == "__main__":

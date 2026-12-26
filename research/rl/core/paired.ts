@@ -2,6 +2,7 @@
 // each opponent. One seed is one independent unit: sides (and, for the
 // pooled row, opponents) sharing a seed are averaged before any interval.
 import type { Job, JobResult } from './jobs.ts'
+import { seedRecord } from './seeds.ts'
 import { Pool } from './pool.ts'
 import type { Env, TeamSpec } from './spec.ts'
 import { summarize, summarizeColumns, verdict, type Summary } from './stats.ts'
@@ -12,6 +13,7 @@ export type PairedRequest = {
   env: Env, candidate: TeamSpec, baseline: TeamSpec, opponents: TeamSpec[], seeds: number[]
   seconds?: number, halfSeconds?: number
   panelShots?: boolean
+  fixtures?: boolean
   onPanelGame?: (game: PanelGame, result: JobResult) => void
   headToHead?: boolean // also play candidate against baseline directly
   workers?: number, cache?: boolean, progress?: (done: number, total: number) => void
@@ -49,7 +51,7 @@ const totals = (rows: Record<Measure, number>[]) => Object.fromEntries(measures.
 
 export async function paired(request: PairedRequest) {
   const { env, candidate, baseline, opponents, seeds, seconds, halfSeconds } = request
-  if (!seeds.length || new Set(seeds).size !== seeds.length) throw new RangeError('Supply distinct seeds')
+  const openings = seedRecord(seeds)
   if (!opponents.length && !request.headToHead) throw new RangeError('Supply opponents or headToHead')
   const jobs: Job[] = [], index: PanelGame[] = []
   const add = (panel: number, arm: 0 | 1, us: TeamSpec, them: TeamSpec, seed: number, side: 0 | 1) => {
@@ -119,13 +121,19 @@ export async function paired(request: PairedRequest) {
   if (request.onPanelGame) for (const [i, game] of index.entries()) {
     if (game.panel >= 0) request.onPanelGame(game, results[i])
   }
+  const metricVerdicts: Record<string, ReturnType<typeof verdict>> = pooled ? Object.fromEntries(measures.map(m => [m, verdict(pooled[m])]))
+    : { gd: verdict(headToHead!.gd) }
   const length = results[0]?.seconds ?? 0
   return {
     env, seconds: length, candidate: candidate.label, baseline: baseline.label,
-    seeds: { first: Math.min(...seeds), last: Math.max(...seeds), count: seeds.length },
+    seeds: openings,
+    ...(request.fixtures && { fixtures: {
+      candidate, baseline, opponents,
+      games: index.map((game, i) => ({ ...game, score: results[i].score, flags: results[i].flags })),
+    } }),
     games: jobs.length, simulatedMinutes: jobs.length * length / 60,
     cpuSeconds: results.reduce((a, r) => a + r.ms, 0) / 1000,
     measures, flagKeys, panels, pooled, headToHead,
-    verdict: pooled ? verdict(pooled.gd) : headToHead ? verdict(headToHead.gd) : 'null',
+    metricVerdicts, verdict: metricVerdicts.gd,
   }
 }
