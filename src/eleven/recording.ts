@@ -5,6 +5,8 @@ import { match, type Command, type Fixture, type HalfEnd } from './match.ts'
 
 // Keep exact events and the final frame. Sample decisions every four ticks and at key actions.
 export const traceStep = 4
+const requiredTrace = (tick: number, last?: number) => tick % traceStep === 0 || tick === last
+const turnStride = 3 * substeps
 // Record achieved gaze at the body rate, independent of sparse decision traces.
 const bearing = 8, body = bearing + 1, header = 6
 // One swing offset per tick, then three masks per 32 consecutive boots
@@ -54,8 +56,10 @@ function packAges(ages: Uint8Array, start: number, tracks: Uint8Array, n: number
 }
 
 type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
+// Bump when the same buffers would decode differently in an older reader.
+const packetLayout = 1
 export type Packet = {
-  first: number, count: number, roster?: Identity[]
+  layout: number, first: number, count: number, roster?: Identity[]
   turns: Float32Array // x, y, z in radians for each 120 Hz interval following the pose
   rows: Int32Array // decision offsets by tick (-1 if skipped), then age offsets (complemented if dense)
   bootIndex: Uint32Array, swings: Float32Array
@@ -74,7 +78,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
   const stride = poseStride(n)
   const identities = new Map<string, number>()
   let views: Belief[] = []
-  const turn = new Float32Array(3 * substeps)
+  const turn = new Float32Array(turnStride)
   const game = match(config, {
     observe(view) { views.push(view) },
     turn(step, x, y, z) { turn.set([x, y, z], 3 * (step % substeps)) },
@@ -103,7 +107,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
     const bootIndex = new Uint32Array(count + 3 * Math.ceil(count * n / 32))
     const rows = new Int32Array(2 * count).fill(-1)
     const turns = new Float32Array(count * turn.length)
-    const packet: Packet = { first, count, turns, poses, bootIndex, swings, rows, decisions, ages,
+    const packet: Packet = { layout: packetLayout, first, count, turns, poses, bootIndex, swings, rows, decisions, ages,
       reasons: [], events: [], hits: [], changes: [] }
     let ageBytes = 0, used = 0, swingCount = 0
     const reasons = new Map<string, number>()
@@ -123,7 +127,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
         sample = advance()
         turns.set(turn, k * turn.length)
       }
-      if (tick % traceStep === 0 || tick === last || events.length ||
+      if (requiredTrace(tick, last) || events.length ||
         sample.events.some(e => e.decisionTick === tick || e.kind === 'goal') ||
         frame.intents.some((p, i) => p.chosenAt === tick || (p.swing > 0 && !previous[i]?.swing))) {
         rows[k] = used
@@ -199,6 +203,36 @@ export type Picture = {
   tick: number, players: Runner[], boots: Boot[], ball: MatchFrame['ball'], score: [number, number], period: number
 }
 
+// Check the shared packet boundaries once, before publishing any part of it.
+function checkedBytes(packet: Packet, n: number) {
+  let bytes = 0
+  for (const array of packetArrays(packet)) {
+    if (!ArrayBuffer.isView(array) || !(array.buffer instanceof ArrayBuffer))
+      throw new Error('Missing match recording buffer.')
+    // Both empty and detached arrays have length zero. Only detached ones throw on at().
+    if (!array.byteLength) {
+      try { array.at(0) }
+      catch { throw new Error('Detached match recording buffer.') }
+    }
+    bytes += array.byteLength
+  }
+  const { first, count, rows, poses, turns, decisions, final } = packet
+  if (poses.length !== count * poseStride(n) || turns.length !== count * turnStride || rows.length !== 2 * count)
+    throw new Error('Invalid match recording dimensions.')
+
+  // Each trace must fit all player rows before the next trace starts.
+  const width = n * decisionStride(count, n)
+  let end = decisions.length
+  for (let k = count - 1; k >= 0; k--) {
+    const start = rows[k]
+    if (start === -1 && !requiredTrace(first + k, final?.tick)) continue
+    if (start < 0 || start + width > end) throw new Error('Invalid match recording trace.')
+    end = start
+  }
+  if (end !== 0) throw new Error('Invalid match recording trace start.')
+  return bytes
+}
+
 export class Archive {
   readonly changes: Command[] = []
   readonly packets: Packet[] = []
@@ -209,15 +243,24 @@ export class Archive {
   halfEnd?: HalfEnd
 
   append(data: Packet) {
-    if (data.first !== this.end + 1 || this.final || data.count < 1)
+    if (data.layout !== packetLayout) throw new Error('Incompatible match recording. Reload to restart.')
+    const { first, count, roster, final } = data
+    if (first !== this.end + 1 || this.final || !Number.isSafeInteger(count) || count < 1)
       throw new Error('Missing or out-of-order match recording.')
-    if (data.roster) this.roster = data.roster
+    // packetIndex divides by the first packet's count on every seek.
+    const stride = this.packets[0]?.count ?? count
+    if (count > stride || (final ? final.tick !== first + count - 1 : count !== stride))
+      throw new Error('Inconsistent match recording length.')
+    if (first === 0 ? !roster?.length : roster !== undefined)
+      throw new Error('Unexpected match recording roster.')
+    const bytes = checkedBytes(data, (roster ?? this.roster).length)
+    this.changes.push(...data.changes)
+    if (roster) this.roster = roster
     if (data.halfEnd) this.halfEnd = data.halfEnd
     this.packets.push(data)
-    this.changes.push(...data.changes)
-    this.end += data.count
-    for (const array of packetArrays(data)) this.bytes += array.byteLength
-    this.final = data.final
+    this.end += count
+    this.bytes += bytes
+    this.final = final
   }
 
   // Only offline consumers request the full lists. The viewer reads packets directly.
