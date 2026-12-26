@@ -41,6 +41,7 @@ export function createView(canvas: HTMLCanvasElement, cast: Awaited<ReturnType<t
   world.add(marker)
   let camera: THREE.Camera = wide
   let centre: ReturnType<typeof follow> | undefined
+  let frameWidth = 0, frameHeight = 0
 
   function prepare(frames: Frame[], loop: boolean) {
     cast.prepare(frames, loop)
@@ -85,7 +86,10 @@ export function createView(canvas: HTMLCanvasElement, cast: Awaited<ReturnType<t
       broadcast.lookAt(x, .8, z)
       broadcast.updateMatrixWorld()
     }
-    cast.update(frame, camera, canvas.clientHeight, fullDetail)
+    // A resize can precede ResizeObserver. Read once before the controls and shirt labels move.
+    frameWidth = canvas.clientWidth
+    frameHeight = canvas.clientHeight
+    cast.update(frame, camera, frameHeight, fullDetail)
     ball.position.set(frame.ball.x, frame.ball.z + displayRadius, frame.ball.y)
     const selected = frame.players.find(p => p.id === track)
     marker.visible = !!selected
@@ -95,7 +99,7 @@ export function createView(canvas: HTMLCanvasElement, cast: Awaited<ReturnType<t
 
   function project(x: number, y: number) {
     const p = new THREE.Vector3(x, 2.35, y).project(camera)
-    return { left: (p.x + 1) * canvas.clientWidth / 2, top: (1 - p.y) * canvas.clientHeight / 2 }
+    return { left: (p.x + 1) * frameWidth / 2, top: (1 - p.y) * frameHeight / 2 }
   }
 
   return { fit, draw, project, prepare }
