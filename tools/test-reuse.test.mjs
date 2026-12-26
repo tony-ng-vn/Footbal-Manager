@@ -111,3 +111,21 @@ test('a copied worktree marker cannot borrow a pass', t => {
   writeFileSync(join(b, '.git'), 'gitdir: ' + join(a, '.git'))
   assert.match(run(b), /0 reused, 1 executed/)
 })
+
+test('static checkpoint edits invalidate a pass and unknown data stays fresh', t => {
+  const { a, b } = fixture(t)
+  const folder = 'research/intelligence/checkpoints'
+  for (const cwd of [a, b]) {
+    mkdirSync(join(cwd, folder), { recursive: true })
+    writeFileSync(join(cwd, folder, 'early.json'), '{"n":1}')
+    writeFileSync(join(cwd, 'src/value.ts'),
+      `import data from '../${folder}/early.json' with { type: 'json' }
+       export const n = data.n`)
+  }
+  assert.match(run(a), /0 reused, 1 executed/)
+  assert.match(run(b), /1 reused, 0 executed/)
+  writeFileSync(join(b, folder, 'early.json'), '{"n":-1}')
+  assert.match(run(b, 1), /negative/)
+  writeFileSync(join(b, 'src/value.ts'), "import '../package.json' with { type: 'json' }; export const n = 1")
+  for (let i = 0; i < 2; i++) assert.match(run(b), /0 reused, 1 executed/)
+})

@@ -13,10 +13,10 @@ if (!files.length || files.some(file => !tests.includes(file)))
 
 // Restrict reuse to reviewed deterministic tests with local, static inputs.
 const reviewed = new Set([
-  'ball-replay', 'eleven', 'eleven-coaching', 'eleven-feedback', 'eleven-keeper',
+  'ball-replay', 'browser-fit', 'eleven', 'eleven-coaching', 'eleven-feedback', 'eleven-keeper',
   'eleven-outlets', 'eleven-restart', 'eleven-shape', 'eleven-whistle', 'fixtures', 'full-player',
   'kick-forecast', 'live-rules', 'motion', 'offside', 'pass-intent', 'pitch',
-  'playback', 'restart-play', 'route-reach', 'small-engine', 'small-frame',
+  'playback', 'possession', 'restart-play', 'route-reach', 'small-engine', 'small-frame',
   'small-gaze', 'small-match', 'small-movement', 'small-player', 'small-team', 'stream',
   'strike', 'training-curve', 'turf', 'visible-ball',
 ].map(name => 'tests/' + name + '.test.ts'))
@@ -47,9 +47,10 @@ const digest = data => hash('sha256', data)
 const runtime = [process.version, process.platform, process.arch, digest(readFileSync(import.meta.filename))]
 const records = new Map()
 const checked = new Set()
+const checkpoint = /^research\/intelligence\/checkpoints\/(?:untrained|early|best)\.json$/
 function input(file) {
   if (!records.has(file)) {
-    if (!/^(?:(?:src|tests|research)\/[\w/-]+(?:\.test)?\.ts|package(?:-lock)?\.json)$/.test(file) ||
+    if ((!checkpoint.test(file) && !/^(?:(?:src|tests|research)\/[\w/-]+(?:\.test)?\.ts|package(?:-lock)?\.json)$/.test(file)) ||
         realpathSync.native(file) !== resolve(file)) throw Error('Unsupported input: ' + file)
     for (let dir = dirname(file); dir !== '.' && !checked.has(dir); dir = dirname(dir)) {
       if (existsSync(join(dir, 'package.json'))) throw Error('Nested package: ' + dir)
@@ -79,6 +80,7 @@ const require = createRequire(import.meta.url)
 // Revisit the allowlist when a test gains runtime or external inputs.
 function dependencies(file) {
   const record = input(file)
+  if (checkpoint.test(file)) return []
   if (record.edges) return record.edges
   const ts = require('typescript')
   const tree = ts.createSourceFile(file, record.source, ts.ScriptTarget.Latest)
@@ -88,8 +90,10 @@ function dependencies(file) {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
       const name = node.moduleSpecifier.text
       if (['node:assert/strict', 'node:assert', 'node:test'].includes(name)) return
-      if (!/^\.{1,2}\/[\w./-]+\.ts$/.test(name)) throw Error('Non-local import')
-      edges.push(relative('.', resolve(dirname(file), name)))
+      if (!/^\.{1,2}\/[\w./-]+\.(?:ts|json)$/.test(name)) throw Error('Non-local import')
+      const path = relative('.', resolve(dirname(file), name))
+      if (name.endsWith('.json') && !checkpoint.test(path)) throw Error('Unknown data')
+      edges.push(path)
     }
     if (node.kind === ts.SyntaxKind.ImportKeyword || ts.isImportEqualsDeclaration(node) ||
         ts.isMetaProperty(node) || (ts.isPropertyAccessExpression(node) && ['random', 'skip', 'only', 'todo'].includes(node.name.text)) ||
