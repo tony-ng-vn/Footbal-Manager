@@ -103,10 +103,16 @@ export class Wardrobe {
   private worn = new WeakMap<THREE.SkinnedMesh,string>()
   private roughness = palette(defaultLook,true)
 
+  private readonly source: typeof geometry
+
+  constructor(source = geometry) {
+    this.source = source
+  }
+
   shape(hair: Haircut, detail: Detail) {
     const key = hair+detail
     if (!this.meshes.has(key)) {
-      const full = this.meshes.get(hair+'close') ?? geometry(hair)
+      const full = this.meshes.get(hair+'close') ?? this.source(hair)
       this.meshes.set(hair+'close',full)
       this.meshes.set(key,simplify(full,detail))
     }
