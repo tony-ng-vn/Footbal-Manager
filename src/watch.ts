@@ -16,6 +16,7 @@ source.onchange=()=>location.search=source.value==='cloud'?'?cloud=1':''
 el('again').onclick=()=>location.reload()
 el('again').hidden=el('pause').hidden=cloud
 let paused=false
+let inspecting=false
 let done=false
 let model:Network|undefined
 let epoch=0
@@ -23,18 +24,19 @@ let rates:number[]=[]
 let curve:ReturnType<typeof trainingCurve>
 let best=0, tied=false
 const state=(s:string)=>el('state').textContent=s
+const playbackState=()=>state(paused?'PAUSED':inspecting?'REVIEW':done?'FINISHED':model?'LIVE':'SAMPLING')
 el('pause').onclick=()=>{
   paused=!paused
   el('pause').textContent=paused?'▶':'II'
   el('pause').setAttribute('aria-label',paused?'Resume training':'Pause training')
-  state(paused?'PAUSED':done?'FINISHED':model?'LIVE':'SAMPLING')
+  playbackState()
 }
 
 function update(data:{weights:Network,epoch:number,bce:number,reception:number},total=60){
   model=data.weights
   epoch=data.epoch
   done=epoch===total
-  state(done?'FINISHED':'LIVE')
+  playbackState()
   el('epoch').textContent=epoch+' / '+total
   el('rate').textContent=(data.reception*100).toFixed(1)+'%'
   el('loss').textContent=data.bce.toFixed(3)
@@ -55,7 +57,7 @@ function update(data:{weights:Network,epoch:number,bce:number,reception:number},
 
 type Snapshot={weights:Network,epoch:number,bce:number,reception:number,hits:string, decisions?:string}
 let snapshots:Snapshot[]=[]
-let inspecting=false, before=false, revision=0, totalEpochs=60
+let before=false, revision=0, totalEpochs=60
 let group:'wins'|'losses'|'same'='same'
 let caseIndex=0, playSeed=12690
 function prepareHistory(){
@@ -208,7 +210,6 @@ function review(n:number){
     'Training complete · '+totalEpochs+' epochs planned · Best '+percent(rates[best])+' at epoch '+best+(tied?' · Lower loss broke the tie':''):''
   el('prior').textContent=batch?'Before update':'Epoch '+(n-1)
   el('current').textContent=batch?'After update':'Epoch '+n
-  if(inspecting) state('REVIEW')
   if(batch) el('pair').textContent='Epoch '+n
   revision++
 }
@@ -414,7 +415,8 @@ async function train(){
     return
   }
   if(!paused){
-    const limit=sampling?2:20
+    // Keep batches small while the field is animating.
+    const limit=model?2:20
     let {value}=local.next()
     for(let i=1;i<limit && value===null;i++) ({value}=local.next())
     if(value==='ready'){
@@ -435,16 +437,13 @@ async function train(){
       display(follow?history.length-1:scrub.valueAsNumber-1)
       if(value.epoch===60) return
       delay=3000
-      if(value.epoch===0){
-        firstUpdateAt=performance.now()+delay
-        // Queue one small batch at a time. Nested timers can take a second
-        // per batch in a hidden tab. Only the epoch deadline needs a timer.
-        sampling=new MessageChannel()
-        sampling.port1.onmessage=train
-      }
-    }else{
-      if(!model) state('SAMPLING')
-      delay=0
+      if(value.epoch===0) firstUpdateAt=performance.now()+delay
+    }else if(!sampling){
+      // Nested timers can take a second per batch in a hidden tab.
+      // Use one queue for both sets of samples, then time the first update.
+      state('SAMPLING')
+      sampling=new MessageChannel()
+      sampling.port1.onmessage=train
     }
     if(sampling) return sampling.port2.postMessage(null)
   }
