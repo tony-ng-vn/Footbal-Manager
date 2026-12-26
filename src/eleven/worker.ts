@@ -1,4 +1,4 @@
-import { record } from './recording.ts'
+import { packetArrays, record } from './recording.ts'
 import { packetRows, stripTicks } from './playback.ts'
 import type { Fixture } from './match.ts'
 
@@ -8,9 +8,7 @@ self.onmessage = ({ data }: MessageEvent<Fixture & { viewTick?: number }>) => {
     // A later starting view could need another packet at the shorter stride.
     const { viewTick = 0, ...fixture } = data
     for (const packet of record(fixture, viewTick <= stripTicks ? packetRows : undefined)) {
-      self.postMessage(packet, { transfer: [
-        packet.poses.buffer, packet.turns.buffer, packet.rows.buffer, packet.decisions.buffer, packet.ages.buffer,
-      ] })
+      self.postMessage(packet, { transfer: packetArrays(packet).map(array => array.buffer) })
     }
   } catch (error) {
     self.postMessage({ error: error instanceof Error ? error.message : String(error) })

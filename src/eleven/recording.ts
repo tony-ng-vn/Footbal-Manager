@@ -9,10 +9,10 @@ import { match, type Command, type Fixture, type HalfEnd } from './match.ts'
 export const traceStep = 4
 // Keep the achieved line of sight at the same 20 Hz rate as the body.
 // The rig alone interpolates it. Zero is a valid world bearing in radians.
-const bearing = 9, body = bearing + 1, header = 6
-// Phase and swing speed are nonnegative. Their sign bits encode plant
-// -1 and +1 respectively, even at rest. Two clear bits mean flight.
-const signed = (value: number) => value < 0 || Object.is(value, -0)
+const bearing = 8, body = bearing + 1, header = 6
+// One swing offset per tick, then three masks per 32 consecutive boots
+// (plant magnitude, plant sign, swing present). Groups can span ticks.
+const bootMasks = (count: number, sample: number) => count + 3 * Math.floor(sample / 32)
 // Each trace starts with one fixed row per player, then only the kicks
 // and sightings it needs. The final two fields are offsets from that row
 // (zero means absent), small exact integers even in a whole-match packet.
@@ -35,8 +35,13 @@ export type Packet = {
   first: number, count: number, roster?: Identity[]
   turns: Float32Array // x, y, z in radians for each 120 Hz interval following the pose
   rows: Int32Array // decision offsets by tick (-1 if skipped), then trace numbers for ages
+  bootIndex: Uint32Array, swings: Float32Array
   poses: Float32Array, decisions: Float32Array, ages: Uint8Array, reasons: string[]
   events: MatchEvent[], hits: FrameImpact[], changes: Command[], halfEnd?: HalfEnd, final?: MatchFrame
+}
+
+export function packetArrays(p: Packet) {
+  return [p.poses, p.bootIndex, p.swings, p.turns, p.rows, p.decisions, p.ages]
 }
 
 export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet> {
@@ -74,14 +79,17 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
   const capacity = Math.min(size, last + 1) * n
   const decisions = new Float32Array(capacity * (mind + kick + sight))
   const ages = new Uint8Array(capacity * n)
+  const swings = new Float32Array(capacity)
   for (let first = 0; first <= last; first += size) {
     const count = Math.min(size, last - first + 1)
     const poses = new Float32Array(stride * count)
+    const bootIndex = new Uint32Array(count + 3 * Math.ceil(count * n / 32))
     const rows = new Int32Array(2 * count).fill(-1)
     ages.fill(absent, 0, count * n * n) // A previously visible track may now be missing.
     const turns = new Float32Array(count * turn.length)
-    const packet: Packet = { first, count, turns, poses, rows, decisions, ages, reasons: [], events: [], hits: [], changes: [] }
-    let traces = 0, used = 0
+    const packet: Packet = { first, count, turns, poses, bootIndex, swings, rows, decisions, ages,
+      reasons: [], events: [], hits: [], changes: [] }
+    let traces = 0, used = 0, swingCount = 0
     const reasons = new Map<string, number>()
     for (let k = 0; k < count; k++) {
       const { sample, views: eyes } = current
@@ -116,6 +124,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
       poses[b++] = score[0]
       poses[b++] = score[1]
       poses[b++] = period
+      bootIndex[k] = swingCount
       let lastSight = -1
       for (let i = 0; i < n; i++) {
         const p = players[i], boot = boots[i]
@@ -126,8 +135,15 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
         poses[b++] = p.vy
         poses[b++] = boot.x
         poses[b++] = boot.y
-        poses[b++] = boot.plant === -1 ? -boot.phase : boot.phase
-        poses[b++] = boot.plant === 1 ? -boot.swing : boot.swing
+        poses[b++] = boot.phase
+        const sampleIndex = k * n + i
+        const mask = bootMasks(count, sampleIndex), bit = 1 << (sampleIndex % 32)
+        if (boot.plant) bootIndex[mask] |= bit
+        if (boot.plant < 0 || Object.is(boot.plant, -0)) bootIndex[mask + 1] |= bit
+        if (!Object.is(boot.swing, 0)) {
+          bootIndex[mask + 2] |= bit
+          swings[swingCount++] = boot.swing
+        }
         const view = eyes[i]
         if (!view || view.tick !== tick || view.self.id !== p.id || identities.get(p.id) !== i) throw new Error('Decision order changed.')
         poses[b++] = view.gaze ?? NaN
@@ -172,6 +188,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
       }
       if (tick === last) packet.final = frame
     }
+    packet.swings = swings.slice(0, swingCount)
     packet.decisions = decisions.slice(0, used)
     packet.ages = ages.slice(0, traces * n * n)
     yield packet
@@ -204,7 +221,7 @@ export class Archive {
     this.hits.push(...data.hits)
     this.changes.push(...data.changes)
     this.end += data.count
-    this.bytes += data.turns.byteLength + data.poses.byteLength + data.rows.byteLength + data.decisions.byteLength + data.ages.byteLength
+    for (const array of packetArrays(data)) this.bytes += array.byteLength
     this.final = data.final
   }
 
@@ -220,8 +237,9 @@ export class Archive {
   }
 
   frame(tick: number): Picture {
-    const { poses: a, first } = this.packet(tick)
-    let i = (tick - first) * poseStride(this.roster.length)
+    const { poses: a, first, count, bootIndex, swings } = this.packet(tick)
+    const row = tick - first, n = this.roster.length
+    let i = row * poseStride(n), swing = bootIndex[row]
     const ball = { x: a[i++], y: a[i++], z: a[i++] }
     const score: [number, number] = [a[i++], a[i++]]
     const period = a[i++]
@@ -230,9 +248,11 @@ export class Archive {
     const observed = this.traceTick(tick)
     const players = this.roster.map((id, index) => {
       const x = a[i++], y = a[i++], facing = a[i++], vx = a[i++], vy = a[i++]
-      const footX = a[i++], footY = a[i++], phase = a[i++], swing = a[i++]
-      boots.push({ x: footX, y: footY, phase: Math.abs(phase),
-        plant: signed(phase) ? -1 : signed(swing) ? 1 : 0, swing: Math.abs(swing) })
+      const sample = row * n + index
+      const mask = bootMasks(count, sample), bit = 1 << (sample % 32)
+      const magnitude = bootIndex[mask] & bit ? 1 : 0
+      const plant = (bootIndex[mask + 1] & bit ? -magnitude : magnitude) as Boot['plant']
+      boots.push({ x: a[i++], y: a[i++], phase: a[i++], plant, swing: bootIndex[mask + 2] & bit ? swings[swing++] : 0 })
       const self = { ...id, x, y, facing, vx, vy, speed: Math.hypot(vx, vy) }
       const eyes: Picture['beliefs'][number] = { self, gaze: readBearing(a[i++]) }
       if (id.keeper) {
