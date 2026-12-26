@@ -2,7 +2,7 @@ import { createHistoryRange } from './tools/history-range.ts'
 import { packedMotion } from './tools/pack-motion.ts'
 import { defineConfig, runnerImport } from 'vite'
 import { hash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
@@ -69,6 +69,28 @@ const labs = defineConfig({
   // many thousands of files that never participate in browser hot reload.
   server: { watch: { ignored: ['**/artifacts/**', '**/.venv/**', '**/cloud/.tools/**'] } },
   plugins: [{
+    name: 'external-dependency-maps',
+    apply: 'serve',
+    transform: {
+      order: 'post',
+      async handler(code, id) {
+        const deps = this.environment.config.cacheDir + '/deps/'
+        if (this.environment.name !== 'client' || !id.startsWith(deps)) return
+        const match = /^([\w.-]+\.js)(\?v=[\w-]+)$/.exec(id.slice(deps.length))
+        if (!match) return
+        const [, name, version] = match
+        const file = deps + name
+        // Only Vite's unchanged optimizer output can use its original map.
+        // Rewritten imports and HMR need the transform chain's mappings.
+        if (!(await stat(file + '.map').catch(() => null))?.isFile()) return
+        const map = this.getCombinedSourcemap()
+        if (map.file !== name || !map.mappings || map.sources.some((_, i) => map.sourcesContent?.[i] == null)) return
+        if (await readFile(file, 'utf8').catch(() => null) !== code) return
+        // Let DevTools fetch Vite's versioned sibling map instead of inlining a second copy.
+        return { code: code + '\n//# sourceMappingURL=' + name + '.map' + version, map: { mappings: '' } }
+      },
+    },
+  }, {
     name: 'pack-watch-labels',
     apply: 'build',
     async load(id) {
