@@ -42,6 +42,32 @@ await withBrowser(async page=>{
   assert.equal((await state()).frame,0)
   await page.click('#rates button:text-is("0.25×")')
   assert.equal((await state()).rate,.25)
+  // At quarter speed an 8 ms display interval cannot advance a tick.
+  // A camera edit during the same tick must still reach the renderer.
+  const slow = await page.evaluate(async()=>{
+    await new Promise(requestAnimationFrame)
+    const request = window.requestAnimationFrame
+    const {renderer} = window.__BODY__.view
+    let next
+    window.requestAnimationFrame = callback=>{ next = callback; return 1 }
+    try {
+      const start = performance.now()
+      window.__BODY__.resume()
+      next(start)
+      const before = renderer.info.render.frame
+      next(start+8)
+      const idle = renderer.info.render.frame-before
+      document.getElementById('fit').click()
+      next(start+16)
+      const edited = renderer.info.render.frame-before
+      window.__BODY__.pause()
+      next(start+24)
+      return {idle,edited}
+    } finally {
+      window.requestAnimationFrame = request
+    }
+  })
+  assert.deepEqual(slow,{idle:0,edited:1})
   await camera('Front')
   await page.click('#kick')
   await page.waitForFunction(()=>window.__BODY__.getState().world.touch)
