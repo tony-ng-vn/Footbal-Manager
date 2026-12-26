@@ -381,9 +381,10 @@ async function train(){
     return
   }
   if(!paused){
-    // Yield after two examples, both before and during the first replay.
+    // Keep batches small while the field is animating.
+    const limit=model?2:20
     let {value}=local.next()
-    if(value===null) ({value}=local.next())
+    for(let i=1;i<limit && value===null;i++) ({value}=local.next())
     if(value==='ready'){
       sampling?.port1.close()
       sampling?.port2.close()
