@@ -83,7 +83,15 @@ export type Sample = { frame: MatchFrame, events: MatchEvent[], frameHits?: Fram
 
 // A continuation uses the original clock. Its first frame is the supplied
 // tick, and only events after that decision appear in the returned segment.
-export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOptions, branch?: Branch): Generator<Sample> {
+export function stream(options: MatchOptions, branch?: Branch): Generator<Sample> {
+  // Any brain can keep or edit its input. A continuation can even replace
+  // runners between observations, so take each snapshot at decision time.
+  return streamWithViews(options, branch, players => p => players.filter(q => q !== p).map(q => ({ ...q })))
+}
+
+/** @internal Prepare the other runners seen by each sensor on this roster. */
+export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: MatchOptions, branch: Branch | undefined,
+  prepare: (players: readonly Runner[]) => (self: Runner, index: number) => Runner[]): Generator<Sample> {
   const pitch = period?.pitch, home = period?.homeDirection, circle = period?.circle
   const limit = Math.round(seconds * TICK_HZ)
   if (!Number.isSafeInteger(limit) || seconds < 0) throw new RangeError('Expected a finite nonnegative duration')
@@ -100,6 +108,7 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
   const recentTouches = period ? from.recentTouches ?? new Map<string, number>() : undefined
   if (recentTouches && !from.recentTouches && last?.player) recentTouches.set(last.player, last.time)
   const decide = players.map(p => brains[p.team]())
+  const others = prepare(players)
   const move = motor()
   const turn = branch?.turn && { x: 0, y: 0, z: 0, record: branch.turn }
   let events: MatchEvent[] = [], frameHits: FrameImpact[] | undefined
@@ -125,7 +134,7 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
     if (restart) restart.waiting = waitForRestart(restart, players, home, circle, pitch)
     const { position, velocity } = ball
     const intents = players.map((p, i) => decide[i]({
-      tick, self: { ...p }, others: players.filter(q => q !== p).map(q => ({ ...q })),
+      tick, self: { ...p }, others: others(p, i),
       ballHeight: Math.round(position.z * 100) / 100,
       ball: { x: position.x, y: position.y, vx: velocity.x, vy: velocity.y },
       restrictedPlayer: period ? undefined : restrictedPlayer, recovering: spent.has(i), bootSwing: boots[i].swing, ownBoot: { ...boots[i] },

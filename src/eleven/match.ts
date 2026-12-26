@@ -1,5 +1,5 @@
 import { TICK_HZ } from '../types.ts'
-import { stream, type MatchState, type ReadTurn, type Sample } from '../small-match/engine.ts'
+import { streamWithViews, type MatchState, type ReadTurn, type Sample } from '../small-match/engine.ts'
 import { attacks } from '../small-match/rules/boundary.ts'
 import { offsideBounds } from '../small-match/rules/offside.ts'
 import { arrival, danger, passSwing, passTime } from '../small-match/perception/reach.ts'
@@ -95,6 +95,14 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
   return { tick: state.tick, possession, pressure, behind, progress: sign * ball.x / (pitch.length / 2) }
 }
 
+// The motor moves these same runners in place for one half. Only squadBrain's
+// sensor reads this list. It builds fresh private tracks before any policy,
+// tuning hook or observer can see them.
+function squadViews(players: readonly Runner[]) {
+  const others = players.map(p => players.filter(q => q !== p))
+  return (_self: Runner, index: number) => others[index]
+}
+
 export function* match(fixture: Fixture, options: { observe?: Observe, seconds?: number, turn?: ReadTurn,
   tune?: [Tune | undefined, Tune | undefined] } = {}): Generator<MatchSample> {
   const { seed, pitch, teams, halfSeconds } = fixture
@@ -122,7 +130,7 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
       ? (view, intent) => { if (view.tick < cut) report(view, intent) } : report
     const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside,
       options.tune?.[team])
-    for (const sample of stream({ seed, period, seconds: duration, motor, brains: [brain(0), brain(1)] }, {
+    for (const sample of streamWithViews({ seed, period, seconds: duration, motor, brains: [brain(0), brain(1)] }, {
       turn: options.turn,
       before(state) {
         if (state.tick % TICK_HZ !== 0 || state.pending || state.restart) return
@@ -131,7 +139,7 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
           if (change) changes.push({ team, ...change })
         }
       }
-    })) {
+    }, squadViews)) {
       if (!second && sample.frame.tick === cut) {
         // Preserve the last substep of the half. The break is a cut, never
         // a 50 ms sprint to the opposite goal. Keep a single clock sample.
