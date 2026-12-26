@@ -108,7 +108,9 @@ This verifies exact weight equality at epochs 0, 1 and 55 before writing the [ep
 
 ## Watch live
 
-Open **Pass timing → Watch** or `/watch.html`. Browser mode automatically runs a small CPU fit from the original untrained weights. It generates 1,000 paired training starts and 200 validation starts locally, with Adam updates paced at one epoch every three seconds. This is a separate educational run with its own shuffle and sample size. The single pitch replays seed 12690 with the current weights at each epoch. The footer reports validation across the current fit. This fixed example isolates changes in timing.
+Open **Watch** under **Pass timing** or visit `/watch.html`. Browser mode trains from the original untrained weights on 1,000 starts and validates on 200 others. A production build simulates both pass timings for each fixed start and bundles the outcomes with Watch. Development, tests and continuous builds generate the same outcomes locally as needed. The browser still computes the inputs, shuffles the examples and runs Adam at one epoch every three seconds.
+
+This educational run has its own shuffle and sample size. The pitch replays the same opening at each epoch to isolate changes in timing. Browser mode uses seed 12000 and cloud mode uses seed 12690. The footer reports validation across the current fit. See the [startup and build measurements](watch-build.md) for timing and correctness checks.
 
 For a cloud broadcast, run the Vite development server on port 3000 and open `/watch.html?cloud=1`. After generating the symmetric dataset, launch the PyTorch trainer from the project root.
 
