@@ -1,10 +1,10 @@
 import { TICK_HZ, type Player } from '../types.ts'
 import { skyAndRed } from '../body/match.ts'
-import { reference, type Command } from '../eleven/match.ts'
+import { reference, type Command, type Fixture } from '../eleven/match.ts'
 import { lookahead } from '../eleven/playback.ts'
 import { Archive, type Packet } from '../eleven/recording.ts'
 import { labelShape, shirt } from './shape.ts'
-import { presentation } from './presentation.ts'
+import { matchScene, presentation } from './presentation.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import type { View } from './camera.ts'
 
@@ -18,19 +18,15 @@ const play = $('play'), seek = $<HTMLInputElement>('seek'), speed = $<HTMLSelect
 const camera = $<HTMLSelectElement>('camera'), choose = $<HTMLSelectElement>('player')
 const inspector = $('inspect'), announcement = $('announcement')
 const options = $<HTMLDialogElement>('options'), number = $<HTMLInputElement>('number')
-const args = new URLSearchParams(location.search)
-const initial = args.has('seed') ? Number(args.get('seed')) : undefined
-const archive = new Archive()
-const config = reference(initial)
-const half = config.halfSeconds * TICK_HZ, finish = 2 * half
+let search: string, config: Fixture, archive: Archive
+let half: number, finish: number
 const clamp = (n: number, end = finish) => Math.min(end, Math.max(0, n))
 const delay = (t: number) => Math.floor(t).toString().padStart(2, '0')
 const stamp = (tick: number) => delay(tick / TICK_HZ / 60) + ':' + delay(tick / TICK_HZ % 60)
 const fine = (tick: number) => stamp(tick) + '.' + delay(tick % TICK_HZ * (100 / TICK_HZ))
 const set = (id: string, value: string) => { if ($(id).textContent !== value) $(id).textContent = value }
-let at = clamp(Math.round(Number(args.get('tick')) || 0))
-let paused = args.has('tick')
-let live: Awaited<ReturnType<typeof presentation>>
+let at: number, paused: boolean
+let live: ReturnType<typeof presentation>
 let worker: Worker
 let prior = 0, lastInput = performance.now(), failed = false
 // A crossing and the following kickoff can share a tick. Keep the visible
@@ -386,7 +382,7 @@ function toggle() {
   pause(!paused)
 }
 
-function controls() {
+function controls(navigate: () => void) {
   play.onclick = toggle
   $('back').onclick = () => go(at - 10 * TICK_HZ)
   camera.onchange = () => { closeInspection(); camera.blur() }
@@ -403,15 +399,21 @@ function controls() {
   $('close').onclick = closeInspection
   choose.onchange = () => inspect(choose.selectedIndex)
   $('expand').onclick = () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()
-  number.valueAsNumber = config.seed
-  set('seed', 'Seed ' + config.seed)
   $('seed').onclick = () => { resume = !paused; pause(true); options.showModal() }
-  options.onclose = () => { if (resume) pause(false) }
+  options.onclose = () => { if (resume && !options.open) pause(false) }
   $('cancel').onclick = () => options.close()
-  $('new').onclick = () => { location.search = '?seed=' + crypto.getRandomValues(new Uint32Array(1))[0] }
+  function newMatch(seed: string) {
+    const url = new URL(location.href)
+    url.search = '?seed=' + seed
+    try { history.pushState(null, '', url) }
+    catch { location.search = url.search; return }
+    navigate()
+  }
+  window.addEventListener('popstate', () => { if (search !== location.search) navigate() })
+  $('new').onclick = () => newMatch(String(crypto.getRandomValues(new Uint32Array(1))[0]))
   $('settings').onsubmit = e => {
     e.preventDefault()
-    if (number.valueAsNumber !== config.seed) location.search = '?seed=' + number.value
+    if (number.valueAsNumber !== config.seed) newMatch(number.value)
     else {
       resume = false
       options.close()
@@ -465,21 +467,58 @@ function controls() {
   })
 }
 
-async function boot() {
+function startMatch() {
+  worker?.terminate()
+  search = location.search
+  const args = new URLSearchParams(search)
+  config = reference(args.has('seed') ? Number(args.get('seed')) : undefined)
   if (!Number.isSafeInteger(config.seed) || config.seed < 0 || config.seed > 0xffffffff)
     throw new RangeError('Use a whole-number seed from 0 to 4294967295.')
+  archive = new Archive()
+  half = config.halfSeconds * TICK_HZ
+  finish = 2 * half
+  at = clamp(Math.round(Number(args.get('tick')) || 0))
+  drawn = review = hold = undefined
+  ready = resume = false
+  prior = noticeUntil = lastMark = 0
+  goals.length = labels.length = 0
+  options.close()
+  closeInspection()
+  shape.hidden = announcement.hidden = panel.hidden = true
+  loading.hidden = false
+  shape.replaceChildren(ring)
+  choose.replaceChildren()
+  for (const id of ['role', 'readout', 'coach', 'marks', 'announcement']) $(id).replaceChildren()
+  set('replay', 'Replay')
+  set('score', '0 - 0')
+  set('clock', stamp(0))
+  set('period', '1H')
+  seek.valueAsNumber = 0
+  seek.style.removeProperty('--at')
+  seek.style.removeProperty('--ready')
+  number.valueAsNumber = config.seed
+  set('seed', 'Seed ' + config.seed)
+  pause(args.has('tick'))
+  for (const mark of ['match-first-submit', 'match-first-frame', 'match-full-time-ready'])
+    performance.clearMarks(mark)
   for (const [param, select] of [['camera', camera], ['speed', speed]] as const) {
     const value = args.get(param)
-    if (value && [...select.options].some(o => o.value === value)) select.value = value
+    select.value = value ?? ''
+    if (select.selectedIndex < 0) select.value = select === camera ? 'Broadcast' : '1'
   }
   const [home, away] = config.teams
   set('home', home.short)
   set('away', away.short)
-  controls()
-  worker = new Worker(new URL('../eleven/worker.ts', import.meta.url), { type: 'module' })
-  worker.onerror = event => fail(event.message || 'The simulation worker could not load.')
-  worker.addEventListener('messageerror', () => fail('Could not read the match recording. Reload to try again.'))
-  worker.onmessage = ({ data }: MessageEvent<Packet | { error: string }>) => {
+  const source = new Worker(new URL('../eleven/worker.ts', import.meta.url), { type: 'module' })
+  worker = source
+  // A delivery already queued by the previous worker cannot belong to this archive.
+  const active = () => !failed && worker === source
+  source.onerror = event => { if (active()) fail(event.message || 'The simulation worker could not load.') }
+  source.addEventListener('messageerror', () => {
+    if (active()) fail('Could not read the match recording. Reload to try again.')
+  })
+  source.onmessage = ({ data }: MessageEvent<Packet | { error: string }>) => {
+    if (!active()) return
     if ('error' in data) return fail(data.error)
     try {
       archive.append(data)
@@ -494,13 +533,25 @@ async function boot() {
       seek.style.setProperty('--ready', (archive.end / finish * 100) + '%')
       if (data.final) {
         performance.mark('match-full-time-ready')
-        worker.terminate()
+        source.terminate()
       }
     } catch (error) { fail(error) }
   }
-  worker.postMessage({ ...config, viewTick: at })
+  source.postMessage({ ...config, viewTick: at })
+}
+
+async function boot() {
+  startMatch()
   canvas.addEventListener('webglcontextlost', () => fail('The graphics device lost its context. Reload to resume.'))
-  live = await presentation(canvas, archive, config)
+  const scene = await matchScene(canvas, config.pitch)
+  live = presentation(scene, archive, config)
+  controls(() => {
+    if (failed) return location.reload()
+    try {
+      startMatch()
+      live = presentation(scene, archive, config)
+    } catch (error) { fail(error) }
+  })
   requestAnimationFrame(animate)
 }
 
