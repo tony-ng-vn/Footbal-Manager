@@ -125,6 +125,23 @@ For a headless pass while other jobs are running, use `npm run test:shared`.
 It runs the same files in one Node process, so the files share imports and global state.
 Keep `npm test` for isolated verification. To preserve isolation on one available slot, use `node --test --test-concurrency=1 tests/*.test.ts`.
 
+On a shared Mac or Linux machine with Python 3, use one cooperative slot across this user's worktrees and clones.
+Check it with `npm run compute -- --status`. Run isolated tests with `npm run test:queued`.
+For other foreground jobs, put the command after the second `--`.
+
+```sh
+npm run compute -- --wait 45 -- npm run build
+npm run compute -- --wait 0 -- node simulation-engine/run.ts --pilot --workers 1
+```
+
+The slot uses an OS file lock in `~/.cache/football-match-lab`. Leave the lock file in place.
+The default wait is 60 seconds. Exit 75 with a "not started" message means the queue limit expired before launch.
+Admission time goes to stderr. The command keeps its exit status and has no runtime timeout from this wrapper.
+Set an outer timeout long enough for both waiting and execution. Schedule short resumable batches so others can run.
+The wrapper sets RL and common numerical thread defaults to one. Pass explicit worker limits to programs with their own flags.
+Only cooperating foreground jobs that keep the inherited lock descriptor participate. Do not wrap watch servers, detached processes or a second queued command.
+This does not check system load or replace external resource limits.
+
 A shared runner may count queue time against your deadline.
 Reserve enough time for a measured batch before starting it. If the runner declines a job, record it as unrun and keep the inputs.
 For example, resume the [timing pilot](research/experiments/README.md) with its existing plan and cache instead of starting a fresh fit.
