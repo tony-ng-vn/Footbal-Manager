@@ -116,6 +116,14 @@ const env = { ...process.env }
 if (cache && !env.NODE_DISABLE_COMPILE_CACHE) env.NODE_COMPILE_CACHE ??= resolve('artifacts/node-compile-cache')
 const stamps = new Map(files.map(test => [test, cached(test)]))
 const pending = files.filter(file => !stamps.get(file))
+// Hits never take a slot. If another session finishes during our wait,
+// the admitted invocation reads the files and pass records again.
+if (pending.length && !process.env.FM_COMPUTE_SLOT && ['darwin', 'linux'].includes(process.platform)) {
+  const scheduled = spawnSync('python3', [join(import.meta.dirname, 'compute.py'), '--lane', 'check', '--',
+    process.execPath, ...process.execArgv, import.meta.filename, ...requested], { stdio: 'inherit' })
+  if (scheduled.error) throw scheduled.error
+  process.exit(scheduled.status ?? 1)
+}
 for (const test of files) if (stamps.get(test)) console.log('REUSED', test)
 for (const test of pending) stamps.set(test, snapshot(test))
 for (const test of pending) {

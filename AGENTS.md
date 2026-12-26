@@ -13,6 +13,7 @@ This applies to every part of the project, including AI, physics, UI, data and t
 ## Fast feedback during edits
 
 - Start with `npm run check` for headless tests related to local changes. In a shared checkout, pass only your paths, for example `npm run check -- src/ball-replay.ts`.
+- For repeat headless checks across linked worktrees use `node tools/test-reuse.mjs tests/eleven.test.ts` with the relevant test files. Run it directly so matching passes bypass the queue. Report reused results separately from fresh tests.
 - For repeated type checks, use `npm run typecheck:watch` and confirm a fresh result after each save. Stop it when done.
 - For 11v11 simulation parity, use `npm run test:eleven -- --worker-only`. Run the rendered check for viewer changes. Use `npm run test:shared` for broad feedback when CPU is shared.
 - On a shared Mac or Linux host, check `python3 tools/compute.py --status`. Start the scheduler directly so each waiting job avoids an idle npm process. Use `python3 tools/compute.py -- COMMAND` for browsers and heavy jobs.
