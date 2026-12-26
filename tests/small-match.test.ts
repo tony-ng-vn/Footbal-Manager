@@ -60,16 +60,21 @@ test('playback keeps private ball memory and visible shirts in observation order
   assert.ok(sawMemory && sawGroup)
 })
 
-test('an attention policy cannot rewrite a recorded sighting it retained', () => {
-  const seen: Belief[] = []
-  const replay = watch(2, 1, { attention(view) {
-    seen.push(view)
-    return view.self.facing
-  } })
-  const opening = replay.frames[0].beliefs
-  const saved = structuredClone(opening)
-  changeKickoff(seen[0])
-  assert.deepEqual(opening, saved)
+test('attention cannot rewrite sightings during a decision or after replay', () => {
+  for (const record of [watch, watchForView]) {
+    const expected = record(2, 1, { attention: trackBall })
+    const seen: Belief[] = []
+    const replay = record(2, 1, { attention(view, action) {
+      const bearing = trackBall(view, action)
+      seen.push(view)
+      view.tick = 0
+      if (view.ball) view.ball.x -= view.self.x
+      return bearing
+    } })
+    assert.equal(replay.frames[0].beliefs.length, 6)
+    changeKickoff(seen[0])
+    assert.deepEqual(replay, expected)
+  }
 })
 
 test('portable headings preserve unit geometry across turns and all quadrants', () => {
