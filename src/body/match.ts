@@ -4,7 +4,7 @@
 import { Group, MathUtils, Vector3, type Camera } from 'three'
 import { TICK_HZ, type Frame, type Player } from '../types.ts'
 import type { Belief, Boot, Intent } from '../small-match/model.ts'
-import { contacts, leftFooted, type Impacts, type MatchPose } from './contacts.ts'
+import { contacts, leftFooted, playerIndex, type Impacts, type MatchPose } from './contacts.ts'
 import { Animator, makeClips } from './animation.ts'
 import { gait, initialWorld, sampleBoots, wrap } from './controller.ts'
 import { ready } from './detail.ts'
@@ -23,17 +23,20 @@ function readiness(p: Player, speed: number, seen: Belief['ball']) {
     *(1-MathUtils.smoothstep(speed,.35,2.7))
 }
 
-function strip(m: Movements, frames: Observation[], player: Player, loop: boolean) {
+function strip(m: Movements, frames: Observation[], slot: number, loop: boolean) {
+  const player = frames[0].players[slot]
   const state = initialWorld(m).player
   let phase = player.number*.382, brace = 0, stance = 0, spread = 0
   const dt = 1/TICK_HZ
   const keys = frames.map((frame,i)=>{
-    const n = frame.players.findIndex(p=>p.id===player.id)
-    const p = frame.players[n]
-    const next = frames[i+1]?.players.find(q=>q.id===p.id) ?? (loop ? player : p)
-    const belief = frame.beliefs?.find(b=>b.self.id===p.id)
+    const p = frame.players[slot]
+    const intent = frame.intents?.[slot]
+    const eyes = frame.beliefs?.[slot]
+    const belief = eyes?.self.id===p.id ? eyes : frame.beliefs?.find(b=>b.self.id===p.id)
     const seen = belief?.ball && belief.ball.age<=.25 ? belief.ball : undefined
-    const intent = frame.intents?.[n]
+    const following = frames[i+1]
+    if (following) slot = playerIndex(following,p.id,slot)
+    const next = following?.players[slot] ?? (loop ? player : p)
     state.facing = p.facing
     state.vx = (next.x-p.x)/dt
     state.vy = (next.y-p.y)/dt
@@ -105,14 +108,14 @@ export async function matchPlayers(colours?: MatchKits) {
     group.clear()
     firstTick = impacts?.firstTick ?? 0
     players.clear()
-    for (const p of frames[0].players) {
+    for (const [slot,p] of frames[0].players.entries()) {
       const appearance = look(p,colours)
       if (!pool.has(p.id)) pool.set(p.id,new Animator(wardrobe.player(appearance,'tactical'),clips,leftKick))
       const actor = pool.get(p.id)!
       wardrobe.dress(actor.mesh,appearance,'tactical')
       group.add(actor.mesh)
       const reach = impacts && contacts(p.id,frames,impacts)
-      players.set(p.id,{actor,hair:appearance.hair,track:strip(motion,frames,p,loop),state:initialWorld(motion).player,reach})
+      players.set(p.id,{actor,hair:appearance.hair,track:strip(motion,frames,slot,loop),state:initialWorld(motion).player,reach})
     }
   }
 

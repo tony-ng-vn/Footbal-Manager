@@ -75,9 +75,16 @@ function retreat(x: number, y: number, heading: number, radius: number) {
   return Math.max(0,Math.min(.14,sole[2][2]+Math.sqrt(r*r-side*side)-ahead))
 }
 
+// Boots and intents follow the roster in each frame. A previous slot is
+// only a hint, since a replay can reorder players between observations.
+export function playerIndex(frame: Frame, id: string, slot: number) {
+  return frame.players[slot]?.id===id ? slot : frame.players.findIndex(p=>p.id===id)
+}
+
 function footprints(id: string, frames: Snapshot[], radius: number) {
+  let i = 0
   const path = frames.map(frame => {
-    const i = frame.players.findIndex(p=>p.id===id)
+    i = playerIndex(frame,id,i)
     const player = frame.players[i]
     return { player, moving:(player?.speed ?? 0)>=.25, plant:frame.boots?.[i]?.plant }
   })
