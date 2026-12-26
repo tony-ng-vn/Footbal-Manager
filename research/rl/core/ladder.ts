@@ -15,8 +15,10 @@ export function fitElo(n: number, tallies: readonly Tally[], anchor = 0, iterati
   const r = new Array<number>(n).fill(0)
   const games = [...tallies]
   for (let i = 0; i < n; i++) if (i !== anchor) games.push({ a: i, b: anchor, wins: 0, draws: 1, losses: 0 })
+  const g = new Array<number>(n), h = new Array<number>(n)
   for (let it = 0; it < iterations; it++) {
-    const g = new Array<number>(n).fill(0), h = new Array<number>(n).fill(0)
+    g.fill(0)
+    h.fill(0)
     for (const { a, b, wins, draws, losses } of games) {
       const total = wins + draws + losses
       if (!total) continue
@@ -83,15 +85,30 @@ export async function ladder(request: LadderRequest) {
   })
   const sum = (picks: number[]) => {
     const total = blank()
-    for (const s of picks) bySeed[s].forEach((t, p) => { total[p].wins += t.wins; total[p].draws += t.draws; total[p].losses += t.losses })
+    for (const s of picks) {
+      const row = bySeed[s]
+      for (let p = 0; p < row.length; p++) {
+        total[p].wins += row[p].wins
+        total[p].draws += row[p].draws
+        total[p].losses += row[p].losses
+      }
+    }
     return total
   }
   const all = sum(seeds.map((_, s) => s))
   const elo = fitElo(entries.length, all, anchor)
+  // Each opening contributes exactly two games per pair. Elo depends
+  // only on points, so pairs with constant points cannot vary on resampling.
+  const constant = bySeed.every(row => row.every((t, i) =>
+    2 * t.wins + t.draws === 2 * bySeed[0][i].wins + bySeed[0][i].draws))
   const rng = makeRng('ladder', seeds.length, entries.length)
-  const boots = Array.from({ length: 300 }, () =>
+  const draws = 300
+  const boots = constant ? [elo] : Array.from({ length: draws }, () =>
     fitElo(entries.length, sum(seeds.map(() => Math.floor(rng.next() * seeds.length))), anchor))
-  const bound = (i: number, q: number) => boots.map(b => b[i]).sort((x, y) => x - y)[Math.min(299, Math.floor(q * 300))]
+  const bounds = (i: number) => {
+    const ratings = boots.map(b => b[i]).sort((x, y) => x - y)
+    return { lo: round(ratings[Math.floor(.025 * ratings.length)]), hi: round(ratings[Math.floor(.975 * ratings.length)]) }
+  }
   const round = (x: number) => Math.round(x * 10) / 10
   const length = results[0]?.seconds ?? 0
   return {
@@ -100,7 +117,7 @@ export async function ladder(request: LadderRequest) {
     mode, seconds: length, seeds: { first: Math.min(...seeds), last: Math.max(...seeds), count: seeds.length },
     games: jobs.length, simulatedMinutes: jobs.length * length / 60,
     entries: entries.map((e, i) => ({ id: e.id, label: e.label, kind: e.kind, step: e.step, elo: round(elo[i]),
-      lo: round(bound(i, .025)), hi: round(bound(i, .975)), ...record[i], spec: e.specPath ?? e.spec })),
+      ...bounds(i), ...record[i], spec: e.specPath ?? e.spec })),
     pairs: all.map(t => ({ a: entries[t.a].id, b: entries[t.b].id, wins: t.wins, draws: t.draws, losses: t.losses })),
   }
 }
