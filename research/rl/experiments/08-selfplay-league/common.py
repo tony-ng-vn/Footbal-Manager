@@ -16,7 +16,7 @@ import numpy as np  # noqa: E402
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "train"))
 from resampling import bootstrap_sums  # noqa: E402
-from bridge import REPO, Bridge, job, seeds  # noqa: E402,F401
+from bridge import REPO, Bridge, job, paired_results, seeds  # noqa: E402,F401
 
 EXPERIMENT = "08-selfplay-league"
 REL = str(HERE.relative_to(REPO))
@@ -142,6 +142,19 @@ class Meter:
 
 def gd(result: dict, side: int) -> int:
     return result["score"][side] - result["score"][1 - side]
+
+
+def paired_differences(bridge, teams, opponents, seed_list, seconds, *, keep_results=False):
+    """Keep just the goal differences during training. Evaluation can also request raw flags."""
+    results = []
+
+    def differences():
+        for _, side, result in paired_results(bridge, "3v3", teams, opponents, seed_list, seconds=seconds):
+            if keep_results:
+                results.append(result)
+            yield gd(result, side)
+
+    return np.fromiter(differences(), dtype=float), results
 
 
 def summarize(values) -> dict:

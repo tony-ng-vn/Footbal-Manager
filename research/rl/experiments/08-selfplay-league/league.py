@@ -49,10 +49,7 @@ def meet(bridge, candidates, opponents, seed_list):
 
     Returns goal difference [candidate, opponent, game] from the candidate's side.
     """
-    jobs = [job("3v3", o if side else c, c if side else o, seed, seconds=60)
-            for c in candidates for o in opponents for seed in seed_list for side in (0, 1)]
-    results = bridge.run(jobs)
-    diff = np.array([gd(r, i % 2) for i, r in enumerate(results)], dtype=float)
+    diff, _ = paired_differences(bridge, candidates, opponents, seed_list, seconds=60)
     return diff.reshape(len(candidates), len(opponents), 2 * len(seed_list))
 
 

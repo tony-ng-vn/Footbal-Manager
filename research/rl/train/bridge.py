@@ -153,16 +153,21 @@ def goal_difference(result: dict, side: int) -> float:
     return result["score"][side] - result["score"][1 - side]
 
 
-def paired_fitness(bridge: Bridge, env: str, candidates: list[dict], opponents: list[dict], seed_list: list[int],
-                   score=goal_difference, **options) -> list[float]:
-    """Mean score per candidate on common seeds. The default score is goal difference."""
-    # Reduce in request order without retaining a generation of match data.
+def paired_results(bridge: Bridge, env: str, candidates: list[dict], opponents: list[dict], seed_list: list[int], **options):
+    """Yield candidate index, side and result in paired_jobs order, one bounded batch at a time."""
     pairs = _pairs(env, candidates, opponents, seed_list, options)
-    total = np.zeros(len(candidates))
     while chunk := list(islice(pairs, 32 * bridge.workers)):
         jobs, index = zip(*chunk)
         for (c, side), result in zip(index, bridge.run(list(jobs)), strict=True):
-            total[c] += score(result, side)
+            yield c, side, result
+
+
+def paired_fitness(bridge: Bridge, env: str, candidates: list[dict], opponents: list[dict], seed_list: list[int],
+                   score=goal_difference, **options) -> list[float]:
+    """Mean score per candidate on common seeds. The default score is goal difference."""
+    total = np.zeros(len(candidates))
+    for c, side, result in paired_results(bridge, env, candidates, opponents, seed_list, **options):
+        total[c] += score(result, side)
     return (total / (2 * len(opponents) * len(seed_list))).tolist()
 
 
