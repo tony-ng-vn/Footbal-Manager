@@ -85,6 +85,11 @@ python3 "$lab/report.py" --history "$lab/results" --out artifacts/history.html
 History accepts individual files or folders, marks repeats and overlaps, and never pools results.
 To compare cold, cached and resumed attempts, pass `artifacts/experiments/timing-pilot` as the folder.
 
+The published timing-pilot and project-distance diagrams and contact viewer use the engine from
+`dac9267d062272e28d61bc32b56eaa8e23d96bbc`, before ball spin decay changed.
+Keep that commit in local Git history to build those replays. The report extracts it to a temporary
+directory and verifies the physics and outcomes. Plain reports and history need no Git checkout.
+
 For pitch diagrams, add `--with-plays` to the single report command.
 Node replays the first saved rescue and loss and checks their outcomes before drawing the ball and player paths.
 When the selected model changed no receptions, the report shows the frozen forecast instead.

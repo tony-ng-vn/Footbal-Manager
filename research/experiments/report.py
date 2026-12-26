@@ -2,8 +2,12 @@
 import argparse
 import base64
 import hashlib
+import io
 import json
+import shutil
 import subprocess
+import tarfile
+from tempfile import TemporaryDirectory
 from html import escape
 from math import ceil
 from pathlib import Path
@@ -380,8 +384,38 @@ def history(paths):
 </section>""")
 
 
+HERE = Path(__file__).resolve().parent
+PUBLISHED_PHYSICS = "e2f3ddf37e818f121e5d957a45f03e3d6b39f86381a2135c8f78f7cbcbf3d829"
+PUBLISHED_ENGINE = "dac9267d062272e28d61bc32b56eaa8e23d96bbc"
+
+
+def replay(script, physics, *args, raw=None):
+    if physics != PUBLISHED_PHYSICS:
+        return simulate(HERE / script, *args, raw=raw)
+
+    # Replay the original engine in isolation. Both renderers still verify the fingerprint.
+    try:
+        archive = subprocess.check_output(
+            ["git", "--no-replace-objects", "--no-lazy-fetch", "archive", PUBLISHED_ENGINE,
+             "--", "package.json", "src", "simulation-engine/batch.ts",
+             "research/intelligence/stopping/comparison.ts", "research/intelligence/stopping/policies.ts"],
+            cwd=HERE.parents[1], stderr=subprocess.PIPE, timeout=30)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise ValueError(f"Published replays need Git and local commit {PUBLISHED_ENGINE}") from error
+    with TemporaryDirectory() as directory:
+        with tarfile.open(fileobj=io.BytesIO(archive)) as files:
+            files.extractall(directory, filter="data")
+        lab = Path(directory) / "research/experiments"
+        (lab / script).parent.mkdir(parents=True)
+        shutil.copyfile(HERE / script, lab / script)
+        (lab / "results").symlink_to(HERE / "results", target_is_directory=True)
+        (lab.parent / "intelligence/stopping/results").symlink_to(
+            HERE.parent / "intelligence/stopping/results", target_is_directory=True)
+        return simulate(lab / script, *args, raw=raw)
+
+
 def simulate(script, *args, raw=None):
-    result = subprocess.run(["node", Path(__file__).parent / script, *args], input=raw, capture_output=True)
+    result = subprocess.run(["node", script, *args], input=raw, capture_output=True)
     if result.returncode:
         raise ValueError(result.stderr.decode().strip())
     return result.stdout.decode()
@@ -392,7 +426,8 @@ def contact_page():
     def read(name):
         return (Path(__file__).parent / "replay" / name).read_text(encoding="utf-8")
 
-    traces = simulate("replay/capture.ts").replace("<", r"\u003c")
+    summary = json.loads((HERE / "results/project-distance/summary.json").read_bytes())
+    traces = replay("replay/capture.ts", summary["data"]["physics"]).replace("<", r"\u003c")
     body = read("panels.html") + f'<script id="data" type="application/json">{traces}</script>\n'
     return document("Development replays", body, read("player.css"), read("player.js"))
 
@@ -424,7 +459,9 @@ if __name__ == "__main__":
         else:
             raw = args.summary.read_bytes()
             result = json.loads(raw)
-            plays = simulate("plays.ts", args.summary.with_name("frozen.json"), raw=raw) if args.with_plays else ""
+            plays = ""
+            if args.with_plays:
+                plays = replay("plays.ts", result["data"]["physics"], args.summary.with_name("frozen.json"), raw=raw)
             page = render(result, plays)
             target = args.out or args.summary.with_name("report.html")
         if target.suffix.lower() != ".html":
