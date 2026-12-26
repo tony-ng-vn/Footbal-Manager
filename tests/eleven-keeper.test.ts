@@ -180,3 +180,13 @@ test('a close elevated ball can hit the chest before a dive is possible', () => 
     assert.equal(play(sign, ball, .3).events[0].kind, 'goal')
   }
 })
+
+test('a stretched parry can turn a shot past the near post on either side', () => {
+  for (const sign of ends) for (const flank of ends) {
+    const { events } = play(sign, rolling(-36.5 * sign, flank, -25 * sign), 1.5)
+    assert.equal(events[0].handling, 'parry')
+    assert.equal(events[1].kind, 'out')
+    assert(events[1].position.y * flank > pitch.goalWidth / 2)
+    assert.equal(events[2].restart, 'corner')
+  }
+})

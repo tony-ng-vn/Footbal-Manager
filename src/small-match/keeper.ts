@@ -52,7 +52,7 @@ export function ready(): Dive {
 }
 
 export type Surface = {
-  index: number, sign: Direction, start: Vec, delta: Vec, radius: number, strain?: number
+  index: number, sign: Direction, start: Vec, delta: Vec, radius: number, strain?: number, line?: Crossing
 }
 
 // Torso and glove move relative to the same running base. A reversal has
@@ -76,7 +76,7 @@ export function reach(index: number, p: Runner, line: Crossing | undefined, sign
   const dx = p.vx * DT, drift = p.vy * DT
   const start = { x: p.x - dx, y: p.y - drift + before, z: chest }
   if (active) {
-    surfaces.push({ index, sign, radius: .16,
+    surfaces.push({ index, sign, radius: .16, line,
       start: { x: start.x + sign * extension, y: p.y - drift + state.hand.y, z: state.hand.z },
       delta: { x: dx, y: drift + step * uy, z: step * uz },
       strain: Math.hypot((state.hand.y + step * uy) / 2, (state.hand.z + step * uz - chest) / 1.65) })
@@ -85,6 +85,32 @@ export function reach(index: number, p: Runner, line: Crossing | undefined, sign
   state.hand.z += step * uz
   // A passive chest can block an elevated ball even before the hands react.
   surfaces.push({ index, sign, start, radius: .28, delta: { x: dx, y: drift + state.lean - before, z: 0 } })
+}
+
+// Turn the palm towards the nearest sideline using the delayed crossing.
+// Compare wrist orientations on the estimated flight. Reject a deflection
+// back through the goal mouth. Only the actual collision can move the ball.
+function palm(line: Crossing, sign: Direction, pitch: MarkedPitch, hand: Vec, normal: Vec) {
+  const side = Math.sign(line.y || line.vy || sign)
+  const depth = pitch.length / 2 + sign * line.x
+  let best = 0, face = normal
+  for (const tilt of [.35, .55, .75, .9, 1, 1.15, 1.3]) {
+    const axis = { x: sign, y: side * tilt, z: 0 }
+    const candidate = scaled(axis, 1 / magnitude(axis))
+    // A fingertip contact has little leverage to change the face.
+    if (dot(normal, candidate) < .5) continue
+    const estimate = { position: { x: line.x, y: line.y, z: line.z - RADIUS },
+      velocity: { x: line.vx, y: line.vy, z: line.vz }, spin: { x: 0, y: 0, z: 0 } }
+    if (!impact(estimate, hand, candidate, .34, .32)) continue
+    const forward = sign * estimate.velocity.x, wide = side * estimate.velocity.y
+    if (forward < 0 && side * line.y + wide * depth / -forward < pitch.goalWidth / 2 + .7) continue
+    // Prefer directing the ball past the outside of the post, rather than
+    // across an oncoming runner. Leave a metre for projection error.
+    const outside = Math.max(0, pitch.goalWidth / 2 + 1 - side * line.y)
+    const clearance = wide * outside - forward * depth
+    if (wide > 0 && clearance > best) { best = clearance; face = candidate }
+  }
+  return face
 }
 
 export function block(surface: Surface, keeper: Runner, pitch: MarkedPitch, ball: Ball, free: Ball,
@@ -102,7 +128,8 @@ export function block(surface: Surface, keeper: Runner, pitch: MarkedPitch, ball
   const offset = add(rel, path, u)
   const length = magnitude(offset)
   if (length < 1e-8) return
-  const normal = scaled(offset, 1 / length), foot = scaled(delta, 1 / DT)
+  let normal = scaled(offset, 1 / length)
+  const foot = scaled(delta, 1 / DT)
   const closing = add(foot, at.velocity, -1)
   const speed = magnitude(closing), centre = dot(normal, closing) / (speed || 1)
   if (centre <= 0) return
@@ -119,7 +146,9 @@ export function block(surface: Surface, keeper: Runner, pitch: MarkedPitch, ball
       at.spin = { x: 0, y: 0, z: 0 }
       save = 'catch'
     } else {
-      if (!impact(at, foot, normal, .34, .32)) return
+      const face = palm(surface.line!, sign, pitch, foot, normal)
+      if (impact(at, foot, face, .34, .32)) normal = face
+      else if (!impact(at, foot, normal, .34, .32)) return
       save = 'parry'
     }
   }
