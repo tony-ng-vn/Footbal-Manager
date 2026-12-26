@@ -41,6 +41,21 @@ test('only completed or stale feeds slow down in hidden tabs', async t => {
   assert.equal(await tick(1), 8)
 })
 
+test('a failed read retries at the normal rate even if the previous feed was idle', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const page = Object.assign(new EventTarget(), { hidden: true })
+  let calls = 0
+  pollTraining(500, async () => ({
+    epoch: ++calls === 1 ? 2 : 1, total: 2, time: 0, retry: true,
+  }), page)
+  await Promise.resolve()
+  t.mock.timers.tick(2500)
+  assert.equal(calls, 2)
+  await Promise.resolve()
+  t.mock.timers.tick(500)
+  assert.equal(calls, 3)
+})
+
 test('returns during an unfinished request queue only one fresh read before regular retries resume', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const page = Object.assign(new EventTarget(), { hidden: false })

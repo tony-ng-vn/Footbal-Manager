@@ -7,7 +7,8 @@ export function feedDelayed(feed: Feed) {
 }
 
 export function pollTraining(
-  interval: number, poll: () => Promise<Feed | void>, page: Pick<Document, 'hidden' | 'addEventListener'> = document,
+  interval: number, poll: () => Promise<(Feed & { retry?: boolean }) | void>,
+  page: Pick<Document, 'hidden' | 'addEventListener'> = document,
 ) {
   let timer: ReturnType<typeof setTimeout> | undefined
   let refresh = false
@@ -18,7 +19,7 @@ export function pollTraining(
     const feed = await poll()
     const finished = feed && feed.epoch === feed.total
     // Keep collecting live history at the normal rate, even while away.
-    const idle = page.hidden && feed && (finished || feedDelayed(feed))
+    const idle = page.hidden && feed && !feed.retry && (finished || feedDelayed(feed))
     const delay = idle ? staleAfter : finished ? 2500 : interval
     timer = setTimeout(run, refresh && !page.hidden ? 0 : delay)
   }

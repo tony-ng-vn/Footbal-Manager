@@ -232,12 +232,14 @@ async function poll() {
       else validation(epochs.valueAsNumber)
     }
     status(live.epoch === live.total ? 'Training finished' : feedDelayed(live) ? 'Feed delayed' : 'Live')
+    return live
   } catch {
     status('Offline')
   }
 }
 
 pollTraining(500, async () => {
-  await poll()
-  return feed
+  const live = await poll()
+  // A previous run determines the retry interval, but only a successful read can go idle.
+  return live || (feed && { ...feed, retry: true })
 })
