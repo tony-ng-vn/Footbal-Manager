@@ -33,8 +33,10 @@ await withBrowser(async page => {
         super(...args)
         this.addEventListener('message', event => {
           const { data } = event
-          if (location.hash === '#slow' && data.first > 0) {
+          if (location.hash === '#resume' && data.first > 0) {
             event.stopImmediatePropagation()
+            this.terminate()
+            window.releasePacket = () => this.onmessage(event)
             return
           }
           if (data.error || log.end >= until) return
@@ -44,8 +46,7 @@ await withBrowser(async page => {
           log.hits.push(...data.hits)
           log.changes.push(...data.changes)
           log.final = data.final
-          // Opening checks only consume the prefix. The stalled viewer
-          // needs just its first packet, including the linked tick's padding.
+          // The linked tick needs only its first packet, including the padding.
           if (!full && (location.hash === '#slow' || log.end >= until)) this.terminate()
         })
       }
@@ -410,7 +411,7 @@ await withBrowser(async page => {
     assert.equal(recording.end, prefix)
     // Stall only packet delivery in a fresh run. The original first packet
     // and all user interaction still use the live controller.
-    await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=0#slow')
+    await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=0#resume')
     await page.waitForSelector('#play')
     await page.selectOption('#speed', '32')
     await page.click('#play')
@@ -429,6 +430,15 @@ await withBrowser(async page => {
     assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering', 'Hidden wait at live edge')
     assert.equal(Number(await seek.inputValue()), stripTicks, 'First packet must cover one padded strip')
     assert.equal(await page.textContent('#announcement'), 'Preparing match')
+    await page.selectOption('#speed', '1')
+    await page.waitForFunction(() => !!window.releasePacket)
+    await page.evaluate(() => window.releasePacket())
+    await page.waitForFunction(tick => document.querySelector('#seek').valueAsNumber > tick, stripTicks)
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
+    assert(await page.getByText('Preparing match', { exact: true }).isHidden())
+    await page.selectOption('#speed', '32')
+    await page.waitForFunction(tick => document.querySelector('#seek').valueAsNumber === tick, stripTicks + packetRows)
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering')
     await seek.press('End')
     await page.click('#play')
     await page.evaluate(() => new Promise(requestAnimationFrame))
@@ -442,6 +452,24 @@ await withBrowser(async page => {
     assert(await page.evaluate(() => window.recording.end) >= linked + lookahead)
     await page.waitForSelector('#play')
     assert.equal(Number(await seek.inputValue()), linked)
+
+    // Isolate the expected console error from the clean viewer checks.
+    const broken = await page.context().newPage()
+    await broken.addInitScript(() => {
+      window.Worker = class extends Worker {
+        postMessage() { this.dispatchEvent(new MessageEvent('messageerror')) }
+        terminate() {
+          window.stopped = true
+          super.terminate()
+        }
+      }
+    })
+    await broken.goto('/eleven.html?seed=' + fixture.seed)
+    await broken.getByRole('alert').waitFor()
+    assert.equal(await broken.getAttribute('#match', 'data-state'), 'failed')
+    assert.match(await broken.textContent('#loading'), /Reload/)
+    assert(await broken.evaluate(() => window.stopped))
+    await broken.close()
   }
 }, { width: 1280, height: 800 }, { previewMode: built ? 'match' : undefined })
 
