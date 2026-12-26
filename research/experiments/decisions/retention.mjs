@@ -18,17 +18,18 @@ export function trigger(reset) {
   return 'risk'
 }
 
+export function assess(carry, tick, seconds, { branch, events }) {
+  const play = measure({ ...carry, branch: { ...carry.branch, events } }, seconds)
+  const pass = delivery(carry, branch, tick, seconds)
+  return { pass, clean: pass.outcome === 'clean', teammate: play.teammate, opponent: play.opponent,
+    last: play.lastTeam, stop: play.stop, review: play.review }
+}
+
 function inspect(carry, route, recorded, seconds) {
   const { id, tick, target, selected, forward, risk, rankings, retried, retained } = recorded
   const cutoff = carry.tick + seconds * hz
   const change = rankings.find(r => r.at < cutoff && r.winner !== target)
   const atFour = measure(carry, 4)
-  function assess({ branch, events }) {
-    const play = measure({ ...carry, branch: { ...carry.branch, events } }, seconds)
-    const pass = delivery(carry, branch, tick, seconds)
-    return { pass, clean: pass.outcome === 'clean', teammate: play.teammate, opponent: play.opponent,
-      last: play.lastTeam, stop: play.stop, review: play.review }
-  }
   return {
     opening: carry.opening, id, tick, target, selected, forward, risk,
     initialDeadline: (route.later.branch.plan.end - tick) / hz, forecast: recorded.delay,
@@ -37,7 +38,7 @@ function inspect(carry, route, recorded, seconds) {
     elapsed: change && (change.at - tick) / hz,
     retries: retried.filter(r => r.at < cutoff && r.winner !== target &&
       r.prior === target && r.risk !== undefined).length,
-    ordinary: assess(route.later), held: change && retained && assess(retained)
+    ordinary: assess(carry, tick, seconds, route.later), held: change && retained && assess(carry, tick, seconds, retained)
   }
 }
 

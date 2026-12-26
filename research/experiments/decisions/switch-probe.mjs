@@ -51,6 +51,10 @@ export function probe(id, route, original, reference) {
     },
     observe(x) {
       if (!active(x.belief) || x.receiver.id !== target) return
+      if (x.recheck || x.belief.tick === tick) this.sample?.({
+        at: x.belief.tick, recheck: !!x.recheck, receiver: x.receiver, rivals: x.rivals,
+        forecast: x.forecast, field: x.field, aim: x.kick.aim
+      })
       if (x.belief.tick === tick && !x.recheck) {
         this.delay = x.forecast.delay
         initial = structuredClone({ forecast: x.forecast, receiver: x.receiver, rivals: x.rivals })
