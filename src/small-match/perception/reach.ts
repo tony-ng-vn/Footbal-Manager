@@ -15,10 +15,20 @@ export function receptionTime(self: Runner, ball: NonNullable<Belief['ball']>, s
   return Math.max(0, gap) / Math.max(.5, closing)
 }
 
+// Metres for a controlled touch with a partly extended boot.
+const controlReach = .55
+
+// Even a full sprint from the first instant cannot cover more ground.
+// Leave a nanometre for rounding so arrival decides close calls.
+export function beyondReach(p: Point, target: Point, seconds: number) {
+  const radius = controlReach + running.speed * seconds + 1e-9
+  const dx = target.x - p.x, dy = target.y - p.y
+  return dx * dx + dy * dy > radius * radius
+}
+
 // Estimate the earliest reachable point using the motor's speed and acceleration
 // limits. A runner already moving down the passing lane needs less of a head start.
-export function arrival(p: Runner, target: Point, reach = .55) {
-  // Allow 55 cm for a controlled touch with a partly extended boot.
+export function arrival(p: Runner, target: Point, reach = controlReach) {
   // Use zero reach when estimating travel of the body to a plant.
   const d = distance(p, target)
   if (d <= reach) return 0

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { intercept, makeBrain } from '../src/small-match/player.ts'
+import { intercept, makeBrain, pursuitSeconds } from '../src/small-match/player.ts'
 import { roll } from '../src/small-match/perception/sight.ts'
 import { arrival } from '../src/small-match/perception/reach.ts'
 import { DT } from '../src/physics/types.ts'
@@ -31,6 +31,23 @@ test('a runner already at a later point waits for the ball before winning the ra
     const look = { ...sight, self: close, others: [far] }
     decide({ ...look, ball: { ...ball, x: -sign * .5 } })
     assert.equal(decide({ ...look, tick: 1, ball }).action, 'receive')
+  }
+})
+
+test('a sprint can reach the ball exactly on a forecast sample', () => {
+  const p = { ...runner, x: 0, vx: 6 }
+  // At .30 s the ball reaches 2.35 m, one rounding step above .55 + 6 * .30.
+  const ball = { x: 1.5175, y: 0, vx: 3, vy: 0, age: 0 }
+  for (const timed of [false, true]) {
+    assert.deepEqual(intercept(p, ball, pitch, timed), { point: roll(ball, .30), time: .30, exitsFirst: false })
+  }
+})
+
+test('a distant runner still gets an arrival time at a stop or the forecast horizon', () => {
+  for (const vx of [0, .3, 5]) {
+    const ball = { x: 0, y: 0, vx, vy: 0, age: 0 }
+    const point = roll(ball, pursuitSeconds)
+    assert.deepEqual(intercept(runner, ball, pitch), { point, time: arrival(runner, point), exitsFirst: false })
   }
 })
 
