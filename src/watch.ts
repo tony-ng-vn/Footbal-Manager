@@ -309,7 +309,7 @@ trace.ontoggle=()=>display(follow?history.length-1:scrub.valueAsNumber-1)
 const local=fit(u=>history.push(u))
 let firstUpdateAt=0
 let sampling:MessageChannel|undefined
-let runId=''
+let runId='', historyTime=0
 type Live=Pick<Snapshot,'epoch'|'weights'|'bce'|'reception'> & {id:string,total:number,rates:number[],time:number}
 let lastLive:{tag:string,data:Live}|undefined
 async function train(){
@@ -326,12 +326,19 @@ async function train(){
       lastLive=data && tag?.startsWith('"watch-')?{tag,data}:undefined
       if(!data) state('WAITING')
       else {
-        if(data.id!==runId || snapshots.length<=data.epoch){
-          const {readHistory}=await import('./training-history.ts')
-          const changed=data.id!==runId
-          const next=await readHistory('/steps.json',data,changed?[]:snapshots)
+        const changed=data.id!==runId
+        const republished=data.epoch===snapshots.length-1 && data.time>historyTime
+        let pending=changed || republished || snapshots.length<=data.epoch
+        if(pending){
+          const {readHistory,checkpointChanged}=await import('./training-history.ts')
+          const next=await readHistory('/steps.json',data,changed || republished?[]:snapshots)
           if(next){
             const first=!runId
+            const selected=slider.valueAsNumber
+            const refresh=inspecting && !changed && (checkpointChanged(snapshots,next,selected) ||
+              checkpointChanged(snapshots,next,selected-1))
+            pending=false
+            historyTime=data.time
             if(changed){closeBatch();runId=data.id;inspecting=false;group='same'}
             totalEpochs=data.total
             rates=data.rates
@@ -341,6 +348,7 @@ async function train(){
               const n=Number(new URLSearchParams(location.search).get('epoch'))
               inspect(Number.isInteger(n) && n>=0 && n<=data.total?n:data.total)
             }else if(!inspecting) review(data.epoch)
+            else if(refresh) inspect(selected)
             else {
               slider.max=String(data.epoch)
               btn('forward').disabled=slider.valueAsNumber===data.epoch
@@ -354,7 +362,7 @@ async function train(){
           }
         }
         if(inspecting) state('REVIEW')
-        else if(snapshots.length && (data.id!==runId || snapshots.length<=data.epoch)) state('WAITING')
+        else if(snapshots.length && pending) state('WAITING')
         else state(done?'FINISHED':Date.now()-data.time>15000?'STALE':'LIVE')
         // Match Timing only after history catches up. During review, done describes the selected epoch.
         if(runId && data.id===runId && data.epoch===data.total && snapshots.length===data.epoch+1) delay=2500
