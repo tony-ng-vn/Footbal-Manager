@@ -26,9 +26,15 @@ export function roll(ball: Motion, seconds: number, speed = Math.hypot(ball.vx, 
 // Limit total extrapolation from the last sighting, including time already unseen.
 const runTime = (seconds: number, age: number) => Math.min(seconds, Math.max(0, .5 - age))
 
+// Advance only a fresh copy. The next measurement still needs the original sighting.
+function advanceRun<T extends Runner>(copy: T, t: number): T {
+  copy.x += copy.vx * t
+  copy.y += copy.vy * t
+  return copy
+}
+
 export function projectRun<T extends Runner>(p: T, seconds: number, age = 0): T {
-  const t = runTime(seconds, age)
-  return { ...p, x: p.x + p.vx * t, y: p.y + p.vy * t }
+  return advanceRun({ ...p }, runTime(seconds, age))
 }
 
 // Recover the sighting rather than treating a forecast as an observation.
@@ -80,7 +86,8 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
     for (const p of others) {
       if (!visible(p)) continue
       const { id, team, number, keeper, facing } = p
-      runners.set(id, { tick, seen: { id, team, number, keeper, facing, ...measured(p, tick, runners.get(id)) } })
+      const { x, y, vx, vy } = measured(p, tick, runners.get(id))
+      runners.set(id, { tick, seen: { id, team, number, keeper, facing, x, y, vx, vy } })
     }
     const belief: Belief = { tick, self: { ...self }, justTouched, recovering, restrictedPlayer, others: [] }
     if (gaze) belief.gaze = direction
@@ -92,7 +99,7 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
       const age = (tick - then) / TICK_HZ
       if (age > 1.5) { runners.delete(id); continue }
       if (seen.id !== id) cacheable = false
-      belief.others.push(Object.assign(projectRun(seen, age), { age }))
+      belief.others.push(advanceRun({ ...seen, age }, runTime(age, 0)))
     }
     if (!ordered) {
       belief.others.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
