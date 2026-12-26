@@ -8,14 +8,30 @@ export const ready = MeshoptSimplifier.ready
 // Reuse the exact bind coordinates, shading and influences of the source.
 // Compact the retained vertices so a small player also needs less GPU memory.
 export function indexed(source: BufferGeometry, indices: Uint32Array) {
-  const remap = new Map<number,number>()
-  for (const i of indices) if (!remap.has(i)) remap.set(i,remap.size)
+  // Store compact indices plus one so zero marks an unseen source vertex.
+  const remap = new Uint32Array(source.attributes.position.count)
+  const originals = new Uint32Array(Math.min(remap.length,indices.length))
+  const compact = new Uint16Array(indices.length)
+  let count = 0
+  for (let k=0;k<indices.length;k++) {
+    const i = indices[k]
+    if (i>=remap.length) throw new RangeError('Vertex index outside the source mesh')
+    if (!remap[i]) {
+      if (count>=65536) throw new RangeError('Too many vertices for a 16-bit index')
+      originals[count++] = i
+      remap[i] = count
+    }
+    compact[k] = remap[i]-1
+  }
   const reduced = new BufferGeometry()
-  reduced.setIndex(new BufferAttribute(Uint16Array.from(indices,i=>remap.get(i)!),1))
+  reduced.setIndex(new BufferAttribute(compact,1))
   for (const [name,attribute] of Object.entries(source.attributes)) {
     const {itemSize:n,array} = attribute
-    const data = new (array.constructor as new (count: number)=>TypedArray)(remap.size*n)
-    for (const [i,j] of remap) data.set(array.subarray(i*n,i*n+n),j*n)
+    const data = new (array.constructor as new (count: number)=>TypedArray)(count*n)
+    for (let j=0;j<count;j++) {
+      const offset = originals[j]*n
+      for (let k=0;k<n;k++) data[j*n+k] = array[offset+k]
+    }
     reduced.setAttribute(name,new BufferAttribute(data,n))
   }
   return reduced
