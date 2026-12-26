@@ -19,10 +19,23 @@ export function play(seed: number, seconds = 60, options: Options = {}): Replay 
   return run(seed, seconds, options)
 }
 
-type Watched = Omit<Replay, 'frames'> & { frames: (MatchFrame & { beliefs: Belief[] })[] }
+type Watched<T> = Omit<Replay, 'frames'> & { frames: (MatchFrame & { beliefs: T[] })[] }
 
-export function watch(seed: number, seconds = 60, options: Options = {}): Watched {
-  const observations: Belief[][] = []
-  const replay = run(seed, seconds, options, b => (observations[b.tick] ??= []).push(b))
+function record<T>(seed: number, seconds: number, options: Options, capture: (belief: Belief) => T): Watched<T> {
+  const observations: T[][] = []
+  const replay = run(seed, seconds, options, b => (observations[b.tick] ??= []).push(capture(b)))
   return { ...replay, frames: replay.frames.map(f => ({ ...f, beliefs: observations[f.tick] })) }
+}
+
+export function watch(seed: number, seconds = 60, options: Options = {}) {
+  return record(seed, seconds, options, b => b)
+}
+
+/** @internal Keep visible shirts in observation order. The rig also needs gaze and ball memory. */
+export function watchForView(seed: number, seconds = 60, options: Options = {}) {
+  return record(seed, seconds, options, b => ({
+    self: { id: b.self.id }, gaze: b.gaze, ball: b.ball, restart: b.restart,
+    recovering: b.recovering, restrictedPlayer: b.restrictedPlayer,
+    others: b.others.filter(p => !p.age).map(({ team, number, age }) => ({ team, number, age })),
+  }))
 }
