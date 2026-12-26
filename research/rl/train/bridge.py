@@ -11,6 +11,7 @@ import os
 import queue
 import subprocess
 import threading
+from itertools import islice
 from pathlib import Path
 
 import numpy as np
@@ -44,9 +45,11 @@ class Bridge:
 
     def __init__(self, workers: int | None = None, node: str = "node"):
         self.workers = workers or default_workers()
-        cmd = ["nice", "-n", "10", node, "--no-warnings", "research/rl/core/serve.ts"]
-        self.procs = [subprocess.Popen(cmd, cwd=REPO, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
-                      for _ in range(self.workers)]
+        if self.workers < 1:
+            raise ValueError("Expected a positive worker count")
+        self.cmd = ["nice", "-n", "10", node, "--no-warnings", "research/rl/core/serve.ts"]
+        self.procs: list[subprocess.Popen] = []
+        self.closed = False
         self.games = 0
         self.cpu_seconds = 0.0
 
@@ -57,6 +60,7 @@ class Bridge:
         self.close()
 
     def close(self):
+        self.closed = True
         for p in self.procs:
             try:
                 p.stdin.close()
@@ -68,20 +72,26 @@ class Bridge:
                 p.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 p.kill()
+                p.wait()
+            p.stdout.close()
 
     def run(self, jobs: list[dict]) -> list[dict]:
         """Run every job and return the results in the same order."""
-        todo: queue.Queue = queue.Queue()
-        for item in enumerate(jobs):
-            todo.put(item)
+        if self.closed:
+            raise RuntimeError("Bridge is closed")
+        active = min(len(jobs), self.workers)
+        if not active:
+            return []
+        while len(self.procs) < active:
+            self.procs.append(subprocess.Popen(self.cmd, cwd=REPO, stdin=subprocess.PIPE,
+                                               stdout=subprocess.PIPE, text=True, bufsize=1))
+
         out: list = [None] * len(jobs)
         errors: list[str] = []
 
-        def work(proc):
-            while not errors:
-                try:
-                    i, job = todo.get_nowait()
-                except queue.Empty:
+        def work(proc, items):
+            for i, job in items:
+                if errors:
                     return
                 try:
                     proc.stdin.write(json.dumps({"id": i, "job": job}) + "\n")
@@ -98,11 +108,20 @@ class Bridge:
                 except Exception as error:  # noqa: BLE001 - report the first failure to the caller
                     errors.append(f"job {i}: {error}")
 
-        threads = [threading.Thread(target=work, args=(p,), daemon=True) for p in self.procs]
-        for t in threads:
-            t.start()
-        for t in threads:
-            t.join()
+        if active == 1:
+            work(self.procs[0], enumerate(jobs))
+        else:
+            todo = queue.SimpleQueue()
+            for item in enumerate(jobs):
+                todo.put(item)
+            for _ in range(active):
+                todo.put(None)
+            threads = [threading.Thread(target=work, args=(p, iter(todo.get, None)), daemon=True)
+                       for p in self.procs[:active]]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
         if errors:
             raise RuntimeError(errors[0])
         self.games += len(jobs)
@@ -114,15 +133,19 @@ def job(env: str, home: dict, away: dict, seed: int, **options) -> dict:
     return {"env": env, "home": home, "away": away, "seed": int(seed), **options}
 
 
-def paired_jobs(env: str, candidates: list[dict], opponents: list[dict], seed_list: list[int], **options):
-    """Every candidate meets every opponent on the same seeds from both sides."""
-    jobs, index = [], []
+def _pairs(env, candidates, opponents, seed_list, options):
     for c, spec in enumerate(candidates):
         for opponent in opponents:
             for seed in seed_list:
                 for side in (0, 1):
-                    jobs.append(job(env, opponent if side else spec, spec if side else opponent, seed, **options))
-                    index.append((c, side))
+                    yield job(env, opponent if side else spec, spec if side else opponent, seed, **options), (c, side)
+
+
+def paired_jobs(env: str, candidates: list[dict], opponents: list[dict], seed_list: list[int], **options):
+    jobs, index = [], []
+    for match, key in _pairs(env, candidates, opponents, seed_list, options):
+        jobs.append(match)
+        index.append(key)
     return jobs, index
 
 
@@ -133,12 +156,14 @@ def goal_difference(result: dict, side: int) -> float:
 def paired_fitness(bridge: Bridge, env: str, candidates: list[dict], opponents: list[dict], seed_list: list[int],
                    score=goal_difference, **options) -> list[float]:
     """Mean score per candidate on common seeds. The default score is goal difference."""
-    jobs, index = paired_jobs(env, candidates, opponents, seed_list, **options)
-    results = bridge.run(jobs)
+    # Reduce in request order without retaining a generation of match data.
+    pairs = _pairs(env, candidates, opponents, seed_list, options)
     total = np.zeros(len(candidates))
-    for (c, side), result in zip(index, results):
-        total[c] += score(result, side)
-    return (total / (len(jobs) / len(candidates))).tolist()
+    while chunk := list(islice(pairs, 32 * bridge.workers)):
+        jobs, index = zip(*chunk)
+        for (c, side), result in zip(index, bridge.run(list(jobs)), strict=True):
+            total[c] += score(result, side)
+    return (total / (2 * len(opponents) * len(seed_list))).tolist()
 
 
 # Weights travel as JSON in the layout core/mlp.ts reads: w[out][in], b[out].
