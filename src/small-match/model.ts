@@ -90,6 +90,8 @@ export type Belief = Omit<Sight, 'others' | 'ball' | 'bootSwing' | 'ownBoot' | '
   others: (Runner & { age: number })[]
   ball?: Sight['ball'] & { age: number } // observation ages in seconds
 }
+// A restricted restart taker can still screen a lane, but cannot win the ball.
+export const canPlay = (view: Belief, p: Runner) => p.id !== view.restrictedPlayer
 export type Support = (belief: Belief) => Intent
 export type Brain = () => (sight: Sight) => Intent // one independent memory per player
 

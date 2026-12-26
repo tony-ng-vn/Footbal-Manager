@@ -5,9 +5,9 @@ import { arrival, receptionTime } from '../small-match/perception/reach.ts'
 import { roll } from '../small-match/perception/sight.ts'
 import { readLine } from '../small-match/perception/line.ts'
 import { trackBall } from '../small-match/perception/gaze.ts'
-import { intercept, makeBrain, pursuitSeconds } from '../small-match/player.ts'
+import { intercept, makeBrain, pursuit, pursuitSeconds } from '../small-match/player.ts'
 import { attacks, retreat } from '../small-match/rules/boundary.ts'
-import { OFFSET, approachTime, distance, inside, limit, bodyRadius, bootRadius, running } from '../small-match/model.ts'
+import { OFFSET, approachTime, canPlay, distance, inside, limit, bodyRadius, bootRadius, running } from '../small-match/model.ts'
 import type { Belief, Brain, Direction, Intent, Point, Runner, Support, Team } from '../small-match/model.ts'
 import type { Ground } from './formation.ts'
 import { opening } from './offers.ts'
@@ -170,7 +170,7 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
   let carrier: Belief['others'][number] | undefined
   let nearest = Infinity
   for (const p of others) {
-    if (p.team === self.team || p.id === view.restrictedPlayer || p.age > .35) continue
+    if (p.team === self.team || !canPlay(view, p) || p.age > .35) continue
     const reach = distance(p, ball) + 2 * p.age
     if (reach >= nearest) continue
     const future = Math.hypot(next.x - p.x - p.vx * step, next.y - p.y - p.vy * step)
@@ -215,12 +215,12 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
   // Begin a challenge one step (0.9 m) away, giving back about a
   // step for every two metres still available to turn outside.
   const reserve = Math.min(.4 * outside, allowance)
-  const moving = Math.min(stride, escape * reaction)
-  const cushion = .9 + Math.max(reserve, moving)
+  const buffer = Math.max(reserve, Math.min(stride, escape * reaction))
+  const cushion = .9 + buffer
   const space = Math.min(range * .15, cushion)
   const target = { x: next.x + ux * space, y: next.y + uy * space }
   return { action: 'press', facing: runFacing(self, ball, target), target, swing: 0,
-    reason: space === cushion && Math.max(reserve, moving) < allowance ? 'Use the touchline to close from inside.'
+    reason: space === cushion && buffer < allowance ? 'Use the touchline to close from inside.'
       : covered ? 'Close the carrier with cover inside.' : 'Stay goal-side and wait for a loose touch.' }
 }
 
@@ -229,10 +229,6 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
 type Phase = {
   tick: number, confidence: number, attacking: boolean, release: number, marking?: string, glance?: number,
   offer?: ReturnType<typeof opening>, offset?: Point
-}
-
-function eligible(view: Belief, p: Runner) {
-  return p.id !== view.restrictedPlayer
 }
 
 // An opponent just passed by a fast ball may be closest to it and
@@ -248,9 +244,10 @@ function nextTouch(view: Belief, pitch: Ground) {
   const radius = running.speed * (pursuitSeconds + lead) + 1
   const left = Math.min(ball.x, end.x) - radius, right = Math.max(ball.x, end.x) + radius
   const low = Math.min(ball.y, end.y) - radius, high = Math.max(ball.y, end.y) + radius
+  const race = pursuit(ball, pitch)
   function check(p: Runner, age: number) {
-    if (!eligible(view, p) || p.x < left || p.x > right || p.y < low || p.y > high) return
-    const reach = intercept(p, ball, pitch)
+    if (!canPlay(view, p) || p.x < left || p.x > right || p.y < low || p.y > high) return
+    const reach = race(p)
     if (reach.exitsFirst) return
     const time = reach.time + .5 * age
     if (p.team === view.self.team) us = Math.min(us, time)
@@ -355,7 +352,8 @@ function exposedRunner({ self, others, ball }: Belief, sign: Direction, depth: n
   for (const p of others) {
     if (p.team === self.team || p.age >= .8 || sign * (p.x - ball!.x) >= 3) continue
     // A nearby teammate already has the carrier. Cover the next pass.
-    if (distance(p, ball!) < 2 && others.some(q => q.team === self.team &&
+    const gapToBall = distance(p, ball!)
+    if (gapToBall < 2 && others.some(q => q.team === self.team &&
       q.age < .6 && distance(q, ball!) < 4)) continue
     // Changing assignments costs about one stride. Prefer continuity
     // over swapping between equally close threats every observation.
@@ -366,7 +364,7 @@ function exposedRunner({ self, others, ball }: Belief, sign: Direction, depth: n
     const mine = arrival(self, lane)
     const covered = others.some(q => {
       if (q.team !== self.team || q.keeper || q.age > .6) return false
-      if (distance(q, ball!) < 2 && distance(p, ball!) > 3) return false
+      if (gapToBall > 3 && distance(q, ball!) < 2) return false
       // Hand a runner leaving my zone to a deeper line only if I can
       // see someone goal-side in marking range. Keep a high outlet.
       if (depth - sign * lane.x > reach && sign * (q.x - lane.x) < 0 && distance(q, lane) < reach)
@@ -408,9 +406,9 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
   const ball = view.ball!
   if (self.keeper) return guard(view, sign, pitch)
   const half = pitch.length / 2, side = pitch.width / 2
-  let ally = distance(self, ball), enemy = Infinity, cover = 0
-  // A restricted taker still occupies space and can screen a lane.
-  let eligibleAlly = eligible(view, self) ? ally : Infinity, eligibleEnemy = Infinity
+  const gapToBall = distance(self, ball)
+  let ally = gapToBall, enemy = Infinity, cover = 0
+  let eligibleAlly = canPlay(view, self) ? ally : Infinity, eligibleEnemy = Infinity
   let mark: Belief['others'][number] | undefined
   let nearest = Infinity
   for (const p of others) {
@@ -418,11 +416,11 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
     const reach = distance(p, ball) + 2 * p.age
     if (p.team === self.team) {
       ally = Math.min(ally, reach)
-      if (eligible(view, p)) eligibleAlly = Math.min(eligibleAlly, reach)
+      if (canPlay(view, p)) eligibleAlly = Math.min(eligibleAlly, reach)
       if (!p.keeper && sign * (p.x - self.x) < -1 && distance(p, self) < 16 && p.age < .6) cover++
     } else {
       enemy = Math.min(enemy, reach)
-      if (eligible(view, p)) eligibleEnemy = Math.min(eligibleEnemy, reach)
+      if (canPlay(view, p)) eligibleEnemy = Math.min(eligibleEnemy, reach)
       const gap = distance(self, p) + 2 * p.age
       if (gap < nearest && p.age < .8) { nearest = gap; mark = p }
     }
@@ -519,8 +517,7 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
       reason = 'Move across the screen to open a passing angle.'
     }
   } else {
-    const gap = distance(self, ball)
-    const screen = !restart && cover && gap < 4 + 9 * plan.press && enemy < 3.5 && passingLane(view)
+    const screen = !restart && cover && gapToBall < 4 + 9 * plan.press && enemy < 3.5 && passingLane(view)
     if (screen) {
       x = screen.x * sign
       y = screen.y * sign
