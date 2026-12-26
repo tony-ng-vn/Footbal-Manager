@@ -10,6 +10,8 @@
     "match": "vite --host 127.0.0.1 --port 5188 --strictPort --open \"/eleven.html?seed=83167\"",
     "typecheck:watch": "tsc --noEmit --watch --preserveWatchOutput",
     "build": "tsc --noEmit && vite build",
+    "build:queued": "python3 tools/compute.py --lane batch -- npm run build:incremental",
+    "build:incremental": "tsc --noEmit --incremental --tsBuildInfoFile artifacts/build.tsbuildinfo && vite build",
     "compute": "python3 tools/compute.py",
     "check:queued": "python3 tools/compute.py --lane check -- node tools/test-related.mjs",
     "test:queued": "python3 tools/compute.py --lane check -- node --test --test-concurrency=1 tests/*.test.ts",

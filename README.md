@@ -135,9 +135,11 @@ Each slot runs one foreground command at a time. One short check can run alongsi
 
 ```sh
 npm run compute -- --lane check -- node --test --test-concurrency=1 tests/eleven-recording.test.ts
-npm run compute -- --lane batch --wait 45 -- npm run build
+FM_COMPUTE_WAIT=300 npm run build:queued
 npm run compute -- --lane exclusive --wait 0 -- node simulation-engine/run.ts --pilot --workers 1
 ```
+
+Use `npm run build:queued` for repeated production builds. It runs TypeScript with a per-checkout incremental cache in `artifacts/build.tsbuildinfo` and runs Vite after a clean type check. The first pass populates the cache. Use `npm run build` for an uncached type check. Both write to `dist`, so keep builds in the same checkout sequential.
 
 Heavy jobs default to running one at a time when pressure is high or unknown. Sharing requires at least four CPUs and a one-minute load average below the CPU count minus two. It also requires normal macOS memory pressure or at least 4 GiB available on Linux. A detected CPU or memory cap at the cgroup v2 root disables sharing. These are admission checks. They cannot predict a later spike or enforce a process memory limit.
 Set `FM_COMPUTE_SERIAL=1` on a command to reserve all slots, for example `FM_COMPUTE_SERIAL=1 npm run test:queued`.
