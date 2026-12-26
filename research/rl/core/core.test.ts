@@ -198,3 +198,8 @@ test('warm duplicates have independent values and charge no CPU', async t => {
   a.score[0]++
   assert.notEqual(a.score[0], b.score[0])
 })
+
+test('an untimed 3v3 study rejects an inactive contact placement treatment', async () => {
+  const placed = { label: 'placed', brain: { placeContact: true } }
+  await assert.rejects(play3(placed, idle, seed, { seconds: 1 }), /placeContact requires timedRoutes/)
+})

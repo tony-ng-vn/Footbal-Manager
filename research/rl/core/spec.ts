@@ -35,7 +35,7 @@ export type TeamSpec = {
   planValues?: Partial<Pick<Plan, 'width' | 'line' | 'press' | 'direct' | 'support'>>
   roles?: Record<string, Partial<Pick<Role, 'home' | 'attack' | 'defend' | 'duty'>>> // by shirt number
   abilities?: [number, number][] // [peripheral, lead] in role order
-  // Hand-written brain settings the game leaves off by default, in both formats. Plain values only.
+  // Contact placement requires the timed routes used in 11v11. Look-around works in both formats.
   brain?: Pick<BrainOptions, 'placeContact' | 'lookAround'>
   modules?: ModuleSpec[]
 }

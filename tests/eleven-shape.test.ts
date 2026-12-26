@@ -488,3 +488,22 @@ test('a hidden defender cannot pull a supporting midfielder back faster than a v
     assert(striker.before - striker.after < 1, 'the final run and the shape use the same estimate')
   }
 })
+
+test('a restricted taker cannot supply possession evidence for either team', () => {
+  function position(view: Sight, restrictedPlayer?: string) {
+    const decide = squadBrain(0, 1, regulation, intensity, new Map(), undefined, true,
+      (support, options) => ({ support, options: { ...options, estimateTouches: false, contest: () => false } }))()
+    const sample = (tick: number) => decide({ ...view, tick, restrictedPlayer })
+    sample(0)
+    return sample(1)
+  }
+  const us = scene(0, 1, 3), them = scene(0, 3, 1)
+  assert.equal(position(us).action, 'support')
+  assert.equal(position(us, us.others[0].id).action, 'cover')
+  assert.equal(position(them).action, 'cover')
+  assert.equal(position(them, them.others[1].id).action, 'support')
+  const alone = { ...us, others: [], self: runner(0, 2, -1, 0) }
+  const loose = position(alone, alone.self.id)
+  assert.equal(loose.action, 'cover')
+  assert(Number.isFinite(loose.target.x + loose.target.y))
+})

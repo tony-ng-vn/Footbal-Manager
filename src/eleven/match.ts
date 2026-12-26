@@ -56,6 +56,10 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
     if (d < nearest) {
       nearest = d
       carrier = p
+    } else if (d === nearest && carrier) {
+      // An opposing tie is loose. A closer player can still settle it.
+      if (carrier.team !== p.team) carrier = undefined
+      else if (p.id < carrier.id) carrier = p
     }
     if (p.team !== team && d < 5) pressure++
   }

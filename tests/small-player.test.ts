@@ -223,3 +223,21 @@ test('asking for another look leaves the ball live and lets a new sighting chang
   const late = makeBrain(support, { release: () => assert.fail('Prior swing in progress') })()
   assert.equal(late({ ...start, bootSwing: 2 }).action, 'pass')
 })
+
+test('shot margins reflect whether the approach can actually correct contact', () => {
+  function targets(placeContact: boolean, restart: boolean) {
+    const aims: number[] = []
+    const decide = makeBrain(support, { timedRoutes: true, placeContact,
+      value(view, kick, { base }) {
+        if (kick.action === 'shoot') aims.push(kick.aim.y)
+        return base
+      } })()
+    const sight = scene(player('me', 4), 5, [player('mate', 9, 3)])
+    if (restart) sight.restart = { team: 0, kind: 'indirect', spot: { x: 5, y: 0 }, taker: 'me' }
+    decide(sight)
+    return Math.max(...aims)
+  }
+  assert(targets(false, true) > 0)
+  assert.equal(targets(true, true), targets(false, true))
+  assert(targets(true, false) > targets(false, false))
+})

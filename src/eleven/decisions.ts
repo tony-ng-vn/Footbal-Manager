@@ -235,6 +235,10 @@ type Phase = {
   offer?: ReturnType<typeof opening>, offset?: Point
 }
 
+function eligible(view: Belief, p: Runner) {
+  return p.id !== view.restrictedPlayer
+}
+
 // An opponent just passed by a fast ball may be closest to it and
 // already out of the race. Use the same estimate as the pursuing runner.
 function nextTouch(view: Belief, pitch: Ground) {
@@ -249,7 +253,7 @@ function nextTouch(view: Belief, pitch: Ground) {
   const left = Math.min(ball.x, end.x) - radius, right = Math.max(ball.x, end.x) + radius
   const low = Math.min(ball.y, end.y) - radius, high = Math.max(ball.y, end.y) + radius
   function check(p: Runner, age: number) {
-    if (p.id === view.restrictedPlayer || p.x < left || p.x > right || p.y < low || p.y > high) return
+    if (!eligible(view, p) || p.x < left || p.x > right || p.y < low || p.y > high) return
     const reach = intercept(p, ball, pitch)
     if (reach.exitsFirst) return
     const time = reach.time + .5 * age
@@ -271,7 +275,7 @@ function readControl(state: Phase, view: Belief, ally: number, enemy: number, pi
     // A couple of strides separate clear control from a contested touch.
     // Discount a ball out of reach and an old estimate of its position.
     const proximity = clamp((6 - Math.min(ally, enemy)) / 4, 0, 1)
-    const near = clamp((enemy - ally) / 2, -1, 1) * proximity
+    const near = proximity ? clamp((enemy - ally) / 2, -1, 1) * proximity : 0
     // At a jog, closeness still matters. By sprint speed the next
     // reachable point matters more than who is near the ball right now.
     const ball = view.ball!
@@ -409,6 +413,8 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
   if (self.keeper) return guard(view, sign, pitch)
   const half = pitch.length / 2, side = pitch.width / 2
   let ally = distance(self, ball), enemy = Infinity, cover = 0
+  // A restricted taker still occupies space and can screen a lane.
+  let eligibleAlly = eligible(view, self) ? ally : Infinity, eligibleEnemy = Infinity
   let mark: Belief['others'][number] | undefined
   let nearest = Infinity
   for (const p of others) {
@@ -416,9 +422,11 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
     const reach = distance(p, ball) + 2 * p.age
     if (p.team === self.team) {
       ally = Math.min(ally, reach)
+      if (eligible(view, p)) eligibleAlly = Math.min(eligibleAlly, reach)
       if (!p.keeper && sign * (p.x - self.x) < -1 && distance(p, self) < 16 && p.age < .6) cover++
     } else {
       enemy = Math.min(enemy, reach)
+      if (eligible(view, p)) eligibleEnemy = Math.min(eligibleEnemy, reach)
       const gap = distance(self, p) + 2 * p.age
       if (gap < nearest && p.age < .8) { nearest = gap; mark = p }
     }
@@ -429,7 +437,7 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
     phase.offset = undefined
   }
   phase.marking = undefined
-  const weight = readControl(phase, view, ally, enemy, pitch)
+  const weight = readControl(phase, view, eligibleAlly, eligibleEnemy, pitch)
   const attacking = phase.attacking
   const kickoff = restart?.kind === 'kickoff'
   const anchor = (axis: 0 | 1, slot = role) => kickoff ? slot.home[axis]
