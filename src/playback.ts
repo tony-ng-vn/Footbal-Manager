@@ -1,4 +1,4 @@
-import { TICK_HZ, type Frame, type Scenario } from './types.ts'
+import { playerIndex, TICK_HZ, type Frame, type Scenario } from './types.ts'
 
 type Sample = (scenario: Scenario, tick: number, seed: number) => Frame
 
@@ -21,6 +21,7 @@ export class Playback {
   get scenario() { return this.#scenario }
   get seed() { return this.#seed }
   get tick() { return this.#tick }
+  get fraction() { return this.#fraction }
   get paused() { return this.#paused }
   get speed() { return this.#speed }
 
@@ -64,28 +65,26 @@ export class Playback {
     return structuredClone(this.#sample(this.#scenario, this.#tick, this.#seed))
   }
 
-  // Interpolation writes to the copy. A custom copier must detach the entire sample.
-  interpolated(at?: number, copy: (frame: Frame) => Frame = structuredClone): Frame {
-    const tick = at === undefined ? this.#tick : Math.floor(at)
-    const frame = copy(this.#sample(this.#scenario, tick, this.#seed))
-    const t = at === undefined ? this.#fraction : at - tick
-    if (!t) return frame
-    frame.tick += t
-    const next = this.#sample(this.#scenario, tick + 1, this.#seed)
-    const byId = new Map(next.players.map(p => [p.id, p]))
-    const mix = (a: number, b: number) => a + (b - a) * t
-    for (const p of frame.players) {
-      const q = byId.get(p.id)
-      if (!q) continue
-      p.x = mix(p.x, q.x)
-      p.y = mix(p.y, q.y)
-      if (p.speed !== undefined && q.speed !== undefined) p.speed = mix(p.speed, q.speed)
-      const delta = q.facing - p.facing
-      p.facing += Math.atan2(Math.sin(delta), Math.cos(delta)) * t
-    }
-    for (const axis of ['x', 'y', 'z'] as const) {
-      frame.ball[axis] = mix(frame.ball[axis], next.ball[axis])
-    }
-    return frame
+  interpolated(): Frame {
+    const frame = this.snapshot()
+    if (!this.#fraction) return frame
+    return interpolate(frame, this.#sample(this.#scenario, this.#tick + 1, this.#seed), this.#fraction)
   }
+}
+
+// Write only to the detached display frame. Recorded samples stay authoritative.
+export function interpolate(frame: Frame, next: Frame, t: number) {
+  frame.tick += t
+  const mix = (a: number, b: number) => a + (b - a) * t
+  for (const [i, p] of frame.players.entries()) {
+    const q = next.players[playerIndex(next, p.id, i)]
+    if (!q) continue
+    p.x = mix(p.x, q.x)
+    p.y = mix(p.y, q.y)
+    if (p.speed !== undefined && q.speed !== undefined) p.speed = mix(p.speed, q.speed)
+    const delta = q.facing - p.facing
+    p.facing += Math.atan2(Math.sin(delta), Math.cos(delta)) * t
+  }
+  for (const axis of ['x', 'y', 'z'] as const) frame.ball[axis] = mix(frame.ball[axis], next.ball[axis])
+  return frame
 }

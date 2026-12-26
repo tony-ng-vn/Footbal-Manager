@@ -2,9 +2,9 @@
 // Integrate stride phase once per snapshot instead of once per display frame,
 // so jumping to a tick produces the same pose as playing through it.
 import { Group, MathUtils, Vector3, type Camera, type Sphere } from 'three'
-import { TICK_HZ, type Frame, type Player } from '../types.ts'
+import { playerIndex, TICK_HZ, type Frame, type Player } from '../types.ts'
 import type { Belief, Boot, Intent } from '../small-match/model.ts'
-import { contacts, leftFooted, playerIndex, type Impacts, type MatchPose } from './contacts.ts'
+import { contacts, leftFooted, type Impacts, type MatchPose } from './contacts.ts'
 import { Animator, makeClips } from './animation.ts'
 import { gait, initialWorld, sampleBoots, wrap } from './controller.ts'
 import { ready } from './detail.ts'

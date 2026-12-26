@@ -29,3 +29,9 @@ export interface Frame {
   /** z is the clearance between the ball and the turf in metres. */
   ball: { x: number; y: number; z: number }
 }
+
+// Boots and intents follow the roster in each frame. A previous slot is
+// only a hint, since a replay can reorder players between observations.
+export function playerIndex(frame: Frame, id: string, slot: number) {
+  return frame.players[slot]?.id===id ? slot : frame.players.findIndex(p=>p.id===id)
+}
