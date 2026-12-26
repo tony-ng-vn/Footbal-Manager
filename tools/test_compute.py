@@ -160,6 +160,33 @@ class Admission(unittest.TestCase):
         regular.wait(timeout=5)
         self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
 
+    def test_exclusive_waiter_blocks_new_heavy_arrivals(self):
+        regular = self.holder()
+        command = [sys.executable, self.script, "--lane", "exclusive", "--wait", "15", "--", "true"]
+        with subprocess.Popen(command, cwd=self.b, env=self.env, stderr=subprocess.PIPE, text=True) as waiter:
+            try:
+                self.assertIn("waiting", waiter.stderr.readline())
+                for limit in ("0", ".05"):
+                    result = self.run_slot("--lane", "batch", "--wait", limit, "--", "true")
+                    self.assertEqual(result.returncode, 75)
+                # Checks are still independent until exclusive owns the heavy gate.
+                self.assertEqual(self.run_slot("--lane", "check", "--wait", "0", "--", "true").returncode, 0)
+            finally:
+                regular.stdin.close()
+            self.assertEqual(waiter.wait(timeout=5), 0)
+        self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
+
+    def test_killed_exclusive_waiter_releases_admission(self):
+        self.holder()
+        command = [sys.executable, self.script, "--lane", "exclusive", "--wait", "15", "--", "true"]
+        with subprocess.Popen(command, cwd=self.b, env=self.env, stderr=subprocess.PIPE, text=True) as waiter:
+            try:
+                self.assertIn("waiting", waiter.stderr.readline())
+            finally:
+                waiter.kill()
+        self.assertEqual(self.run_slot("--lane", "batch", "--wait", "0", "--", "true").returncode, 0)
+        self.assertNotIn("waiting", self.run_slot("--status").stdout)
+
     def test_waiters_recheck_capacity_after_exclusive_job(self):
         # Two independent checkouts blocked on the old gate. Only a fresh
         # decision after the gate opens can safely let both start.
