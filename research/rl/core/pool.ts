@@ -6,9 +6,9 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
-import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { localImporters } from '../../../tools/local-imports.ts'
 import type { Job, JobResult } from './jobs.ts'
 import { root } from './spec.ts'
 
@@ -18,24 +18,13 @@ export const defaultWorkers = () => {
   return n
 }
 
-// Follow local imports from each worker entry point, including JSON data.
-// Load the compiler only in the parent of a cached run.
-const require = createRequire(import.meta.url)
-export function fingerprint(entry = 'research/rl/core/serve.ts') {
-  const { preProcessFile } = require('typescript') as typeof import('typescript')
+const serve = fileURLToPath(new URL('./serve.ts', import.meta.url))
+
+export function fingerprint(entry = serve) {
   const hash = createHash('sha256').update(process.version)
-  const seen = new Set<string>()
-  function visit(file: string) {
-    if (seen.has(file)) return
-    seen.add(file)
-    const source = readFileSync(file, 'utf8')
+  localImporters([resolve(root, entry)], (file, source) => {
     hash.update(relative(root, file)).update('\0').update(source).update('\0')
-    if (file.endsWith('.json')) return
-    for (const { fileName } of preProcessFile(source).importedFiles) {
-      if (fileName.startsWith('.')) visit(resolve(dirname(file), fileName))
-    }
-  }
-  visit(resolve(root, entry))
+  })
   return hash.digest('hex')
 }
 
@@ -63,7 +52,7 @@ export class Pool {
   #key(job: Job) {
     const hash = createHash('sha256').update(JSON.stringify(job))
     const modules = [job.home, job.away].flatMap(t => (t.modules ?? []).map(m => m.module))
-    for (const file of ['research/rl/core/serve.ts', job.reward, ...modules]) {
+    for (const file of [serve, job.reward, ...modules]) {
       if (!file) continue
       if (!this.#sources.has(file)) this.#sources.set(file, fingerprint(file))
       hash.update(this.#sources.get(file)!)
@@ -72,7 +61,6 @@ export class Pool {
   }
 
   #startWorker() {
-    const serve = fileURLToPath(new URL('./serve.ts', import.meta.url))
     const child = spawn('nice', ['-n', '10', process.execPath, '--no-warnings', serve],
       { cwd: root, stdio: ['pipe', 'pipe', 'inherit'] })
     createInterface({ input: child.stdout! }).on('line', line => {

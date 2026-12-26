@@ -1,7 +1,8 @@
 // Fast local feedback only. The full suite remains the release check.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readFileSync, readdirSync } from 'node:fs'
-import { dirname, relative, resolve } from 'node:path'
+import { readdirSync } from 'node:fs'
+import { relative, resolve } from 'node:path'
+import { localImporters } from './local-imports.ts'
 
 function changedFiles() {
   function git(...args) {
@@ -23,26 +24,8 @@ function changedFiles() {
 const paths = process.argv.slice(2)
 const inputs = paths.length ? paths : changedFiles()
 const tests = readdirSync('tests').filter(name => name.endsWith('.test.ts')).map(name => resolve('tests', name))
-const importers = new Map()
-function visit(file, ts) {
-  if (importers.has(file)) return
-  importers.set(file, [])
-  if (file.endsWith('.json')) return
-  // Include re-exports, type imports and import() with a literal path.
-  for (const { fileName } of ts.preProcessFile(readFileSync(file, 'utf8')).importedFiles) {
-    if (!fileName.startsWith('.')) continue
-    const dependency = resolve(dirname(file), fileName)
-    visit(dependency, ts)
-    importers.get(dependency).push(file)
-  }
-}
-if (inputs.length) {
-  // The full-suite fallback needs no compiler or import graph.
-  const { default: ts } = await import('typescript')
-  for (const test of tests) visit(test, ts)
-} else {
-  console.warn('No changes detected or no Git baseline. Running the full suite.')
-}
+const importers = inputs.length ? localImporters(tests) : new Map()
+if (!inputs.length) console.warn('No changes detected or no Git baseline. Running the full suite.')
 
 // Walk in reverse so cycles and shared imports only need one visit.
 const affected = new Set(inputs.map(path => resolve(path)))
