@@ -176,14 +176,27 @@ test('all retained research poses keep the boots over the floor and bend continu
   }
 })
 
+function bootVertices({mesh}: Animator, visit: (point: Vector3, bindX: number) => void) {
+  const vertices = mesh.geometry.attributes.position, point = new Vector3()
+  for (let i=0; i<vertices.count; i++) {
+    if (vertices.getY(i)>.13) continue
+    visit(mesh.getVertexPosition(i,point).applyMatrix4(mesh.matrixWorld),vertices.getX(i))
+  }
+}
+
+function bootGap(actor: Animator, ball: Vector3, plant = 0) {
+  let gap = Infinity
+  bootVertices(actor,(point,x)=>{
+    if (x*plant>=0) gap = Math.min(gap,point.distanceTo(ball)-RADIUS)
+  })
+  return gap
+}
 test('a replayed strike reaches the displayed ball with either support foot and survives a reverse seek', () => {
   assert.equal(displayRadius,RADIUS)
   const mirrored = leftFooted(motion)
   const actor = player(mirrored)
   const centre = { x:.61, y:0, z:0 }
-  const point = new Vector3()
   const ball = new Vector3(centre.x,displayRadius,0)
-  const vertices = actor.mesh.geometry.attributes.position
   for (const plant of [-1,1] as const) {
     const runner = { id:'seven', team:0 as const, number:7, keeper:false, x:0, y:0, facing:0 }
     const boot = { x:.4, y:0, plant, phase:0, swing:10 }
@@ -195,13 +208,7 @@ test('a replayed strike reaches the displayed ball with either support foot and 
       p.facing = 0
       const left = sample(t,p,motion,mirrored)
       actor.pose(p,centre,left)
-      let gap = Infinity
-      for (let i=0; i<vertices.count; i++) {
-        if (vertices.getY(i)>.13 || vertices.getX(i)*plant<0) continue
-        actor.mesh.getVertexPosition(i,point).applyMatrix4(actor.mesh.matrixWorld)
-        gap = Math.min(gap,point.distanceTo(ball)-displayRadius)
-      }
-      return gap
+      return bootGap(actor,ball,plant)
     }
     const gap = pose(impact.time)
     assert(Math.abs(gap)<.015)
@@ -227,13 +234,8 @@ test('a running touch arrives at the recorded swing speed and releases with the 
     p.weights.Jog = 1
     const left = apply(dt,p,motion,mirror)
     actor.pose(p,undefined,left)
-    const point = new Vector3(), vertices = actor.mesh.geometry.attributes.position
     let front = -Infinity
-    for (let i=0;i<vertices.count;i++) {
-      if (vertices.getY(i)>.13 || vertices.getX(i)>=0) continue
-      actor.mesh.getVertexPosition(i,point).applyMatrix4(actor.mesh.matrixWorld)
-      front = Math.max(front,point.x)
-    }
+    bootVertices(actor,(point,x)=>{ if (x<0) front = Math.max(front,point.x) })
     return front
   }
   // The runner's velocity must not be counted a second time at impact.
@@ -311,19 +313,13 @@ test('a run of rear touches meets the ball without dragging the other sole', () 
   const events = frames.slice(1,8).map(f=>({kind:'touch' as const,player:runner.id,team:runner.team,
     time:f.tick/TICK_HZ,position:f.ball}))
   const replay = contacts(runner.id,frames,{events,radius:RADIUS})
-  const point = new Vector3(), vertices = actor.mesh.geometry.attributes.position
   let fixed: Vector3 | undefined
   for (let tick=7; tick>=1; tick-=.5) {
     const time = tick/TICK_HZ
     const p = {...initialWorld(motion).player,x:-runner.speed*time,facing:0}
     actor.pose(p,undefined,replay(time,p,motion,mirror))
     const ball = new Vector3(p.x+frames[0].ball.x,RADIUS,frames[0].ball.y)
-    let gap = Infinity
-    for (let i=0; i<vertices.count; i++) {
-      if (vertices.getY(i)>.13) continue
-      actor.mesh.getVertexPosition(i,point).applyMatrix4(actor.mesh.matrixWorld)
-      gap = Math.min(gap,point.distanceTo(ball)-RADIUS)
-    }
+    const gap = bootGap(actor,ball)
     assert(Math.abs(gap)<.003)
     const toe = plantedLeft(actor)
     fixed ??= toe
@@ -412,7 +408,6 @@ test('a rolling ball can pass the planned landing spot without a visual touch', 
   const mirror = leftFooted(motion), actor = player(mirror)
   const {runner,frames} = movingStep(1.4,11,.62,-.11)
   const sample = contacts(runner.id,frames,{events:[],radius:RADIUS})
-  const point = new Vector3(), vertices = actor.mesh.geometry.attributes.position
   for (const tick of [0,.5,1,2,3]) {
     const x = tick*runner.speed/TICK_HZ
     const p = {...initialWorld(motion).player,x,facing:0,phase:tick/TICK_HZ,speed:runner.speed}
@@ -420,11 +415,7 @@ test('a rolling ball can pass the planned landing spot without a visual touch', 
     p.weights.Walk = 1
     actor.pose(p,undefined,sample(tick/TICK_HZ,p,motion,mirror))
     const ball = new Vector3(x+frames[0].ball.x,RADIUS,frames[0].ball.y)
-    for (let i=0;i<vertices.count;i++) {
-      if (vertices.getY(i)>.13) continue
-      actor.mesh.getVertexPosition(i,point).applyMatrix4(actor.mesh.matrixWorld)
-      assert(point.distanceTo(ball)>RADIUS)
-    }
+    bootVertices(actor,point=>assert(point.distanceTo(ball)>RADIUS))
   }
 })
 

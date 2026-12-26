@@ -1,38 +1,13 @@
 // Run separately from the smoke tests. Measure a real minute of presentation
 // after the recording is ready. Keep simulation throughput out of this timing.
 import assert from 'node:assert/strict'
-import { extname } from 'node:path'
-import { readFile } from 'node:fs/promises'
-import { chromium } from 'playwright-core'
-import { build } from 'vite'
+import { benchmarkPage } from './benchmark-page.mjs'
 import { watch } from '../src/small-match/index.ts'
 
 const seed = 42, viewport = { width: 1280, height: 800 }
 const scores = watch(seed).frames.map(f => f.score.join(' - '))
-const result = await build({ logLevel: 'error', build: { write: false } })
-const assets = new Map((result[0] ?? result).output.map(file => [file.fileName, file]))
-// In-memory builds omit Vite's public directory.
-assets.set('motion/actions.bin', { type: 'asset', source: await readFile('public/motion/actions.bin') })
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.bin':'application/octet-stream' }
-const browser = await chromium.launch({
-  executablePath: process.env.GAME_CHROMIUM || '/usr/bin/chromium',
-  args: process.argv.includes('--software') ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],
-})
 
-try {
-  const page = await browser.newPage({ viewport, reducedMotion: 'no-preference' })
-  const errors = []
-  page.on('pageerror', e => errors.push(e.message))
-  // Serve this build directly to the isolated page. No shared port or stale dist.
-  await page.route('**/*', route => {
-    const path = new URL(route.request().url()).pathname.slice(1) || 'index.html'
-    const file = assets.get(path)
-    if (!file) {
-      errors.push('Missing asset ' + path)
-      return route.abort()
-    }
-    return route.fulfill({ body: file.type === 'chunk' ? file.code : file.source, contentType: types[extname(path)] })
-  })
+await benchmarkPage({ software: process.argv.includes('--software'), index: 'index.html', viewport, reducedMotion: 'no-preference' }, async (page, errors, chromium) => {
   await page.goto('http://localhost/?seed=' + seed + '&tick=0')
   await page.waitForFunction(() => document.querySelector('#status')?.textContent === 'Paused')
   const sample = await page.evaluate(scores => {
@@ -70,7 +45,5 @@ try {
   }, scores)
   assert.deepEqual(errors, [])
   assert.equal(sample.tick, scores.length - 1)
-  console.log({ seed, chromium: browser.version(), viewport, ...sample })
-} finally {
-  await browser.close()
-}
+  console.log({ seed, chromium, viewport, ...sample })
+})

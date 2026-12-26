@@ -11,6 +11,18 @@ import { match, reference } from '../src/eleven/match.ts'
 import { intensity, possession } from '../src/eleven/coaching.ts'
 import { squadBrain } from '../src/eleven/decisions.ts'
 
+function liveDrill(players: Runner[], ball: ReturnType<typeof rolling>, seconds: number, sign: 1 | -1,
+  active: 'home' | 'away' | 'both' = 'both') {
+  const { options, from } = drill({ players, ball, seconds, command(p) {
+    if (active !== 'away') throw Error('Expected live decisions')
+    return { action: 'cover', target: p, facing: p.facing, swing: 0, reason: 'Hold the lane.' }
+  } })
+  options.period = { pitch: regulation, homeDirection: sign, circle: regulation.circle,
+    players: active === 'home' ? from.players : players, opening: active === 'away' ? 1 : 0, startTick: 0, score: [0, 0] }
+  if (active !== 'away') options.brains[0] = squadBrain(0, sign, regulation, possession, new Map())
+  if (active !== 'home') options.brains[1] = squadBrain(1, sign, regulation, intensity, new Map())
+  return { options, from }
+}
 test('a rolling ball squeezed between two boots has the same last touch after reordering or changing ends', () => {
   const d = contactDistance + OFFSET
   let touches: (string | undefined)[] | undefined
@@ -154,12 +166,7 @@ test('two challengers can complete a side-on approach instead of endlessly chang
     const players = [runner(-.5, y + side * .6, Math.atan2(-side * .6, .5), 0, 0, 8),
       runner(.5, y + side * .6, Math.atan2(-side * .6, -.5), 0, 1, 11)]
     if (side < 0) players.reverse()
-    const { options, from } = drill({ players, seconds: 3, ball: rolling(0, y),
-      command() { throw new Error('Expected live decisions') } })
-    options.period = { pitch: regulation, homeDirection: 1, circle: regulation.circle,
-      players, opening: 0, startTick: 0, score: [0, 0] }
-    options.brains = [squadBrain(0, 1, regulation, possession, new Map()),
-      squadBrain(1, 1, regulation, intensity, new Map())]
+    const { options, from } = liveDrill(players, rolling(0, y), 3, 1)
     let touched = false
     for (const { events } of stream(options, { from })) {
       if (events.some(e => e.kind === 'touch' || e.kind === 'strike')) { touched = true; break }
@@ -177,11 +184,7 @@ test('a player near the touchline can plant between two different routes around 
       runner(x - 2.08, y - 2.59 * side, .9 * side, 0, 0, 2),
       runner(x + 2.16, y - 5.96 * side, 1.9 * side, 0, 0, 7),
     ]
-    const { options, from } = drill({ players, seconds: 4, ball: rolling(x, y),
-      command: p => ({ action: 'cover', target: p, facing: p.facing, swing: 0, reason: 'Hold the lane.' }) })
-    options.period = { pitch: regulation, homeDirection: 1, circle: regulation.circle,
-      players, opening: 1, startTick: 0, score: [0, 0] }
-    options.brains[1] = squadBrain(1, 1, regulation, intensity, new Map())
+    const { options, from } = liveDrill(players, rolling(x, y), 4, 1, 'away')
     let played = false
     for (const { events } of stream(options, { from })) {
       if (events.some(e => e.kind === 'touch' || e.kind === 'strike')) { played = true; break }
@@ -201,11 +204,7 @@ test('a runner can finish a change of direction with the forward and return lane
       runner(x + 6, y + 1.2 * side, -2.94 * side, 0, 0, 3),
       runner(x - 5, y - 2 * side, .6 * side, 0, 0, 10),
     ]
-    const { options, from } = drill({ players, seconds: 4, ball: rolling(x, y),
-      command: p => ({ action: 'cover', target: p, facing: p.facing, swing: 0, reason: 'Hold the lane.' }) })
-    options.period = { pitch: regulation, homeDirection: -1, circle: regulation.circle,
-      players, opening: 1, startTick: 0, score: [0, 0] }
-    options.brains[1] = squadBrain(1, -1, regulation, intensity, new Map())
+    const { options, from } = liveDrill(players, rolling(x, y), 4, -1, 'away')
     let moved = false
     for (const { frame, events } of stream(options, { from })) {
       if (events.some(e => e.kind === 'strike') || Math.hypot(frame.ball.x - x, frame.ball.y - y) > 1) {
@@ -231,11 +230,7 @@ test('a known restricted taker is not a threat to control the next touch', () =>
 test('a player follows a short touch in open space while the striking foot recovers', () => {
   for (const sign of [1, -1] as const) {
     const first = runner(-sign * .9, 0, sign > 0 ? 0 : Math.PI, 1.5)
-    const { options, from } = drill({ players: [first], seconds: 3, ball: rolling(0, 0),
-      command() { throw Error('use the full match brain') } })
-    options.period = { pitch: regulation, homeDirection: sign, opening: 0, circle: regulation.circle,
-      players: from.players, startTick: 0, score: [0, 0] }
-    options.brains[0] = squadBrain(0, sign, regulation, possession, new Map())
+    const { options, from } = liveDrill([first], rolling(0, 0), 3, sign, 'home')
     let time = -1, following = 0, separate = false, retouched = false
     for (const { frame, events } of stream(options, { from })) {
       if (events.some(e => e.kind === 'strike' && e.action === 'carry')) {
@@ -400,14 +395,10 @@ test('a player screened by an upright cannot claim an uncontested ball through t
     const back = runner(x, y, Math.atan2(ball.position.y - y, ball.position.x - x), 0, 0, 5)
     const forward = runner(line + sign * 2.9, edge, sign > 0 ? Math.PI : 0, 0, 1, 9)
     const players = [back, runner(-42 * sign, 11 * side, Math.PI, 0, 0, 4), forward]
-    const { options, from } = drill({ players, seconds: 5, ball, command() { throw Error('Expected live decisions') } })
+    const { options, from } = liveDrill(players, ball, 5, sign)
     // A folded boot starts on the same side of the upright as the hip.
     from.ankles.set(0, { x: x - from.boots[0].x, y: y - from.boots[0].y })
     Object.assign(from.boots[0], { x, y })
-    options.period = { players, pitch: regulation, homeDirection: sign, circle: regulation.circle,
-      opening: 0, startTick: 0, score: [0, 0] }
-    options.brains = [squadBrain(0, sign, regulation, possession, new Map()),
-      squadBrain(1, sign, regulation, intensity, new Map())]
     let played = false
     for (const { frame, events } of stream(options, { from })) {
       if (!frame.tick) {
