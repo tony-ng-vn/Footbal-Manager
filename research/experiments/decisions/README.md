@@ -208,3 +208,9 @@ production rule while investigating when a strike should retire a plan.
 [Compare the four plan rules](completion.md). Clearing stopped kick reuse
 but also changed how players pursued the next touch. Opponents played
 next after 41.4% of carries with both changes and 13.4% on main.
+
+## C4.3. Can the player follow a touch without repeating the kick?
+
+[Separate the first recovery step from pursuit](pursuit.md). Pursuit
+restored much of the lost control. Repeated carries returned even with
+fresh choices. All three experiments reduced clean passes against main.
