@@ -46,18 +46,11 @@ export function createOffside(pending: OffsideState = { 0: new Set(), 1: new Set
   function touch(input: Touch, xAt = currentX) {
     const { player, players, direction, deliberate, save, restart } = input
     const candidates = pending[player.team]
-    if (restart !== undefined) {
-      reset()
-      if (exemptFromOffside(restart)) return false
-    } else if (candidates.has(player.id)) {
-      reset()
-      return true
-    } else if (deliberate && !save) {
-      reset()
-    } else {
-      // A deflection or save updates teammates but preserves opponents' positions.
-      candidates.clear()
-    }
+    const offside = restart === undefined && candidates.has(player.id)
+    // A deflection or save updates teammates but preserves opponents' positions.
+    if (restart !== undefined || offside || (deliberate && !save)) reset()
+    else candidates.clear()
+    if (offside || (restart !== undefined && exemptFromOffside(restart))) return offside
 
     const { limit } = offsideBounds(input, xAt)
     for (const p of players) {

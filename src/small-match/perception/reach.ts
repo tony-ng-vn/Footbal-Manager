@@ -1,5 +1,5 @@
 import { atan2, cos, sin } from '../angles.ts'
-import { OFFSET, contactDistance, distance, limits, type Belief, type Runner, type Point } from '../model.ts'
+import { OFFSET, between, contactDistance, distance, limits, type Belief, type Runner, type Point } from '../model.ts'
 
 type Seen = Belief['others'][number]
 
@@ -23,7 +23,8 @@ export function receptionTime(self: Runner, ball: NonNullable<Belief['ball']>, s
 // Metres for a controlled touch with a partly extended boot.
 const controlReach = .55
 
-// Leave a nanometre of rounding margin for the exact arrival check.
+// Even for fast inferred motion the capped arrival time is run / limit
+// plus (limit - speed)^2 / (2 * acceleration * limit). Leave a rounding margin.
 export function beyondReach(p: Runner, target: Point, seconds: number) {
   const radius = controlReach + limits(p).speed * seconds + 1e-9
   const dx = target.x - p.x, dy = target.y - p.y
@@ -62,7 +63,7 @@ export function deflection(ball: { vx: number, vy: number }, line: number, direc
 export function meetingPoint(from: Point, aim: Point, swing: number, receiver: Runner) {
   const length = distance(from, aim)
   for (let part = .5; part < 1; part += .125) {
-    const point = { x: from.x + part * (aim.x - from.x), y: from.y + part * (aim.y - from.y) }
+    const point = between(from, aim, part)
     if (.2 + arrival(receiver, point) <= passTime(part * length, swing)) return point
   }
   return aim

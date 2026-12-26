@@ -45,6 +45,7 @@ export const windup = (swing: number, body = physicalDefaults) =>
 export type Team = Player['team']
 export type Point = { x: number, y: number }
 export const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
+export const between = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
 export const limit = (value: number, max: number) => Math.max(-max, Math.min(max, value))
 export const inside = (p: Point, pitch: Pitch, margin = .8) =>
   ({ x: limit(p.x, pitch.length / 2 - margin), y: limit(p.y, pitch.width / 2 - margin) })

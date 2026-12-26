@@ -1,9 +1,8 @@
 import { sin, cos } from '../angles.ts'
 import { advance } from '../turf.ts'
-import { magnitude } from '../../physics/shot.ts'
 import { bootCrossing, impact, passive } from '../../physics/strike.ts'
-import { copyBall, dryPitch, DT, RADIUS, type Ball, type Vec } from '../../physics/types.ts'
-import { limits, contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
+import { axes, copyBall, magnitude, dryPitch, DT, RADIUS, type Ball, type Vec } from '../../physics/types.ts'
+import { between, limits, contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
 import { bootHeight, give, recoil, separated, type Ankles } from '../ankle.ts'
 import { coupled, type Constraint } from './compression.ts'
 import { frameImpact, supportFaces, type FrameHit } from './frame.ts'
@@ -91,7 +90,7 @@ function resolve(hit: Hit, incident: Ball, players: Runner[], field: Pitch, prio
   if (constraints.length > 1 || fixed.length) {
     const joint = coupled(incident, constraints, fixed)
     // Credit the largest impulse last, breaking ties by player ID after solving motion.
-    const impulses = joint.changes.map(c => ({ ...c, strength: Math.hypot(c.change.x, c.change.y, c.change.z) }))
+    const impulses = joint.changes.map(c => ({ ...c, strength: magnitude(c.change) }))
       .filter(p => p.strength > 1e-6)
       .sort((a, b) => a.strength - b.strength || (players[a.index].id < players[b.index].id ? -1 : 1))
     if (impulses.length) return { ball: joint.ball, impulses }
@@ -102,10 +101,9 @@ function resolve(hit: Hit, incident: Ball, players: Runner[], field: Pitch, prio
 
 function roundImpact(ball: Ball) {
   // Commit each impulse once at single precision for replay across runtimes.
-  for (const v of [ball.velocity, ball.spin]) {
-    v.x = Math.fround(v.x)
-    v.y = Math.fround(v.y)
-    v.z = Math.fround(v.z)
+  for (const k of axes) {
+    ball.velocity[k] = Math.fround(ball.velocity[k])
+    ball.spin[k] = Math.fround(ball.spin[k])
   }
 }
 
@@ -187,9 +185,7 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       // Test separation on the recoiling boot path at the instant of the rebound.
       const touching: number[] = []
       for (const [index, foot] of start.entries()) {
-        const x = foot.x + elapsed * (end[index].x - foot.x)
-        const y = foot.y + elapsed * (end[index].y - foot.y)
-        if (!separated({ x, y }, ball.position)) touching.push(index)
+        if (!separated(between(foot, end[index], elapsed), ball.position)) touching.push(index)
       }
       hits.push({ ...obstacle.frame, fraction: elapsed, touching })
       if (++impacts > 24) throw new Error('Frame contact did not converge within the physics step')

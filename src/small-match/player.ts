@@ -4,7 +4,7 @@ import { stepBall, stopsShort } from './rules/contact.ts'
 import { sin, cos, atan2, angle, wrap } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS, type Ball as PhysicalBall } from '../physics/types.ts'
-import { OFFSET, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, limits, substeps, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { OFFSET, between, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, limits, substeps, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { arrival, beyondReach, danger, deflection, meetingPoint, observedArrival, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
@@ -110,9 +110,6 @@ export function pursuit(ball: Ball, field: Pitch, timed = true) {
   const speed = Math.hypot(ball.vx, ball.vy)
   const path: ReturnType<typeof roll>[] = []
   return (p: Runner) => {
-    // A velocity inferred from sightings can exceed the motor limit.
-    const max = limits(p).speed
-    const withinLimit = p.vx * p.vx + p.vy * p.vy <= max * max
     // A fast pass can cross the runner between samples.
     let along = timed ? (p.x - ball.x) * ball.vx + (p.y - ball.y) * ball.vy : 0
     for (let step = 0; ; step++) {
@@ -130,20 +127,19 @@ export function pursuit(ball: Ball, field: Pitch, timed = true) {
         }
         along = left
       }
-      if (!inPlay(point, field)) {
+      const out = !inPlay(point, field)
+      const last = out || step === pursuitSteps || (!point.vx && !point.vy)
+      if (!last && beyondReach(p, point, t)) continue
+      let target: Point = point
+      if (out) {
         const part = Math.min(toLine(ball.x, point.x, field.length / 2), toLine(ball.y, point.y, field.width / 2))
-        const end = inside({ x: ball.x + part * (point.x - ball.x), y: ball.y + part * (point.y - ball.y) }, field, 0)
-        const time = arrival(p, end)
-        const exit = { point: end, time, exitsFirst: timed || time > t }
-        if (!timed || !step || time > t) return exit
-        return meeting(p, ball, speed, field, t - pursuitInterval, t) ?? exit
+        target = inside(between(ball, point, part), field, 0)
       }
-      // A stopped ball or the last sample still needs an exact time, even if late.
-      const last = step === pursuitSteps || (!point.vx && !point.vy)
-      if (!last && withinLimit && beyondReach(p, point, t)) continue
-      const time = arrival(p, point)
-      if (timed && step && time <= t) return meeting(p, ball, speed, field, t - pursuitInterval, t, point)!
-      if (time <= t || last) return { point, time, exitsFirst: false }
+      const time = arrival(p, target)
+      if (!last && time > t) continue
+      const result = { point: target, time, exitsFirst: out && (timed || time > t) }
+      if (!timed || !step || time > t) return result
+      return meeting(p, ball, speed, field, t - pursuitInterval, t, out ? undefined : point) ?? result
     }
   }
 }
@@ -156,14 +152,13 @@ function settle({ self, others }: Belief, ball: Ball, field: Pitch, speed: numbe
   const point = roll(ball, seconds, speed)
   if (Math.abs(point.x) >= field.length / 2 || Math.abs(point.y) >= field.width / 2 ||
       arrival(self, point) > seconds) return
+  // Leave a braking interval and allow for unseen travel by the opponent.
   let checked = false
-  for (const p of others) {
-    if (p.team === self.team) continue
-    if (p.age <= approachTime) checked = true
-    // Leave a braking interval and allow for unseen travel by the opponent.
+  for (const p of others) if (p.team !== self.team) {
     if (arrival(p, point) <= seconds + approachTime + p.age) return
+    checked ||= p.age <= approachTime
   }
-  return checked ? point : undefined
+  if (checked) return point
 }
 
 // Forecast the approach from sightings, assuming a roll when samples are missing.
@@ -431,14 +426,12 @@ export function makeBrain(support: Support, options: Options = {}) {
       // Rechecking a pass uses the original ranking. A new lead keeps the old deadline.
       const route = commitment?.kick.route
       if (commitment && route && !restart && !ball.age && !belief.recovering) {
-        const mate = others.find(p => p.id === route.id)
-        const shifted = mate && !mate.age && distance(mate, route) > contactDistance
-        const screen = route.risk < .5 && others.some(p => p.team !== self.team && !p.age)
+        const mate = others.find(p => p.id === route.id && !p.age)
+        const shifted = mate && distance(mate, route) > contactDistance
         const sign = attacks(self.team, options.homeDirection)
-        const line = options.offside && mate && !mate.age ? readLine(belief, sign) : undefined
-        const offside = mate && line !== undefined && sign * mate.x > line
-        if (offside) commitment = undefined
-        else if (shifted || screen) {
+        const line = options.offside && mate ? readLine(belief, sign) : undefined
+        if (mate && line !== undefined && sign * mate.x > line) commitment = undefined
+        else if (shifted || (route.risk < .5 && others.some(p => p.team !== self.team && !p.age))) {
           const revised = choose(route.id)
           const blocked = revised.route && route.risk < .5 && revised.route.risk >= .5
           if (blocked || (shifted && !revised.route)) replacement = choose()

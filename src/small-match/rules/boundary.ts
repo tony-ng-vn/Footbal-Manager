@@ -1,5 +1,5 @@
 import { RADIUS, type Vec } from '../../physics/types.ts'
-import { field as small, type Direction, type MarkedPitch, type Pitch, type Point, type Restart, type Runner, type Team } from '../model.ts'
+import { between, field as small, type Direction, type MarkedPitch, type Pitch, type Point, type Restart, type Runner, type Team } from '../model.ts'
 
 export type Placement = Omit<Restart, 'taker' | 'waiting'>
 export type Exit = {
@@ -75,10 +75,10 @@ export function firstExit(a: Vec, b: Vec, last: Team, field: Pitch = small, home
   const touchline = beyond(a.y, b.y, side)
   const fraction = Math.min(goalLine, touchline)
   if (fraction === Infinity) return
-  const x = a.x + fraction * (b.x - a.x)
-  const y = a.y + fraction * (b.y - a.y)
+  const position = between(a, b, fraction)
+  const { x, y } = position
   const z = a.z + fraction * (b.z - a.z)
-  const crossing = { fraction, position: { x, y } }
+  const crossing = { fraction, position }
   if (touchline < goalLine) {
     // Small-sided kick-ins replace throws. A diagonal exit can be past the corner flag.
     const spot = { x: Math.max(-end, Math.min(end, x)), y: Math.sign(y) * side }
