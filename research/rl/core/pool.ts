@@ -18,9 +18,11 @@ export const defaultWorkers = () => {
 }
 
 function walk(dir: string, out: string[] = []) {
-  for (const name of readdirSync(dir).sort()) {
+  const entries = readdirSync(dir, { withFileTypes: true })
+  for (const entry of entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
+    const { name } = entry
     const path = join(dir, name)
-    if (statSync(path).isDirectory()) walk(path, out)
+    if (entry.isDirectory() || (entry.isSymbolicLink() && statSync(path).isDirectory())) walk(path, out)
     else if (name.endsWith('.ts') && !name.endsWith('.test.ts')) out.push(path)
   }
   return out
@@ -68,12 +70,13 @@ export class Pool {
   #idle: ChildProcess[] = []
   #waiting = new Map<ChildProcess, { resolve: (r: JobResult) => void, reject: (e: Error) => void }>()
   #queue: { job: Job, resolve: (r: JobResult) => void, reject: (e: Error) => void }[] = []
+  #head = 0
   #closed = false
   readonly workers: number
 
   constructor(workers = defaultWorkers()) {
-    this.workers = workers
     if (!Number.isSafeInteger(workers) || workers < 1) throw new RangeError('Expected a positive worker count')
+    this.workers = process.env.FM_COMPUTE_SLOT ? 1 : workers
   }
 
   #startWorker() {
@@ -107,7 +110,13 @@ export class Pool {
         if (this.#children.length >= this.workers) return
         this.#startWorker()
       }
-      const child = this.#idle.pop()!, item = this.#queue.shift()!
+      const child = this.#idle.pop()!, item = this.#queue[this.#head++]
+      // Compact geometrically rather than moving every queued item on dispatch.
+      if (this.#head * 2 >= this.#queue.length) {
+        if (this.#head === this.#queue.length) this.#queue.length = 0
+        else this.#queue = this.#queue.slice(this.#head)
+        this.#head = 0
+      }
       this.#waiting.set(child, item)
       child.stdin!.write(JSON.stringify({ id: 0, job: item.job }) + '\n')
     }
@@ -123,7 +132,7 @@ export class Pool {
 
   async run(jobs: readonly Job[], { cache = false, progress }: Omit<Options, 'workers'> = {}): Promise<JobResult[]> {
     // Lookups for a batch happen before its first match can finish. Share a
-    // cold miss by the exact disk key, but give callers independent results.
+    // lookup by the exact disk key, but give callers independent results.
     const pending = new Map<string, Promise<JobResult>>()
     const load = async (job: Job, path: string) => {
       const result = await this.one(job)
@@ -141,7 +150,11 @@ export class Pool {
       if (running) return running.then(result => structuredClone({ ...result, ms: 0 }))
       try {
         const hit = JSON.parse(readFileSync(path, 'utf8')) as JobResult
-        if (hit) return { ...hit, ms: 0 }
+        if (hit) {
+          const result = { ...hit, ms: 0 }
+          pending.set(path, Promise.resolve(result))
+          return result
+        }
       } catch { /* Missing or incomplete cache entry. */ }
       const work = load(job, path)
       pending.set(path, work)

@@ -163,3 +163,17 @@ test('seed ranges are disjoint, owned and unsigned 32-bit', () => {
   assert.throws(() => assertOwned([100_000_000], '02-pass-choice-value', 'train'))
   assert.throws(() => seeds('01-coach-plan-es', 'final', 10, 9_999_995))
 })
+
+test('warm duplicates have independent values and charge no CPU', async t => {
+  const pool = new Pool(1)
+  t.after(() => pool.close())
+  const job: Job = { env: '3v3', home: { label: 'warm-test' }, away: idle, seed, seconds: 1 }
+  await pool.run([job], { cache: true })
+  const worker = t.mock.method(pool, 'one', async () => { throw new Error('unexpected simulation') })
+  const [a, b] = await pool.run([job, { ...job }], { cache: true })
+  assert.equal(worker.mock.callCount(), 0)
+  assert.deepEqual(a, b)
+  assert.equal(a.ms, 0)
+  a.score[0]++
+  assert.notEqual(a.score[0], b.score[0])
+})
