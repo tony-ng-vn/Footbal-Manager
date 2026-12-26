@@ -6,6 +6,8 @@ import { TICK_HZ } from '../../src/types.ts'
 import type { Adjustment, CoachView, Plan } from '../../src/eleven/coaching.ts'
 import type { MatchFrame } from '../../src/small-match/model.ts'
 import { collector } from '../rl/core/metrics.ts'
+import { windowSampler, endSecond } from './windows.ts'
+import { observe, signals, type Reading, type Signals } from './observations.ts'
 import { wrappers } from './coach.ts'
 
 // Keep the original module cached separately for parity and all other consumers.
@@ -55,7 +57,9 @@ const steps = { press: .12, direct: .12, width: .08 }
 const keys = Object.keys(steps) as (keyof typeof steps)[]
 export const menu = ['hold', 'accept', ...keys.flatMap(k => [k + '+', k + '-'])]
 
-export function intervene(plan: Plan, proposal: Adjustment, arm: string) {
+type Offer = Pick<Adjustment, 'tick' | 'key' | 'before' | 'after'>
+
+export function intervene(plan: Plan, proposal: Offer, arm: string) {
   assert(menu.includes(arm))
   if (arm === 'accept') return
   plan[proposal.key] = proposal.before
@@ -94,7 +98,7 @@ export function visits(pitch: Fixture['pitch']) {
 
 // Only public prefix information is visible to the policy. The fixture plan
 // is still the initial plan because makeCoach mutates its private clone.
-export function summary(game: Fixture, score: number[], views: CoachView[], proposal: Adjustment) {
+export function summary(game: Fixture, score: number[], views: CoachView[], proposal: Offer) {
   const { tick, ...now } = views.at(-1)!
   const { roles: _, ...plan } = game.teams[0].plan
   function phase(side: 'us' | 'them') {
@@ -113,43 +117,59 @@ export function summary(game: Fixture, score: number[], views: CoachView[], prop
   }
 }
 
-export type State = ReturnType<typeof summary>
+export type State = ReturnType<typeof summary> & { signals?: Signals, triggered?: boolean }
 
-export function branch(game: Fixture, arm: string, capture?: (state: State) => void) {
+export function branch(game: Fixture, arm: string, capture?: (state: State) => void, later = false) {
   // A fork always starts from kickoff. Never seek the viewer or clone just the bodies.
-  assert(game.halfSeconds > 540, 'This opening pilot must finish before halftime')
+  const deadline = later ? endSecond : 120
+  assert(game.halfSeconds > deadline + 420 && game.homeDirection === 1 && game.offside)
   assert(menu.includes(arm))
   const plan = game.teams[0].plan
   const hash = createHash('sha256')
   const box = visits(game.pitch)
-  let proposal: Adjustment | undefined
+  let proposal: Offer | undefined
+  const sampleWindow = windowSampler(plan, game.seed)
+  const history: Reading[] = []
+  let active: Plan, triggered = false
   const views: CoachView[] = []
   wrappers.set(plan, coach => ({
     plan: coach.plan,
     observe(view) {
       if (proposal) return
       views.push(view)
-      proposal = coach.observe(view)
-      if (!proposal) return
+      const change = coach.observe(view)
+      proposal = later ? sampleWindow(view, coach.plan, change) : change
+      if (!proposal) return change
+      triggered = !!change
+      active = { ...coach.plan, [proposal.key]: proposal.before }
+      coach.plan[proposal.key] = proposal.after
       intervene(coach.plan, proposal, arm)
-      if (arm === 'accept') return proposal
+      if (arm === 'accept') return change
     }
   }))
   let stats = collector(game.pitch)
   const windows = []
   let prefix = ''
   try {
-    for (const sample of replay(game, { seconds: 120 + 420 })) {
+    for (const sample of replay(game, { seconds: deadline + 420 })) {
       const { frame, events } = sample
+      if (later && views.at(-1)?.tick === frame.tick) history.push(observe(views.at(-1)!, frame))
       if (!proposal) {
         hash.update(JSON.stringify(sample))
         box.read(frame, game.homeDirection)
-        if (frame.tick >= 120 * TICK_HZ) return null
+        if (frame.tick >= deadline * TICK_HZ) return null
         continue
       }
       const elapsed = (frame.tick - proposal.tick) / TICK_HZ
       if (elapsed === 0) {
-        capture?.(summary(game, frame.score, views, proposal))
+        const state: State = summary(game, frame.score, views, proposal)
+        if (later) {
+          const { roles: _, ...current } = active!
+          state.plan = current
+          state.triggered = triggered
+          state.signals = signals(history)
+        }
+        capture?.(state)
         // The frame already has this tick's new intentions. Hash only pre-action data.
         const { intents: _, ...physical } = frame
         prefix = hash.update(JSON.stringify({ physical, events, views, proposal })).digest('hex')

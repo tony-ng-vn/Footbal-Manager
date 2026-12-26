@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads'
 import { branch, fixture, menu, parity, type State } from './replay.ts'
+import { windowSeeds } from './windows.ts'
 import { seeds, splits, type Split } from './splits.ts'
 
-function collect(seed: number, split: Split) {
+function collect(seed: number, split: Split, later: boolean) {
   const game = fixture(seed, split === 'changed', seed % 4 >= 2)
   let state: State | undefined
   let prefix: string | undefined
@@ -12,7 +13,7 @@ function collect(seed: number, split: Split) {
     const result = branch(game, arm, input => {
       state ??= input
       assert.deepEqual(input, state)
-    })
+    }, later)
     if (!result) {
       assert(!state && !prefix && arm === 'hold')
       return { split, seed, missing: true as const }
@@ -39,11 +40,11 @@ if (isMainThread) {
     console.error('Pass-through parity passed')
   }
   const part = process.argv[4] ?? 'initial'
-  assert(part === 'initial' || part === 'extra')
-  const queue = seeds(split, part)
+  assert(part === 'initial' || part === 'extra' || part === 'later')
+  const queue = part === 'later' ? windowSeeds(split) : seeds(split, part)
   let done = 0
   for (let i = 0; i < n; i++) {
-    const worker = new Worker(new URL(import.meta.url), { workerData: split })
+    const worker = new Worker(new URL(import.meta.url), { workerData: { split, later: part === 'later' } })
     const next = () => worker.postMessage(queue.shift() ?? null)
     worker.on('message', (row: RecordRow) => {
       console.log(JSON.stringify(row))
@@ -57,6 +58,6 @@ if (isMainThread) {
   assert.equal(process.permission.has('net'), false)
   parentPort!.on('message', seed => {
     if (seed === null) parentPort!.close()
-    else parentPort!.postMessage(collect(seed, workerData))
+    else parentPort!.postMessage(collect(seed, workerData.split, workerData.later))
   })
 }
