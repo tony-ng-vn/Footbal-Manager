@@ -294,6 +294,38 @@ class Admission(unittest.TestCase):
         self.assertEqual(list(folder.glob("*.wait-*")), [])
         self.assertTrue((folder / "check.lock").exists())
 
+    def test_each_releases_exclusive_between_independent_cases(self):
+        code = ("import os,sys; print(sys.argv[1],os.environ['FM_COMPUTE_LANE'],flush=True); "
+                "sys.stdin.read() if sys.argv[1]=='one' else None")
+        command = [sys.executable, self.script, "--lane", "exclusive", "--each", "one",
+                   "--each", "two words", "--", sys.executable, "-c", code]
+        with subprocess.Popen(command, cwd=self.a, env=self.env, stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, text=True) as series:
+            self.assertEqual(series.stdout.readline().strip(), "one exclusive")
+            self.assertEqual(self.run_slot("--wait", "0", "--", "true").returncode, 75)
+            # A heavy waiter owns admission while blocked by case one.
+            # Case two cannot reacquire the gate until that waiter runs.
+            job = [sys.executable, self.script, "--", "node", "-e",
+                   "console.log('ready'); process.stdin.resume()"]
+            with subprocess.Popen(job, cwd=self.b, env=self.env, stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as other:
+                self.assertIn("waiting", other.stderr.readline())
+                series.stdin.close()
+                self.assertEqual(other.stdout.readline().strip(), "ready")
+                self.assertIsNone(series.poll())
+            self.assertEqual(series.stdout.readline().strip(), "two words exclusive")
+            self.assertEqual(series.wait(timeout=5), 0)
+        self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
+
+    def test_each_stops_on_failure_and_preserves_literal_arguments(self):
+        result = self.run_slot("--each=--seed=42", "--each", "bad", "--each", "skipped",
+                               "--", sys.executable, "-c",
+                               "import sys; print(sys.argv[1]); sys.exit(7 if sys.argv[1]=='bad' else 0)")
+        self.assertEqual((result.returncode, result.stdout.splitlines()), (7, ["--seed=42", "bad"]))
+        self.assertIn("case 2/3", result.stderr)
+        self.assertNotIn("case 3/3", result.stderr)
+        self.assertEqual(self.run_slot("--status", "--each", "one").returncode, 2)
+
     def test_native_build_thread_limits(self):
         code = "import os; print(os.environ['RAYON_NUM_THREADS'], os.environ['GOMAXPROCS'])"
         result = self.run_slot("--", sys.executable, "-c", code)
