@@ -37,7 +37,9 @@ function init(motion: Movements) {
   let recordings: AnimationClip[] | undefined
   let pendingReview: { requested: boolean } | undefined
   let rate = 1, elapsed = 0, playing = true, dirty = true
-  let previous = performance.now()
+  let pending: number | undefined
+  let previous = 0, reported = 0
+  const frames: number[] = []
   let camera: CameraName = 'Orbit'
   let population = 1
   const keys = new Set<string>()
@@ -47,24 +49,29 @@ function init(motion: Movements) {
   const lastFrame = () => review ? review.clip.tracks[0].times.length-1 : session.last
   const current = () => review ? review.frame : session.world.tick
 
+  function invalidate() {
+    dirty = true
+    if (pending===undefined && !document.hidden) pending = requestAnimationFrame(loop)
+  }
+
   function setCamera(name: CameraName) {
     camera = name
     if (name==='Broadcast') setPitch(true)
     view.setCamera(name)
     pressed('cameras',name)
-    dirty = true
+    invalidate()
   }
   function setPitch(enabled: boolean) {
     view.setPitch(enabled)
     $('pitch').setAttribute('aria-pressed',String(enabled))
     $('stage').classList.toggle('turf',enabled)
-    dirty = true
+    invalidate()
   }
   for (const b of buttons('cameras')) b.onclick = () => setCamera(b.textContent.trim() as CameraName)
   $('fit').onclick = () => setCamera(camera)
   $('pitch').onclick = () => setPitch(!view.pitch)
-  view.controls.addEventListener('change',() => { dirty = true })
-  new ResizeObserver(() => { view.fit(); dirty = true }).observe(canvas)
+  view.controls.addEventListener('change',invalidate)
+  new ResizeObserver(() => { view.fit(); invalidate() }).observe(canvas)
 
   const swatches = ['shirt','shorts','socks','print'] as const
   $('custom').onclick = () => {
@@ -83,7 +90,7 @@ function init(motion: Movements) {
     pressed('kits',look.colours?'':look.kit)
     for (const k of swatches) input(k).value = (look.colours ?? kits[look.kit])[k]
     input('number').value = String(look.number)
-    dirty = true
+    invalidate()
   }
   for (const name of Object.keys(kits) as Kit[]) {
     const b = document.createElement('button')
@@ -116,7 +123,7 @@ function init(motion: Movements) {
     const contacts = input('contacts').checked
     view.guides(input('bones').checked,contacts)
     $('feet').hidden = !contacts
-    dirty = true
+    invalidate()
   }
   dress()
 
@@ -136,14 +143,23 @@ function init(motion: Movements) {
 
   function play(enabled: boolean) {
     if (enabled && review && review.frame===lastFrame()) review.frame = 0
-    playing = enabled
     previous = performance.now()
+    if (playing && !enabled) {
+      frames.length = 0
+      $('fps').textContent = 'Paused'
+      $('ms').textContent = '\u2013 ms'
+      $('graph').setAttribute('points','')
+    } else if (!playing && enabled) {
+      reported = previous
+      $('fps').textContent = '\u2013 fps'
+    }
+    playing = enabled
     elapsed = 0
     timeline()
     $('state').classList.toggle('paused',!playing)
     $('play').setAttribute('aria-label',playing?'Pause':'Play')
     $('play-icon').setAttribute('d',playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 4v16l14-8z')
-    dirty = true
+    invalidate()
   }
 
   function reset() {
@@ -170,7 +186,7 @@ function init(motion: Movements) {
   }
   function place(point?: Point) {
     session.place(point)
-    dirty = true
+    invalidate()
   }
   function showSpeed() {
     range(speed)
@@ -212,7 +228,7 @@ function init(motion: Movements) {
         demonstrate()
       }
     } else setCamera('Orbit')
-    dirty = true
+    invalidate()
   }
   for (const b of buttons('players')) b.onclick = () => squad(+b.textContent)
 
@@ -294,7 +310,7 @@ function init(motion: Movements) {
     } else {
       for (let i=0;i<ticks;i++) session.advance(command())
     }
-    dirty = true
+    invalidate()
   }
 
   function jump(frame: number) {
@@ -351,7 +367,13 @@ function init(motion: Movements) {
   })
   document.addEventListener('keyup',e => keys.delete(e.code))
   window.addEventListener('blur',() => keys.clear())
-  document.addEventListener('visibilitychange',() => { previous = performance.now() })
+  document.addEventListener('visibilitychange',() => {
+    previous = performance.now()
+    if (document.hidden) {
+      if (pending!==undefined) cancelAnimationFrame(pending)
+      pending = undefined
+    } else if (playing || dirty) invalidate()
+  })
 
   function render() {
     const {world} = session
@@ -377,38 +399,38 @@ function init(motion: Movements) {
     dirty = false
   }
 
-  const frames: number[] = []
-  let reported = 0
   function loop(now: number) {
+    // A frame timestamp can precede the click that resumed playback.
     const delta = Math.max(0,now-previous)
-    previous = now
+    previous += delta
     if (playing) {
       elapsed += Math.min(.25,delta*.001)*rate
       const ticks = Math.floor(elapsed/DT)
       elapsed -= ticks*DT
       advance(ticks)
     }
-    if (dirty) {
-      render()
-      if (delta>0) {
-        frames.push(delta)
-        if (frames.length>40) frames.shift()
-      }
+    // Keep the frame pending through render. Following the player can fire
+    // a controls change that this draw already includes.
+    if (dirty) render()
+    pending = undefined
+    if (!playing) return
+    if (delta>0) {
+      frames.push(delta)
+      if (frames.length>40) frames.shift()
     }
-    if (now-reported>500) {
-      if (!playing) frames.length = 0
-      const mean = frames.reduce((a,b)=>a+b,0)/(frames.length||1)
-      $('fps').textContent = playing && mean ? Math.round(1000/mean)+' fps':'Paused'
-      $('ms').textContent = playing ? mean.toFixed(1)+' ms':'– ms'
-      $('graph').setAttribute('points',frames.map((dt,i)=>i+','+(18-Math.min(16,8*dt/(mean||1)))).join(' '))
+    if (frames.length && now-reported>500) {
+      const mean = frames.reduce((a,b)=>a+b,0)/frames.length
+      $('fps').textContent = Math.round(1000/mean)+' fps'
+      $('ms').textContent = mean.toFixed(1)+' ms'
+      $('graph').setAttribute('points',frames.map((dt,i)=>i+','+(18-Math.min(16,8*dt/mean))).join(' '))
       reported = now
     }
-    requestAnimationFrame(loop)
+    invalidate()
   }
   $('status').hidden = true
   render()
-  previous = performance.now()
-  requestAnimationFrame(loop)
+  previous = reported = performance.now()
+  invalidate()
   if (import.meta.env.DEV) Object.assign(window,{__BODY__:{
     getState: () => structuredClone({world:session.world,playing,rate,camera,look,population,
       recording:review?.clip.name,frame:current(),last:lastFrame(),support:view.supported,target}),

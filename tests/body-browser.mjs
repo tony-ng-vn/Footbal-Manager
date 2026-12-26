@@ -16,6 +16,26 @@ await withBrowser(async page=>{
   await step(0)
   assert(await page.evaluate(()=>window.__BODY__.view.renderer.getContext() instanceof WebGL2RenderingContext))
   await shot('sandbox')
+  // Count only the page's requests. Two paused edits share one draw and
+  // neither the draw nor another idle frame should start a loop.
+  const paused = await page.evaluate(async()=>{
+    const request = window.requestAnimationFrame
+    const frame = ()=>new Promise(done=>request.call(window,done))
+    const {renderer} = window.__BODY__.view
+    const before = renderer.info.render.frame
+    let requests = 0
+    window.requestAnimationFrame = callback=>{ requests++; return request.call(window,callback) }
+    try {
+      document.getElementById('next').click()
+      document.getElementById('prev').click()
+      await frame()
+      await frame()
+      return {requests,draws:renderer.info.render.frame-before,fps:document.getElementById('fps').textContent}
+    } finally {
+      window.requestAnimationFrame = request
+    }
+  })
+  assert.deepEqual(paused,{requests:1,draws:1,fps:'Paused'})
   await page.keyboard.press('ArrowRight')
   assert.equal((await state()).frame,1)
   await page.keyboard.press('ArrowLeft')
