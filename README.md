@@ -130,7 +130,16 @@ For a headless pass while other jobs are running, use `npm run test:shared`.
 It runs the same files in one Node process, so the files share imports and global state.
 Keep `npm test` for isolated verification. It runs one file at a time inside a scheduled command and keeps the Node runner's default parallelism outside it. To preserve isolation on one available slot, use `node --test --test-concurrency=1 tests/*.test.ts`.
 
-On a shared Mac or Linux host with Python 3, run `npm run compute -- --status` to see this user's slots across clones and worktrees.
+On a shared Mac or Linux host with Python 3, run `python3 tools/compute.py --status` to see this user's slots across clones and worktrees.
+When several sessions queue work, start the scheduler directly from the repository root. This keeps an extra npm process out of memory during the wait. Put any npm command after the scheduler's `--` so it starts only when admitted. The npm shortcuts below use the same locks.
+
+```sh
+python3 tools/compute.py --lane check -- node tools/test-related.mjs src/ball-replay.ts
+python3 tools/compute.py --lane check -- node tools/test-related.mjs --all
+python3 tools/compute.py --lane batch --wait 300 -- npm run build:incremental
+python3 tools/compute.py --wait 300 -- npm run test:browser
+```
+
 Each slot runs one foreground command at a time. One short check can run alongside heavy work unless memory pressure is critical. Two heavy jobs can overlap only when one uses the batch slot and both pass the capacity check.
 
 - Use `npm run check:queued -- src/ball-replay.ts` for related tests and `npm run test:queued` for the isolated suite. Both take the check slot and run one test file at a time.
