@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7,6 +8,7 @@ import test from 'node:test'
 
 const runner = join(import.meta.dirname, 'test-reuse.mjs')
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(GIT_|NODE_)/.test(k)))
+env.FM_COMPUTE_SLOT = '1'
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'test-reuse-'))
@@ -56,4 +58,48 @@ test('unknown tests and file readers run fresh even after a pass', t => {
   writeFileSync(join(a, 'tests/pitch.test.ts'), "import { readFileSync } from 'node:fs'; readFileSync('package.json')")
   writeFileSync(join(a, 'tests/new.test.ts'), 'export {}')
   for (let i = 0; i < 2; i++) assert.match(run(a), /0 reused, 2 executed/)
+})
+
+test('two waiting worktrees execute once, then hits bypass a busy slot', {
+  skip: !['darwin', 'linux'].includes(process.platform), timeout: 30000,
+}, async t => {
+  const { a, b } = fixture(t)
+  const options = { HOME: a, FM_COMPUTE_SLOT: undefined, FM_COMPUTE_SERIAL: undefined, FM_COMPUTE_WAIT: '15' }
+  const start = (cwd, cmd, args) => spawn(cmd, args, { cwd, env: { ...env, ...options } })
+  async function hold() {
+    const child = start(a, 'python3', [join(import.meta.dirname, 'compute.py'), '--lane', 'check', '--',
+      process.execPath, '-e', "console.log('ready'); process.stdin.resume()"])
+    t.after(() => child.stdin.end())
+    await once(child.stdout, 'data')
+    return child
+  }
+  const holder = await hold()
+  const jobs = [a, b].map(cwd => {
+    const child = start(cwd, process.execPath, [runner])
+    let output = ''
+    child.stdout.on('data', data => { output += data })
+    return {
+      waiting: once(child.stderr, 'data'),
+      done: once(child, 'close').then(([status]) => {
+        assert.equal(status, 0, output)
+        return output
+      }),
+    }
+  })
+  try {
+    for (const [message] of await Promise.all(jobs.map(job => job.waiting))) assert.match(String(message), /waiting/)
+  } finally {
+    holder.stdin.end()
+  }
+  const output = (await Promise.all(jobs.map(job => job.done))).join('\n')
+  assert.equal(output.match(/^RUN /gm)?.length, 1)
+  assert.equal(output.match(/^REUSED /gm)?.length, 1)
+  const other = await hold()
+  try {
+    assert.match(run(b, 0, { ...options, FM_COMPUTE_WAIT: '0' }), /1 reused, 0 executed/)
+    writeFileSync(join(b, 'src/value.ts'), 'export const n = 4')
+    assert.doesNotMatch(run(b, 75, { ...options, FM_COMPUTE_WAIT: '0' }), /^RUN /m)
+  } finally {
+    other.stdin.end()
+  }
 })

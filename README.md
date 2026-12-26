@@ -129,6 +129,8 @@ For fast feedback on known test files, run `npm run test:reuse -- tests/eleven.t
 
 Only reviewed deterministic tests with static local inputs qualify. The runner compares the test, local TypeScript imports and re-exports, package metadata, its own source, Node version, platform and architecture. It reads working files, including uncommitted edits. Failures, unfamiliar tests, external imports, dynamic inputs and coverage runs execute fresh. Browser checks and benchmarks are separate.
 
+On macOS and Linux start `node tools/test-reuse.mjs [test paths...]` directly. Matching passes need no slot. Misses use Python 3 and the check slot, then recheck inputs after admission so simultaneous requests can share the first pass. Use `FM_COMPUTE_WAIT=300` for a longer queue. Inside a scheduled job the runner uses the existing reservation.
+
 Linked worktrees of one trusted Git repository share one small pass record per eligible test under `football-test-passes` in the Git common directory. Separate clones are independent. To discard records, remove that directory when idle. Review the allowlist in `tools/test-reuse.mjs` when a test gains runtime inputs. The static checks cannot prove determinism.
 
 ### Working on a shared machine
