@@ -154,6 +154,14 @@ FM_COMPUTE_WAIT=300 npm run build:queued
 npm run compute -- --lane exclusive --wait 0 -- node simulation-engine/run.ts --pilot --workers 1
 ```
 
+For independent benchmark cases, repeat `--each` to release all slots between cases. Each value becomes one final argument in a fresh process. For example, these two seeds get separate reservations.
+
+```sh
+python3 tools/compute.py --lane exclusive --wait 300 --each=--seed=83167 --each=--seed=42 -- node tools/bench-eleven.mjs
+```
+
+Each case gets its own queue deadline. Progress goes to stderr. The first failure or timeout stops the series and earlier cases may have completed. Allow for all waits and runs in any outer timeout. Keep a baseline and candidate pair, shared warm-up or continuous measurement together in one case. Only split runs that can restart independently and write separate outputs. Process startup can increase total runtime.
+
 Use the check slot for short standalone builds so a long simulation cannot hold up the build queue. Builds and headless tests take turns in that slot. Keep browsers, benchmarks and multi-stage shells on their heavy slots. Schedule a build and a browser run separately.
 
 - `npm run build:queued` uses TypeScript's per-checkout cache in `artifacts/build.tsbuildinfo` and runs Vite after a clean type check. The first pass populates the cache.

@@ -182,6 +182,8 @@ def main():
     parser.add_argument("--lane", choices=(*LANES, "exclusive"),
                         help="compute for heavy jobs, batch for single-worker work, check for short tests, exclusive for all")
     parser.add_argument("--wait", type=float, help="maximum seconds in the queue (default FM_COMPUTE_WAIT or 60)")
+    parser.add_argument("--each", action="append", metavar="ARG",
+                        help="repeat for independent cases, appending one argument per reservation")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
@@ -192,6 +194,8 @@ def main():
             parser.error("expected FM_COMPUTE_WAIT in seconds")
     if not math.isfinite(args.wait) or not 0 <= args.wait <= 86400:
         parser.error("expected --wait or FM_COMPUTE_WAIT between 0 and 86400 seconds")
+    if args.status and args.each:
+        parser.error("--each requires a command")
     if args.status == bool(command):
         parser.error("choose --status or supply a command after --")
     if not args.status and os.environ.get("FM_COMPUTE_SLOT"):
@@ -206,11 +210,21 @@ def main():
         return 0
 
     lane = "exclusive" if os.environ.get("FM_COMPUTE_SERIAL") == "1" else args.lane or "compute"
-    start = time.monotonic()
-    return schedule(folder, lane, command, start, args.wait)
+    if not args.each:
+        return schedule(folder, lane, command, time.monotonic(), args.wait)
+
+    # Only split cases the caller has marked independent. Leave stdout to
+    # the measured command so its results can still be piped or archived.
+    for index, value in enumerate(args.each, 1):
+        print(f"compute: case {index}/{len(args.each)}", file=sys.stderr, flush=True)
+        code = schedule(folder, lane, [*command, value], time.monotonic(), args.wait,
+                        more=index < len(args.each))
+        if code:
+            return code
+    return 0
 
 
-def schedule(folder, lane, command, start, wait):
+def schedule(folder, lane, command, start, wait, more=False):
     # Take the lane first so its waiters never hold the gate. A legacy
     # compute job takes this gate exclusively, as does --lane exclusive.
     with ExitStack() as stack:
@@ -239,20 +253,26 @@ def schedule(folder, lane, command, start, wait):
         # Pressure may have changed during the wait. Never acquire the
         # compute gate while holding check: release first, keep the deadline.
         if lane == "exclusive" or memory_state() != "critical":
-            return launch(command, start, lane)
+            return launch(command, start, lane, more)
     print("compute: critical memory pressure, reserving all slots", file=sys.stderr, flush=True)
-    return schedule(folder, "exclusive", command, start, wait)
+    return schedule(folder, "exclusive", command, start, wait, more)
 
 
-def launch(command, start, lane):
-    os.environ["FM_COMPUTE_SLOT"] = "1"
-    os.environ["FM_COMPUTE_LANE"] = lane
+def launch(command, start, lane, more):
+    env = os.environ.copy()
+    env["FM_COMPUTE_SLOT"] = "1"
+    env["FM_COMPUTE_LANE"] = lane
     for key in ("RL_WORKERS", "OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "OPENBLAS_NUM_THREADS",
                 "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "RAYON_NUM_THREADS", "GOMAXPROCS"):
-        os.environ[key] = "1"
+        env[key] = "1"
     print(f"compute: admitted after {time.monotonic() - start:.3f}s in queue ({lane})", file=sys.stderr, flush=True)
     try:
-        os.execvp(command[0], command)
+        if more:
+            # Inherit locks just as exec does, even if the driver is killed.
+            # Exiting schedule closes our copies before the next admission.
+            code = subprocess.run(command, env=env, close_fds=False).returncode
+            return code if code >= 0 else 128 - code
+        os.execvpe(command[0], command, env)
     except OSError as exc:
         print(f"compute: cannot start {command[0]} ({exc.strerror})", file=sys.stderr)
         return 127 if isinstance(exc, FileNotFoundError) else 126
