@@ -103,7 +103,14 @@ test('a policy fingerprint follows external helpers and imported data, ignoring 
   assert.notEqual(fingerprint(policy), updated)
 })
 
-test('only identical cacheable requests share a failure and a new batch can retry', async t => {
+test('only identical local cache requests share a failure and a new batch can retry', async t => {
+  // This test counts eager submissions. Shared caches claim work only as
+  // workers become free, so a failed first job may prevent later submissions.
+  const shared = process.env.FM_RL_CACHE_DIR
+  if (shared !== undefined) {
+    delete process.env.FM_RL_CACHE_DIR
+    t.after(() => { process.env.FM_RL_CACHE_DIR = shared })
+  }
   const pool = new Pool(1)
   t.after(() => pool.close())
   const worker = t.mock.method(pool, 'one', async () => { throw new Error('test worker failed') })

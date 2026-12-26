@@ -7,7 +7,9 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { claim } from '../../../tools/cache-claim.ts'
 import { localImporters } from '../../../tools/local-imports.ts'
 import type { Job, JobResult } from './jobs.ts'
 import { root } from './spec.ts'
@@ -33,6 +35,13 @@ function cachePath(key: string) {
   if (shared && !isAbsolute(shared)) throw new Error('FM_RL_CACHE_DIR must be an absolute path')
   const dir = shared ? join(shared, process.platform + '-' + process.arch) : resolve(root, 'artifacts/rl/cache')
   return join(dir, key.slice(0, 2), key + '.json')
+}
+
+function cached(path: string) {
+  try {
+    const hit = JSON.parse(readFileSync(path, 'utf8')) as JobResult
+    if (hit) return { ...hit, ms: 0 }
+  } catch { /* Missing or incomplete cache entry. */ }
 }
 
 type Options = { workers?: number, cache?: boolean, progress?: (done: number, total: number) => void }
@@ -82,7 +91,10 @@ export class Pool {
     child.on('exit', code => {
       const waiting = this.#waiting.get(child)
       this.#waiting.delete(child)
-      if (!this.#closed) waiting?.reject(new Error('A simulation worker exited with code ' + code))
+      this.#children = this.#children.filter(c => c !== child)
+      this.#idle = this.#idle.filter(c => c !== child)
+      waiting?.reject(new Error('A simulation worker exited with code ' + code))
+      this.#next()
     })
     this.#children.push(child)
     this.#idle.push(child)
@@ -126,34 +138,66 @@ export class Pool {
       renameSync(partial, path)
       return result
     }
+    const shared = cache && !!process.env.FM_RL_CACHE_DIR && process.platform !== 'win32'
+    const share = async (job: Job, path: string) => {
+      let pause = 10
+      while (!this.#closed) {
+        const release = claim(path)
+        if (release) {
+          try {
+            // A previous owner can finish between the read and the claim.
+            return cached(path) ?? await load(job, path)
+          } finally { release() }
+        }
+        await delay(pause)
+        const hit = cached(path)
+        if (hit) return hit
+        pause = Math.min(250, pause * 2)
+      }
+      throw new Error('Simulation pool is closed')
+    }
     const resolveJob = (job: Job) => {
       if (!cache || job.frames) return this.one(job)
       const path = cachePath(this.#key(job))
       const running = pending.get(path)
       // Only the request that ran the simulation pays its CPU cost.
       if (running) return running.then(result => structuredClone({ ...result, ms: 0 }))
-      try {
-        const hit = JSON.parse(readFileSync(path, 'utf8')) as JobResult
-        if (hit) {
-          const result = { ...hit, ms: 0 }
-          pending.set(path, Promise.resolve(result))
-          return result
-        }
-      } catch { /* Missing or incomplete cache entry. */ }
-      const work = load(job, path)
+      const hit = cached(path)
+      const work = hit ? Promise.resolve(hit) : shared ? share(job, path) : load(job, path)
       pending.set(path, work)
       return work
     }
     let done = 0
-    return Promise.all(jobs.map(async job => {
+    const run = async (job: Job) => {
       const result = await resolveJob(job)
       progress?.(++done, jobs.length)
       return result
-    }))
+    }
+    if (!shared) return Promise.all(jobs.map(run))
+
+    // Claim only jobs we have capacity to run, never a whole ladder in advance.
+    const results: JobResult[] = []
+    let next = 0
+    const worker = async () => {
+      while (next < jobs.length) {
+        const i = next++
+        results[i] = await run(jobs[i])
+      }
+    }
+    try {
+      await Promise.all(Array.from({ length: Math.min(this.workers, jobs.length) }, worker))
+      return results
+    } finally { next = jobs.length }
   }
 
   close() {
     this.#closed = true
+    const error = new Error('Simulation pool is closed')
+    for (const item of this.#waiting.values()) item.reject(error)
+    this.#waiting.clear()
+    for (const item of this.#queue.slice(this.#head)) item.reject(error)
+    this.#queue = []
+    this.#head = 0
     for (const child of this.#children) { child.stdin!.end(); child.kill() }
   }
 }
