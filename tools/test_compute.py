@@ -179,6 +179,23 @@ class Admission(unittest.TestCase):
             self.assertEqual(waiter.wait(timeout=5), 0)
         self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
 
+    def test_backlogged_exclusive_jobs_leave_admission_for_other_lanes(self):
+        owner = self.holder("--lane", "exclusive")
+        command = [sys.executable, self.script, "--lane", "exclusive", "--wait", "15", "--", "true"]
+        with subprocess.Popen(command, cwd=self.b, env=self.env, stderr=subprocess.PIPE, text=True) as second:
+            try:
+                self.assertIn("waiting", second.stderr.readline())
+                folder = Path(self.env["HOME"]) / ".cache" / "football-match-lab"
+                with (folder / "admission.lock").open("a+") as admission:
+                    self.assertTrue(compute.try_lock(admission))
+                self.assertIn("1 waiting", self.run_slot("--status").stdout)
+                self.assertEqual(self.run_slot("--lane", "exclusive", "--wait", "0",
+                                               "--", "true").returncode, 75)
+            finally:
+                owner.stdin.close()
+            self.assertEqual(second.wait(timeout=5), 0)
+        self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
+
     def test_killed_exclusive_waiter_releases_admission(self):
         self.holder()
         command = [sys.executable, self.script, "--lane", "exclusive", "--wait", "15", "--", "true"]

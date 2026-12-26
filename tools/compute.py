@@ -230,7 +230,11 @@ def schedule(folder, lane, command, start, wait, more=False):
     with ExitStack() as stack:
         gate = folder / "compute.lock"
         if lane == "exclusive":
-            reservations = [("compute", gate), ("check", slot_path(folder, "check"))]
+            # Queue surplus exclusive jobs outside admission, just like
+            # regular and batch jobs. While one runs, another heavy lane
+            # can take its place at the gate for the next handoff.
+            reservations = [("compute", slot_path(folder, "exclusive")),
+                            ("compute", gate), ("check", slot_path(folder, "check"))]
         else:
             reservations = [(lane, slot_path(folder, lane))]
             if lane != "check":
