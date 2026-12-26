@@ -66,6 +66,35 @@ await withBrowser(async page => {
   await shot('match-inspect')
   assert.equal(await page.textContent('#reason'), strike.intents[strike.players.findIndex(p =>
     p.id === match.events[index].player)].reason)
+  // Both selection controls should move the plan without redrawing a still pitch.
+  const selection = await page.evaluate(async () => {
+    const player = document.querySelector('#subject')
+    const shirts = document.querySelectorAll('#numbers button')
+    const start = player.selectedIndex, next = (start + 1) % shirts.length
+    const read = () => ({ position: document.querySelector('#position').textContent,
+      foot: document.querySelector('#foot').outerHTML })
+    const before = read()
+    let draws = 0
+    window.matchScene.onAfterRender = () => draws++
+    player.selectedIndex = next
+    player.dispatchEvent(new Event('change'))
+    await new Promise(requestAnimationFrame)
+    const changed = read()
+    shirts[start].click()
+    await new Promise(requestAnimationFrame)
+    const restored = read(), still = draws
+    document.querySelector('#forward').click()
+    shirts[next].click()
+    await new Promise(requestAnimationFrame)
+    return { before, changed, restored, still, draws }
+  })
+  assert.notEqual(selection.changed.position, selection.before.position)
+  assert.notEqual(selection.changed.foot, selection.before.foot)
+  assert.deepEqual(selection.restored, selection.before)
+  assert.equal(selection.still, 0)
+  assert.equal(selection.draws, 1, 'A shirt click must preserve a pending step')
+  assert.equal((await state()).tick, tick + 1)
+  await page.selectOption('#event', String(index))
   // Use the selectable link fallback so this test never writes to the OS clipboard.
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
   await page.click('#copy-frame')
