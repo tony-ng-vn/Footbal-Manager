@@ -9,6 +9,7 @@
 //
 //   node states.ts --split train --offset 0 --count 64 [--policy weights.json] [--hold 20] --out rows.jsonl
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readRows } from '../../core/json-lines.ts'
 import { parseArgs } from 'node:util'
 import { seeds, type Split } from '../../core/seeds.ts'
 import type { Team } from '../../../../src/small-match/model.ts'
@@ -67,7 +68,7 @@ if (import.meta.main) {
   }
   const list = seeds(experiment, v.split as Split, Number(v.count), Number(v.offset))
   const done = new Set<number>()
-  if (v.out && existsSync(v.out)) for (const line of readFileSync(v.out, 'utf8').split('\n')) if (line) done.add(JSON.parse(line).seed)
+  if (v.out && existsSync(v.out)) for await (const row of readRows<{ seed: number }>(v.out)) done.add(row.seed)
   if (v.out && !existsSync(v.out)) writeFileSync(v.out, '')
   const started = performance.now()
   let n = 0, states = 0
