@@ -181,9 +181,34 @@ test('a close elevated ball can hit the chest before a dive is possible', () => 
   }
 })
 
+test('a central parry keeps the square block at both ends', () => {
+  for (const sign of ends) {
+    const ball = rolling(-42.5 * sign, 0, -20 * sign)
+    ball.spin.y = 0 // Newly struck from 10 m, still skidding at contact.
+    const { events, frames } = play(sign, ball, 1.5)
+    const hit = events[0]
+    assert.equal(hit.handling, 'parry')
+    const after = frames[Math.ceil(hit.time * TICK_HZ)].ball
+    assert(sign * (after.x - hit.position.x) > 0)
+    assert.equal(after.y, 0)
+    assert(!events.some(e => e.kind === 'goal'))
+  }
+})
+
+test('a reachable parry can stay in play wide of the posts', () => {
+  for (const sign of ends) for (const flank of ends) {
+    const { events, frames } = play(sign, rolling(-36.5 * sign, flank, -25 * sign), 1.5)
+    assert.equal(events[0].handling, 'parry')
+    assert.equal(events.length, 1)
+    const ball = frames.at(-1)!.ball
+    assert(ball.y * flank > pitch.goalWidth / 2)
+    assert(Math.abs(ball.x) < pitch.length / 2)
+  }
+})
+
 test('a stretched parry can turn a shot past the near post on either side', () => {
   for (const sign of ends) for (const flank of ends) {
-    const { events } = play(sign, rolling(-36.5 * sign, flank, -25 * sign), 1.5)
+    const { events } = play(sign, rolling(-36.5 * sign, 2.2 * flank, -25 * sign), 1.5)
     assert.equal(events[0].handling, 'parry')
     assert.equal(events[1].kind, 'out')
     assert(events[1].position.y * flank > pitch.goalWidth / 2)

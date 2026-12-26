@@ -87,14 +87,16 @@ export function reach(index: number, p: Runner, line: Crossing | undefined, sign
   surfaces.push({ index, sign, start, radius: .28, delta: { x: dx, y: drift + state.lean - before, z: 0 } })
 }
 
-// Turn the palm towards the nearest sideline using the delayed crossing.
-// Compare wrist orientations on the estimated flight. Reject a deflection
-// back through the goal mouth. Only the actual collision can move the ball.
-function palm(line: Crossing, sign: Direction, pitch: MarkedPitch, hand: Vec, normal: Vec) {
-  const side = Math.sign(line.y || line.vy || sign)
+// Keep a square block when the projected ball straddles the centre line.
+// Elsewhere prefer a forward, wide rebound while the hand has leverage.
+function palm(line: Crossing, sign: Direction, pitch: MarkedPitch, hand: Vec, normal: Vec, keeperY: number) {
+  if (Math.abs(line.y) <= RADIUS) return normal
+  const side = Math.sign(line.y)
   const depth = pitch.length / 2 + sign * line.x
-  let best = 0, face = normal
-  for (const tilt of [.35, .55, .75, .9, 1, 1.15, 1.3]) {
+  const toPost = pitch.goalWidth / 2 - Math.abs(line.y)
+  const stretched = side * (line.y - keeperY) >= toPost
+  let best = 0, face = normal, inPlay = false
+  for (const tilt of [.25, .35, .45, .55, .75, .9, 1, 1.15, 1.3]) {
     const axis = { x: sign, y: side * tilt, z: 0 }
     const candidate = scaled(axis, 1 / magnitude(axis))
     // A fingertip contact has little leverage to change the face.
@@ -103,12 +105,16 @@ function palm(line: Crossing, sign: Direction, pitch: MarkedPitch, hand: Vec, no
       velocity: { x: line.vx, y: line.vy, z: line.vz }, spin: { x: 0, y: 0, z: 0 } }
     if (!impact(estimate, hand, candidate, .34, .32)) continue
     const forward = sign * estimate.velocity.x, wide = side * estimate.velocity.y
-    if (forward < 0 && side * line.y + wide * depth / -forward < pitch.goalWidth / 2 + .7) continue
-    // Prefer directing the ball past the outside of the post, rather than
-    // across an oncoming runner. Leave a metre for projection error.
-    const outside = Math.max(0, pitch.goalWidth / 2 + 1 - side * line.y)
-    const clearance = wide * outside - forward * depth
-    if (wide > 0 && clearance > best) { best = clearance; face = candidate }
+    if (wide <= 0 || (forward < 0 && wide * depth < -forward * (toPost + .7))) continue
+    // When reaching farther than the remaining gap to the post, or unable
+    // to push upfield, turn the ball around the post if the angle permits.
+    const upfield = !stretched && forward >= 0
+    const clearance = upfield ? wide + forward : wide - forward
+    if (upfield !== inPlay ? upfield : clearance > best) {
+      inPlay = upfield
+      best = clearance
+      face = candidate
+    }
   }
   return face
 }
@@ -146,7 +152,7 @@ export function block(surface: Surface, keeper: Runner, pitch: MarkedPitch, ball
       at.spin = { x: 0, y: 0, z: 0 }
       save = 'catch'
     } else {
-      const face = palm(surface.line!, sign, pitch, foot, normal)
+      const face = palm(surface.line!, sign, pitch, foot, normal, keeper.y)
       if (impact(at, foot, face, .34, .32)) normal = face
       else if (!impact(at, foot, normal, .34, .32)) return
       save = 'parry'
