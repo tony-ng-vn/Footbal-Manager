@@ -7,7 +7,6 @@ Resumable: run again with a larger --generations to continue.
 
   python train_es.py --name es1 --generations 40
 """
-from __future__ import annotations
 
 import argparse
 import json

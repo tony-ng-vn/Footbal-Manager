@@ -5,7 +5,6 @@ recorded decisions. Offsets are in the player's attacking frame, in metres.
 
   python research/rl/experiments/05-offball-mappo/describe.py --spec research/rl/experiments/05-offball-mappo/specs/final.json
 """
-from __future__ import annotations
 
 import argparse
 import json

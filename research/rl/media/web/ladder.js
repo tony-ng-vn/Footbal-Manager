@@ -179,7 +179,6 @@ export function ladderScene(ctx, spec) {
       ctx.beginPath(); ctx.moveTo(plot.x, Y(v)); ctx.lineTo(plot.x + plot.w, Y(v)); ctx.stroke()
       ctx.fillText(plain(v, tickPlaces), plot.x - 14, Y(v) + 1)
     }
-    ctx.textAlign = 'center'
     ctx.textBaseline = 'top'
     for (const v of ticksX) {
       const x = X(v)
@@ -191,7 +190,6 @@ export function ladderScene(ctx, spec) {
     ctx.fillStyle = T.faint
     fit(ctx, xName, plot.w, tall ? 26 : 22, 'label', 600)
     ctx.fillText(xName, plot.x, plot.y + plot.h + (tall ? 48 : 42))
-    ctx.textAlign = 'left'
     ctx.textBaseline = 'bottom'
     const axisName = metric ? metric[0].toUpperCase() + metric.slice(1) : 'Elo'
     fit(ctx, axisName, plot.w + 60, tall ? 26 : 22, 'label', 600)
@@ -322,7 +320,6 @@ export function ladderScene(ctx, spec) {
       const passed = now.elo > r.elo
       if (!r.show) continue
       ctx.globalAlpha = a
-      font(ctx, refPx, 'label', base ? 700 : 600)
       fit(ctx, r.text, r.w, refPx, 'label', base ? 700 : 600)
       ctx.textAlign = 'left'
       ctx.textBaseline = 'middle'
@@ -484,7 +481,6 @@ export function ladderScene(ctx, spec) {
   }
 
   function rankTable(i, now, a) {
-    const o = i / fps
     ctx.save()
     ctx.globalAlpha = a
     const px = rowH * .5
@@ -561,7 +557,6 @@ export function ladderScene(ctx, spec) {
     const p = progress(o), now = learner(p), done = o >= intro + run
     ground(ctx, W, H)
     block(ctx, heading, col.x, S.y, col.w - (tall || wide ? 0 : 140), titlePx, { kind: 'display', maxLines: 2, leading: 1.0 })
-    font(ctx, subPx, 'body', 600)
     ctx.fillStyle = T.dim
     ctx.textAlign = 'left'
     ctx.textBaseline = 'top'

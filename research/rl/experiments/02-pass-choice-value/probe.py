@@ -6,7 +6,6 @@ sides. A flat response everywhere would mean the ranking is not the lever.
 
   research/intelligence/.venv/bin/python research/rl/experiments/02-pass-choice-value/probe.py
 """
-from __future__ import annotations
 
 import json
 import sys

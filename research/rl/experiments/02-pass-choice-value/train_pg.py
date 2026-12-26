@@ -8,7 +8,6 @@ The first policy is the baseline (zero weights).
 
   python train_pg.py --name pg --iterations 60
 """
-from __future__ import annotations
 
 import argparse
 import json

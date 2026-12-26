@@ -1,5 +1,4 @@
 """Show the effect of adding 50 ms starts to the same player's opening plan."""
-import argparse
 import hashlib
 import json
 import sys
@@ -9,8 +8,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from opening_report import CSS, differences, panels
-from experiments.report import document, simulate, table
+from opening_report import report_command, CSS, differences, panels
+from experiments.report import document, table
 
 GROUPS = {"intermediate": "Primary unfamiliar", "odd": "Second unfamiliar", "familiar": "Familiar reference"}
 POLICIES = {"fine": "Fine", "masked": "Masked", "coarse": "Coarse", "immediate": "Immediate",
@@ -94,17 +93,4 @@ def render(result, choices, plays):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("summary", type=Path, nargs="?", default=HERE / "results/summary.json")
-    parser.add_argument("--with-plays", action="store_true", help="Replay saved matched examples with Node 24")
-    parser.add_argument("--out", type=Path, default=Path("artifacts/stopping/finer-starts/report.html"))
-    args = parser.parse_args()
-    if args.out.suffix.lower() != ".html":
-        parser.error("Choose an .html output path")
-    raw = args.summary.read_bytes()
-    choices = json.loads(args.summary.with_name("choices.json").read_bytes())
-    plays = simulate(HERE / "plays.ts", raw=raw) if args.with_plays else ""
-    page = render(json.loads(raw), choices, plays)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(page, encoding="utf-8")
-    print(args.out)
+    report_command(HERE, __doc__, render, "Replay saved matched examples with Node 24", sidecar="choices.json")

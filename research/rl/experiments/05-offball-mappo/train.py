@@ -8,7 +8,6 @@ Run from the repository root. The run resumes from its last finished
 iteration when started again with the same --name:
   research/intelligence/.venv/bin/python research/rl/experiments/05-offball-mappo/train.py --name r1 --iterations 60
 """
-from __future__ import annotations
 
 import argparse
 import json

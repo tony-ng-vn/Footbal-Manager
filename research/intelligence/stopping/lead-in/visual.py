@@ -1,14 +1,12 @@
 """Render the saved lead-in study offline. Optional pitch diagrams need Node 24 or newer."""
-import argparse
-import json
 import sys
 from html import escape
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from opening_report import CSS, differences, panels
-from experiments.report import document, simulate, table
+from opening_report import report_command, CSS, differences, panels
+from experiments.report import document, table
 
 GROUPS = {"intermediate": "Primary unfamiliar", "odd": "Second unfamiliar",
           "familiar": "Familiar reference", "braking": "Earlier screening"}
@@ -79,18 +77,4 @@ def render(result, sensors, plays=""):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("summary", type=Path, nargs="?", default=HERE / "results/summary.json")
-    parser.add_argument("--sensors", type=Path, help="Defaults to sensors.json beside the summary")
-    parser.add_argument("--with-plays", action="store_true", help="Replay saved matched examples locally")
-    parser.add_argument("--out", type=Path, default=Path("artifacts/stopping/lead-in/report.html"))
-    args = parser.parse_args()
-    if args.out.suffix.lower() != ".html":
-        parser.error("Choose an .html output path")
-    raw = args.summary.read_bytes()
-    sensors = json.loads((args.sensors or args.summary.with_name("sensors.json")).read_bytes())
-    plays = simulate(HERE / "plays.ts", raw=raw) if args.with_plays else ""
-    page = render(json.loads(raw), sensors, plays)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(page, encoding="utf-8")
-    print(args.out)
+    report_command(HERE, __doc__, render, "Replay saved matched examples locally", sidecar="sensors.json")

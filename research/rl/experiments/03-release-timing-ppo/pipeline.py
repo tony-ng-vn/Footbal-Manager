@@ -7,7 +7,6 @@ again after an interruption. The final openings are scored exactly once:
   OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 RL_WORKERS=1 research/intelligence/.venv/bin/python \
       research/rl/experiments/03-release-timing-ppo/pipeline.py
 """
-from __future__ import annotations
 
 import json
 import os

@@ -7,13 +7,13 @@ what came of them. This is not part of the registered result.
 
   python probe_shoot.py specs/final.json [count] [offset] [bonuses]
 """
-from __future__ import annotations
 
 import json
 import math
 import sys
 
-from lab import EXPERIMENT, HERE, INTENSITY, Lab, job, seeds
+from lab import EXPERIMENT, HERE, INTENSITY, Lab, seeds
+from bridge import paired_jobs
 
 tuned = json.loads(open(sys.argv[1]).read())
 count = int(sys.argv[2]) if len(sys.argv) > 2 else 6
@@ -22,12 +22,7 @@ bonuses = [float(t) for t in sys.argv[4].split(",")] if len(sys.argv) > 4 else [
 openings = seeds(EXPERIMENT, "train", count, offset)
 module = "research/rl/experiments/01-coach-plan-es/shoot.ts"
 variants = [{**tuned, "label": f"bonus {b:g}", "modules": [{"hook": "value", "module": module, "params": {"bonus": b}}]} for b in bonuses]
-jobs, index = [], []
-for v, spec in enumerate(variants):
-    for seed in openings:
-        for side in (0, 1):
-            jobs.append(job("11v11", INTENSITY if side else spec, spec if side else INTENSITY, seed, seconds=900, events=True))
-            index.append((v, side))
+jobs, index = paired_jobs("11v11", variants, [INTENSITY], openings, seconds=900, events=True)
 with Lab("probe-shoot") as lab:
     results = lab.run(jobs)
 rows = [{"bonus": b, "games": 0, "shots": 0, "shotsAgainst": 0, "goals": 0, "conceded": 0, "ranges": [], "territory": 0., "possession": 0.,

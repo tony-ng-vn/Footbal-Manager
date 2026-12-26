@@ -1,12 +1,12 @@
 """Shared pieces for the off-ball experiment: paths, specs and the mirrored actor."""
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "train"))
+from report import write_json  # noqa: E402,F401
 from bridge import REPO  # noqa: E402
 
 EXPERIMENT = "05-offball-mappo"
@@ -30,11 +30,6 @@ def spec(label: str, net: dict | None, *, std: float = .4, bound: float = 3., ho
     if profile:
         out["profile"] = profile
     return out
-
-
-def write_json(path: Path, data) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=1) + "\n")
 
 
 def symmetric(net):

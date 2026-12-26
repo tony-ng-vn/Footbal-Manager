@@ -8,7 +8,6 @@ torso vision. The critic reads a training-only state from the true frame.
 
 Resumable: run again with the same --run and a larger --iterations.
 """
-from __future__ import annotations
 
 import argparse
 import json

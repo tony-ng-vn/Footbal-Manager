@@ -2,7 +2,6 @@
 
   python research/rl/experiments/05-offball-mappo/freeze.py r3:16
 """
-from __future__ import annotations
 
 import json
 import sys

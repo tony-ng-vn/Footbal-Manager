@@ -5,7 +5,6 @@
 Reads results/final-around.json and results/final-rule.json (each against the
 game's looks on the same openings) and, when present, the extra checks.
 """
-from __future__ import annotations
 
 import json
 import sys

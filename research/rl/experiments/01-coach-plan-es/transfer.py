@@ -8,7 +8,6 @@ the 24 scored openings, and are played once.
 
   python transfer.py specs/final.json [count] [offset]
 """
-from __future__ import annotations
 
 import json
 import sys

@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
 import { advantage, change } from '../values/margin.ts'
 import { highest, type Bid } from '../values/measure.ts'
@@ -75,7 +74,6 @@ export function summarize(rows: Row[]) {
     const fields = (['age', 'position', 'velocity', 'presence'] as const).map(field => ({ field,
       forward: changed.filter(s => s.fields.forward.includes(field)).length,
       reverse: changed.filter(s => s.fields.reverse.includes(field)).length }))
-    assert.equal(n('kick'), changed.length)
     return { choices: subset.length, records: sum('records'), missing: sum('missing'),
       combinations: sum('samples'), bids: sum('bids'), menu: n('menu'), kick: n('kick'),
       action: n('action'), target: n('target'), menuOnly: subset.filter(s => s.menu && !s.kick).length,

@@ -6,13 +6,12 @@ matches), lists the games with the largest excursions and audits the worst.
 
   python research/rl/experiments/05-offball-mappo/outside.py [learned|baseline|bestProfile]
 """
-from __future__ import annotations
 
 import json
 import sys
 
 from common import EXPERIMENT, HERE, write_json
-from bridge import Bridge, job, seeds
+from bridge import Bridge, indexed_jobs, seeds
 
 HELD_OUT = [{"label": "compact", "profile": {"range": 5.5, "depth": .64}}, {"label": "stretched", "profile": {"range": 10, "depth": .24}},
             {"label": "intermediate", "profile": {"range": 8, "depth": .5}}, {"label": "unfamiliar", "profile": {"range": 9, "depth": .62}},
@@ -23,12 +22,8 @@ SPECS = {"learned": "final.json", "baseline": "baseline.json", "bestProfile": "b
 def main():
     arm = sys.argv[1] if len(sys.argv) > 1 else "learned"
     team = json.loads((HERE / "specs" / SPECS[arm]).read_text())
-    jobs, index = [], []
-    for opponent in HELD_OUT:
-        for seed in seeds(EXPERIMENT, "final", 320, 0):
-            for side in (0, 1):
-                jobs.append(job("3v3", opponent if side else team, team if side else opponent, seed, seconds=60))
-                index.append((opponent["label"], seed, side))
+    jobs, fixtures = indexed_jobs("3v3", [team], HELD_OUT, seeds(EXPERIMENT, "final", 320, 0), seconds=60)
+    index = [(HELD_OUT[o]["label"], seed, side) for _, o, seed, side in fixtures]
     with Bridge() as bridge:
         results = bridge.run(jobs)
         rows = sorted(({"opponent": o, "seed": s, "side": "away" if side else "home", "outside": round(r["flags"][side]["outside"], 3),

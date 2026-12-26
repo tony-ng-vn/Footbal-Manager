@@ -7,7 +7,6 @@ breaks the full game, not whether it wins it.
 
   python research/rl/experiments/05-offball-mappo/transfer.py
 """
-from __future__ import annotations
 
 import json
 

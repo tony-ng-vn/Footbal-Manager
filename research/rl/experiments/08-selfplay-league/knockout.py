@@ -8,7 +8,6 @@ bursts back to the hand-written level carries the flags.
 
   python research/rl/experiments/08-selfplay-league/knockout.py --team specs/main-g040.json --tag g040
 """
-from __future__ import annotations
 
 import argparse
 

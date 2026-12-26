@@ -10,7 +10,6 @@ clips that start at kickoff, where the two recordings are still the same match.
 
   python scout.py specs/final.json [count] [offset] [opponent-spec] [output] [seconds]
 """
-from __future__ import annotations
 
 import json
 import sys

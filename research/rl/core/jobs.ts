@@ -7,7 +7,6 @@ import { run, run3, type Played, type PlayOptions } from './arena.ts'
 import { load, root, type Env, type Step, type TeamSpec } from './spec.ts'
 
 export type Job = PlayOptions & {
-  op?: 'play'
   shotsOnly?: boolean // request shot strikes and goals when full events are unnecessary
   env: Env, home: TeamSpec, away: TeamSpec, seed: number
   // Repo-relative .ts file exporting `reward(ctx)`. It runs after the match

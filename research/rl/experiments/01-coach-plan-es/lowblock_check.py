@@ -6,7 +6,6 @@ writes logs/lowblock-half.json. No tuned plan is involved.
 
   python lowblock_check.py [count]
 """
-from __future__ import annotations
 
 import json
 import sys

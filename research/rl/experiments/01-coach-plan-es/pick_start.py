@@ -4,7 +4,6 @@
 
 The reference plan is never chosen (a round that starts there is round one again).
 """
-from __future__ import annotations
 
 import json
 import sys

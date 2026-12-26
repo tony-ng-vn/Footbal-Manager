@@ -13,7 +13,6 @@ the second and a half before the ball crossed the line.
 
   python research/rl/experiments/08-selfplay-league/audit.py [--seeds 24]
 """
-from __future__ import annotations
 
 import argparse
 

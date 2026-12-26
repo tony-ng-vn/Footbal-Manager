@@ -7,13 +7,12 @@ the learned team gained or lost the most, for inspection.
 
   python research/rl/experiments/05-offball-mappo/audit.py
 """
-from __future__ import annotations
 
 import json
 from collections import Counter
 
 from common import EXPERIMENT, HERE, write_json
-from bridge import Bridge, job, seeds
+from bridge import Bridge, indexed_jobs, seeds
 
 OPPONENTS = [{"label": "compact", "profile": {"range": 5.5, "depth": .64}}, {"label": "stretched", "profile": {"range": 10, "depth": .24}}]
 
@@ -23,13 +22,9 @@ def main():
             "bestProfile": json.loads((HERE / "specs" / "best-profile.json").read_text()),
             "learned": json.loads((HERE / "specs" / "final.json").read_text())}
     seed_list = seeds(EXPERIMENT, "validation", 40, 0)
-    jobs, index = [], []
-    for name, team in arms.items():
-        for opponent in OPPONENTS:
-            for seed in seed_list:
-                for side in (0, 1):
-                    jobs.append(job("3v3", opponent if side else team, team if side else opponent, seed, seconds=60, audit=True))
-                    index.append((name, opponent["label"], seed, side))
+    names = list(arms)
+    jobs, fixtures = indexed_jobs("3v3", list(arms.values()), OPPONENTS, seed_list, seconds=60, audit=True)
+    index = [(names[c], OPPONENTS[o]["label"], seed, side) for c, o, seed, side in fixtures]
     with Bridge() as bridge:
         results = bridge.run(jobs)
     out = {"experiment": EXPERIMENT, "seeds": [seed_list[0], seed_list[-1]], "opponents": [o["label"] for o in OPPONENTS],

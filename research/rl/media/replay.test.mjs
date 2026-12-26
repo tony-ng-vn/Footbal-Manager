@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { timeline } from '../../../src/match-view/timeline.ts'
 import { record } from '../core/record.ts'
+import { timeMap } from './web/time.js'
 import { periods } from './hero/period.js'
 import { slim, withMeta } from './lib/io.mjs'
 import { ballTrail, playerTrail, prepare, sample } from './web/replay.js'
@@ -56,4 +57,16 @@ test('11v11 footage finishes the first half before switching to kickoff at the s
   assert.ok(Math.abs(player(1) - after.players[0].x) < .001)
   assert.ok(Math.abs(player(1) - player(.975)) > 10)
   assert.equal(playerTrail(rp, 0, 1, .05, 1).length, 1)
+})
+
+test('slow motion and holds preserve first showings and distinct tail speeds', () => {
+  const spec = { from: 1, to: 3, slowmo: [{ from: 2, to: 4, rate: .5 }] }
+  const hero = timeMap(spec, [], .4, .6)
+  assert.equal(hero.total, 4)
+  assert.equal(hero.at(.1).t, 1)
+  assert.equal(hero.at(3.5).rate, .5)
+  const clip = timeMap(spec, [{ at: 2.5, seconds: 1 }], .5, .5, 1)
+  assert.equal(clip.outputAt(2.5), 2.5)
+  assert.equal(clip.at(3).t, 2.5)
+  assert.equal(clip.at(4.75).rate, 1)
 })

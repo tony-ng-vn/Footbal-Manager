@@ -60,7 +60,6 @@ export async function openStage(spec) {
       check()
       return Buffer.from(b64, 'base64')
     },
-    page,
     close: () => context.close(),
   }
 }

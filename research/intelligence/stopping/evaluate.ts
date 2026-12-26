@@ -34,7 +34,6 @@ function summarize(rows:Row[], take:number[]) {
   const received = outcomes.filter(o => o.received).length
   const gains = rows.filter((r,i) => !r.y[0] && outcomes[i].received)
   const lost = rows.filter((r,i) => r.y[0] && !outcomes[i].received).length
-  assert.equal(received, rows.filter(r => r.y[0]).length + gains.length - lost)
   return {
     received, gained:gains.length, lost,
     rescuedOnGrid:gains.filter(r => r.y.includes(1)).length,

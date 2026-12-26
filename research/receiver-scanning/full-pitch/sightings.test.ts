@@ -51,7 +51,6 @@ test('a screened change in true motion cannot refresh either track or delay expi
       const scene = frame(i + 2, true)
       if (change) {
         scene.others[0].x -= i / 10
-        scene.others[0].vx = 0
       }
       return read(scene)
     })

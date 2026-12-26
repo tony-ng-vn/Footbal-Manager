@@ -19,7 +19,6 @@ REWARD = f"{REL}/reward.ts"
 ARTIFACTS = REPO / "artifacts/rl/06-learned-gaze"
 BASELINE = {"label": "baseline"}
 OPTIONS = ["ahead", "ball", "staleMate", "staleOpponent", "nearOpponent", "left", "right"]
-GROUPS = ["receive", "chase", "kick", "support", "defend", "other"]
 OBS = 29
 
 # Development seeds for ceilings and diagnostics sit high in the train split,

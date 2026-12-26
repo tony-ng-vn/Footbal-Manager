@@ -6,7 +6,6 @@ Used between rounds to choose where the next search starts. Train split only.
 
 A spec argument may also be `pressing-numbers` (the reference possession side with the pressing side's five numbers).
 """
-from __future__ import annotations
 
 import json
 import sys

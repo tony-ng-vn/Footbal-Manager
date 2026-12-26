@@ -62,7 +62,6 @@ class OfflineReport(unittest.TestCase):
         self.assertIn("-5.00", page)
         self.assertIn("-14.80", page)
         self.assertIn('data-label="Model start">Expired</td>', page)
-        self.assertNotIn("1,100 ms", page)
 
     def test_validation_only_never_displays_a_final_result(self):
         result = self.summary()

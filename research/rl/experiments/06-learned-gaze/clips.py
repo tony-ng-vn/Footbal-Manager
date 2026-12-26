@@ -12,7 +12,6 @@ from the torso.
 # - In a compare clip the left side is the reference and the right side the learned one (else set "role" on a side).
 # - A compare clip that starts at 0 shows the moment the two matches split. Keep the main clip to 10 to 20 seconds.
 # - Re-record after any spec change and copy the recordings to artifacts/rl-showcase/06-learned-gaze/replays.
-from __future__ import annotations
 
 import argparse
 import json

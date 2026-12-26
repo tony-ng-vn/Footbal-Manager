@@ -13,7 +13,6 @@ function shape(tag, attributes, text) {
   for (const [name, value] of Object.entries(attributes)) item.setAttribute(name, value)
   if (text) item.textContent = text
   diagram.appendChild(item)
-  return item
 }
 
 function draw(play, reveal) {

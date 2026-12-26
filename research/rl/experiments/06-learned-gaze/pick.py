@@ -7,7 +7,6 @@ passes, and writes results/selection-<run>.json.
 
   python pick.py --run r1 --iterations 5 10 15 20 25 --count 96
 """
-from __future__ import annotations
 
 import argparse
 import json

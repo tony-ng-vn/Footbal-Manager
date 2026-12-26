@@ -21,8 +21,7 @@ os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "train"))
-from resampling import bootstrap_sums  # noqa: E402
-from bridge import REPO, Bridge, job, seeds  # noqa: E402
+from bridge import REPO, Bridge, indexed_jobs, job, seeds  # noqa: E402
 
 EXPERIMENT = "01-coach-plan-es"
 OUT = REPO / "artifacts/rl/01-coach-plan-es"
@@ -133,14 +132,7 @@ def fitness_of(r: dict) -> float:
 
 def versus_jobs(candidates: list[dict], opponents: list[dict], seed_list: list[int], seconds: int = SECONDS):
     """Every candidate meets every opponent on the same seeds from both sides."""
-    jobs, index = [], []
-    for c, cand in enumerate(candidates):
-        for o, opponent in enumerate(opponents):
-            for seed in seed_list:
-                for side in (0, 1):
-                    jobs.append(job("11v11", opponent if side else cand, cand if side else opponent, seed, seconds=seconds))
-                    index.append((c, o, seed, side))
-    return jobs, index
+    return indexed_jobs("11v11", candidates, opponents, seed_list, seconds=seconds)
 
 
 def versus(lab: Lab, candidates: list[dict], opponents: list[dict], seed_list: list[int], seconds: int = SECONDS):
@@ -166,19 +158,6 @@ def table(labels: list[str], rows: list[dict], measures: list[str]) -> str:
     return head + "\n".join("| " + label + " | " + " | ".join(f"{mean_of(r, m):.2f}" if m not in ("possession", "territory", "finalThird")
                                                               else f"{mean_of(r, m):.3f}" for m in measures) + " |"
                             for label, r in zip(labels, rows))
-
-
-def summarize(diffs: list[float], resamples: int = 2000, seed: int = 0) -> dict:
-    """Paired summary by opening: mean, normal and bootstrap 95% interval, gained/equal/lost."""
-    d = np.asarray(diffs, dtype=float)
-    n = len(d)
-    m = float(d.mean())
-    se = float(d.std(ddof=1) / np.sqrt(n)) if n > 1 else 0.
-    rng = np.random.default_rng(seed)
-    boots = np.sort(bootstrap_sums(rng, resamples, d)[0] / n)
-    return {"n": n, "mean": m, "se": se, "ci95": [m - 1.96 * se, m + 1.96 * se],
-            "boot95": [float(boots[int(.025 * resamples)]), float(boots[int(np.ceil(.975 * resamples)) - 1])],
-            "gained": int((d > 0).sum()), "equal": int((d == 0).sum()), "lost": int((d < 0).sum())}
 
 
 def ledger_totals() -> dict:

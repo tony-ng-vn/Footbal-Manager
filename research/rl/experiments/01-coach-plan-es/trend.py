@@ -6,7 +6,6 @@ standard errors. This reads the committed log only. No matches are played.
 
   python trend.py r1
 """
-from __future__ import annotations
 
 import json
 import sys

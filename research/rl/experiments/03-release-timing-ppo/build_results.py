@@ -2,7 +2,6 @@
 
   research/intelligence/.venv/bin/python research/rl/experiments/03-release-timing-ppo/build_results.py
 """
-from __future__ import annotations
 
 import json
 import sys

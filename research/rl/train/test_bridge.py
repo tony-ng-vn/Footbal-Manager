@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bridge import Bridge, job, paired_fitness, paired_jobs
+from bridge import Bridge, indexed_jobs, job, paired_fitness, paired_jobs
 
 
 class BridgeTests(unittest.TestCase):
@@ -38,5 +38,8 @@ class BridgeTests(unittest.TestCase):
         args = ("3v3", [{"x": 3}, {"x": 4}], [{"x": 1}, {"x": 2}], list(range(11)))
         self.assertEqual(paired_fitness(Fake(), *args), [1.5, 2.5])
         jobs, index = paired_jobs(*args)
+        audited, fixtures = indexed_jobs(*args, audit=True)
+        self.assertEqual(fixtures[42:45], [(0, 1, 10, 0), (0, 1, 10, 1), (1, 0, 0, 0)])
+        self.assertEqual(audited[43], job("3v3", {"x": 2}, {"x": 3}, 10, audit=True))
         self.assertEqual(calls, [32, 32, 24])
         self.assertEqual((len(jobs), index[-1]), (88, (1, 1)))

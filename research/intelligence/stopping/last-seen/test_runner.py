@@ -1,20 +1,13 @@
-import tempfile
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 import runner
+import publication_checks as checks
 
 
 class RunTests(unittest.TestCase):
     def setUp(self):
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
-        self.enterContext(patch.object(runner, "OUTPUT", self.root))
-        self.enterContext(patch.object(runner, "RESULTS", self.root / "published"))
-        runner.RESULTS.mkdir()
-        self.enterContext(patch.object(runner, "signature", return_value=("locked", "local")))
+        self.root = checks.isolate(self, runner)
 
     def test_interrupt_then_reuse_only_complete_compatible_openings(self):
         key, deadline = runner.signature(), float("inf")
@@ -60,23 +53,5 @@ class RunTests(unittest.TestCase):
         self.assertTrue((self.root / "validation.json").is_file())
         self.assertEqual(score.call_count, 1)
 
-    @patch("runner.check_gate")
-    def test_reserve_the_full_range_before_first_play_and_replay_without_cache(self, gate):
-        frozen = {"method": "locked"}
-        runner.save(runner.RESULTS / "frozen.json", frozen)
-        runner.save(runner.RESULTS / "validation.json", dict(frozen=runner.digest(frozen), trace="validation"))
-        order = []
-
-        def score(stage, *args, **kwargs):
-            order.append((stage, kwargs.get("cache", False)))
-            return {"trace": stage}
-
-        with patch("runner.score", side_effect=score), patch("runner.reserve", side_effect=lambda *a: order.append("seal")):
-            result = runner.run("evaluate", float("inf"))
-            self.assertEqual(order, [("validation", False), "seal", ("confirmation", True)])
-            self.assertEqual((result["claim"]["first"], result["claim"]["end"]), (78420000, 78421024))
-            runner.save(runner.RESULTS / "summary.json", result)
-            order.clear()
-            self.assertEqual(runner.run("replay", float("inf")), result)
-            self.assertEqual(order, [("validation", False), ("confirmation", False)])
-        self.assertEqual(gate.call_count, 2)
+    def test_reserve_the_full_range_before_first_play_and_replay_without_cache(self):
+        checks.check_reservation(self, runner, (78420000, 78421024))

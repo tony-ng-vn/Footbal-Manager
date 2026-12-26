@@ -29,6 +29,9 @@ type Kick = Parameters<NonNullable<BrainOptions['value']>>[1]
 export type Option = { action: Kick['action'], aim: Point, swing: number, base: number, benefit: number, delay: number, risk: number, utility: number }
 export type Choice = { tick: number, belief: Belief, options: Option[] }
 
+const gapTo = (p: Point, from: Point, dx: number, dy: number) => (p.x - from.x) * dx + (p.y - from.y) * dy > 0
+  ? Math.abs((p.x - from.x) * dy - (p.y - from.y) * dx) / Math.hypot(dx, dy) : Math.hypot(p.x - from.x, p.y - from.y)
+
 // The same sums `consider` makes in src/small-match/player.ts for the full
 // match (timed routes, open play). `check` below confirms the replica picks
 // the kick the player picked.
@@ -113,8 +116,6 @@ export function look(seed: number, arm: Arm, limit: boolean, condition: string, 
   // The line the ball starts on, from the two frames after the strike, unless someone else touched it by then.
   const a = frames[i + 1]?.ball, c = frames[i + 2]?.ball
   const touched = events.some(e => e.player !== FORWARD && (e.kind === 'touch' || e.kind === 'strike') && e.time > struck.time && e.time <= (first + i + 2) / TICK_HZ + 1e-9)
-  const gapTo = (p: Point, from: Point, dx: number, dy: number) => (p.x - from.x) * dx + (p.y - from.y) * dy > 0
-    ? Math.abs((p.x - from.x) * dy - (p.y - from.y) * dx) / Math.hypot(dx, dy) : Math.hypot(p.x - from.x, p.y - from.y)
   if (a && c && !touched && c.x - a.x > .05) {
     const dx = c.x - a.x, dy = c.y - a.y
     shot.gap = round(gapTo(keeper, a, dx, dy))
@@ -175,10 +176,7 @@ export function summary(rows: Row[]) {
   const shots = rows.filter(r => r.shot).map(r => ({ ...r.shot, direct: r.direct as number }))
   const aimed = shots.filter(s => s.choice && s.aim !== undefined), pathed = aimed.filter(s => s.aimError !== undefined)
   const choices = aimed.map(s => s.choice)
-  const lineGap = (k: Point, b: Point, y: number) => {
-    const dx = goalX - b.x, dy = y - b.y
-    return (k.x - b.x) * dx + (k.y - b.y) * dy > 0 ? Math.abs((k.x - b.x) * dy - (k.y - b.y) * dx) / Math.hypot(dx, dy) : Math.hypot(k.x - b.x, k.y - b.y)
-  }
+  const lineGap = (k: Point, b: Point, y: number) => gapTo(k, b, goalX - b.x, y - b.y)
   const notSafest = choices.filter(c => c.picked !== null && c.picked !== c.safest)
   // Error towards the nearer post, for aims off the centre of the goal: the side a margin has to cover.
   const outward = pathed.filter(s => s.aim !== 0).map(s => {

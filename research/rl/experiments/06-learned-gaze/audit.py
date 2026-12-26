@@ -4,13 +4,13 @@
   python audit.py watch --spec specs/final.json --seed 670000003 --opponent compact    # every goal and the play before it, both arms
   python audit.py replay --spec specs/final.json --count 8                             # the shared replay audit on both arms
 """
-from __future__ import annotations
 
 import argparse
 import json
 from collections import Counter
 
 from common import BASELINE, EXPERIMENT, HERE, Bridge, job, seeds
+from bridge import goal_difference as gd
 
 # The held-out panel of research/rl/core/plans.ts.
 HELD_OUT = [
@@ -20,10 +20,6 @@ HELD_OUT = [
     {"label": "unfamiliar", "profile": {"range": 9, "depth": .62}},
     {"label": "track-ball", "attention": "trackBall"},
 ]
-
-
-def gd(result, side):
-    return result["score"][side] - result["score"][1 - side]
 
 
 def openings(args, bridge, spec):

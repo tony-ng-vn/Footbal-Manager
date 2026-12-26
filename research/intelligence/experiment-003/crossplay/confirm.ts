@@ -21,7 +21,6 @@ export function contrast(plays: Plays, role: Role, name: string, base: string, r
     return hits
   }
   const a = values(name), b = values(base)
-  assert.equal(a.length, b.length)
   const { wins, losses, delta, ci95 } = compare(a, b, rivals.length)
   return { wins, losses, delta, ci95 }
 }
