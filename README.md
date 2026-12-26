@@ -123,6 +123,14 @@ The scenario menu also opens the training examples, Ball Lab and the scripted 24
   State is a detached snapshot at the last whole tick.
   Drills also expose `loadScenario(id)` for `possession`, `timing`, `full`, `duel`, `cover` and `small`.
 
+### Reusing headless checks between worktrees
+
+For fast feedback on known test files, run `npm run test:reuse -- tests/eleven.test.ts tests/eleven-shape.test.ts`. Omit the paths to check all headless files. The output marks each file `RUN` or `REUSED`. A hit reports a previous pass, never a new execution. Keep `npm test` for fresh isolated verification before publishing.
+
+Only reviewed deterministic tests with static local inputs qualify. The runner compares the test, local TypeScript imports and re-exports, package metadata, its own source, Node version, platform and architecture. It reads working files, including uncommitted edits. Failures, unfamiliar tests, external imports, dynamic inputs and coverage runs execute fresh. Browser checks and benchmarks are separate.
+
+Linked worktrees of one trusted Git repository share one small pass record per eligible test under `football-test-passes` in the Git common directory. Separate clones are independent. To discard records, remove that directory when idle. Review the allowlist in `tools/test-reuse.mjs` when a test gains runtime inputs. The static checks cannot prove determinism.
+
 ### Working on a shared machine
 
 Start with [quick checks](#quick-checks-while-editing) or a known test file such as `node --test tests/eleven-recording.test.ts`.

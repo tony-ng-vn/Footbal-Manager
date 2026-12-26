@@ -19,6 +19,7 @@
     "test:queued": "python3 tools/compute.py --lane check -- node --test --test-concurrency=1 tests/*.test.ts",
     "check": "node tools/test-related.mjs",
     "test": "node tools/test-related.mjs --all",
+    "test:reuse": "node tools/test-reuse.mjs",
     "test:shared": "node --test --experimental-test-isolation=none tests/*.test.ts",
     "test:browser": "node tests/browser.mjs",
     "test:eleven": "node tests/eleven-browser.mjs",
