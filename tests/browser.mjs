@@ -250,20 +250,26 @@ await withBrowser(async page => {
   assert.deepEqual(errors, [])
   await drill.close()
 
-  // History can arrive after the live snapshot. A 304 must still retry the missing steps.
+  // A changed live file can have the same epoch and byte length while history is unavailable.
   const snapshots = [{...epochs[0],hits:'1'}, {...epochs[1],hits:'0'}]
   const live = {...epochs[1], id:'test', total:1, rates:snapshots.map(s=>s.reception)}
+  const previous = '"watch-prev"'
   const etag = '"watch-test"'
   const validators = []
   await page.route('**/training.json', route => {
-    validators.push(route.request().headers()['if-none-match'])
-    return route.fulfill(validators.length === 1 ? {headers:{etag}, json:live} : {headers:{etag}, status:304})
+    const validator = route.request().headers()['if-none-match']
+    validators.push(validator)
+    if (validators.length === 1) return route.fulfill({headers:{etag:previous}, json:{...live, total:2}})
+    return route.fulfill(validator === etag ? {headers:{etag}, status:304} : {headers:{etag}, json:live})
   })
-  let retries = 0
-  await page.route('**/steps.json', route => route.fulfill({json:retries++ ? {id:'test', snapshots} : null}))
+  let historyReady = false
+  await page.route('**/steps.json', route => route.fulfill({json:historyReady ? {id:'test', snapshots} : null}))
   await page.goto('/watch.html?cloud=1')
+  await page.locator('#epoch', {hasText:'1 / 1'}).waitFor()
+  // A 304 must still retry the missing steps.
+  historyReady = true
   await page.locator('#review').waitFor()
-  assert.deepEqual(validators.slice(0,2), [undefined, etag])
+  assert.deepEqual(validators.slice(0,3), [undefined, previous, etag])
   // A finished training replay should stay still until another epoch is selected.
   await page.locator('#grid i', {hasText:'#3 intercepted'}).waitFor()
   const idle = await page.evaluate(async () => {

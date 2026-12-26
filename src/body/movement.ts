@@ -32,8 +32,8 @@ export function parseMovements(buffer: ArrayBuffer): Movements {
 }
 
 export async function loadMotion(name: 'actions' | 'recordings', error: string) {
-  const suffix = import.meta.env?.MOTION_SUFFIX
-  const url = '/motion/' + name + (suffix ?? '.bin')
+  const asset = import.meta.env?.MOTION_ASSETS?.[name]
+  const url = '/motion/' + name + (asset?.suffix ?? '.bin')
   async function download(options?: RequestInit) {
     const response = await fetch(url, options)
     if (!response.ok) throw new Error(error)
@@ -45,7 +45,7 @@ export async function loadMotion(name: 'actions' | 'recordings', error: string) 
     if (!(cause instanceof TypeError)) throw cause
     return download({ cache: 'reload' })
   })
-  return suffix ? unpackMotion(new Uint8Array(buffer)) : buffer
+  return asset ? unpackMotion(new Uint8Array(buffer), asset.checksum) : buffer
 }
 
 export async function loadMovements() {

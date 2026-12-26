@@ -2,8 +2,16 @@ export const footWidth = 13 // ankle, heel, forefoot, sole clearance and flat su
 export const actionWidth = (bones: string[]) => 3 + bones.length*4 + 2*footWidth
 
 type Header =
-  | { bones: string[], clips: Record<string, { count: number }> }
-  | { segments: { axes: unknown[] }[], clips: Record<string, number> }
+  | { bones: string[], scale: number, clips: Record<string, { count: number, hz: number }> }
+  | { segments: { axes: unknown[] }[], scale: number, hz: number, clips: Record<string, number> }
+
+// FNV-1a identifies the generator output across builds and catches accidental
+// damage, including a changed delta that still decodes to the right length.
+export function motionChecksum(bytes: Uint8Array) {
+  let hash = 2166136261
+  for (let i = 0; i < bytes.length; i++) hash = Math.imul(hash ^ bytes[i], 16777619)
+  return hash >>> 0
+}
 
 // Both generators write a byte-counted JSON header, then frames of int16s.
 // The header can end on an odd byte, including in the current recordings.
@@ -17,13 +25,16 @@ export function motionHeader<T>(bytes: Uint8Array) {
 
 export function motionLayout(bytes: Uint8Array) {
   const { data, start, header } = motionHeader<Header>(bytes)
+  if (!Number.isFinite(header.scale) || header.scale <= 0) throw new RangeError('Invalid motion scale')
   const width = 'bones' in header ? actionWidth(header.bones)
     : header.segments.reduce((n, segment) => n + segment.axes.length, 7) // root xyz and quaternion
   if (!Number.isSafeInteger(width) || width <= 0) throw new RangeError('Invalid motion frame width')
+  const clips = 'bones' in header ? Object.values(header.clips)
+    : Object.values(header.clips).map(count => ({ count, hz: header.hz }))
   let frames = 0
-  for (const clip of Object.values(header.clips)) {
-    const count = typeof clip === 'number' ? clip : clip.count
-    if (!Number.isSafeInteger(count) || count < 0) throw new RangeError('Invalid motion frame count')
+  for (const { count, hz } of clips) {
+    if (!Number.isFinite(hz) || hz <= 0) throw new RangeError('Invalid motion sample rate')
+    if (!Number.isSafeInteger(count) || count <= 0) throw new RangeError('Invalid motion frame count')
     frames += count
   }
   if (!frames) throw new RangeError('Missing motion frames')
@@ -32,7 +43,7 @@ export function motionLayout(bytes: Uint8Array) {
 
 // The build stores each channel in time order. Integrate twice modulo 2^16
 // to recover the exact samples, including jumps across clip boundaries.
-export function unpackMotion(bytes: Uint8Array) {
+export function unpackMotion(bytes: Uint8Array, expected: number) {
   const { data, start, width, frames } = motionLayout(bytes)
   if (width * frames > bytes.length - start) throw new RangeError('Truncated motion data')
   const raw = new Uint8Array(start + 2 * width * frames)
@@ -53,5 +64,6 @@ export function unpackMotion(bytes: Uint8Array) {
     }
   }
   if (cursor !== bytes.length) throw new RangeError('Unexpected trailing motion data')
+  if (motionChecksum(raw) !== expected) throw new RangeError('Motion data does not match this build')
   return raw.buffer
 }
