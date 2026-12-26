@@ -64,7 +64,12 @@ const labs = defineConfig({
     },
   }, packedMotion(['actions', 'recordings'])],
   build: {
-    rolldownOptions: { input: ['index.html', 'eleven.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html'] },
+    rolldownOptions: {
+      input: ['index.html', 'eleven.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html'],
+      // The simulation has no import-time effects. Keep unused engine imports
+      // from the recording and fixture modules out of shared viewer chunks.
+      treeshake: { moduleSideEffects: [{ test: /\/src\/small-match\/.*\.ts$/, sideEffects: false }] },
+    },
   },
 })
 
