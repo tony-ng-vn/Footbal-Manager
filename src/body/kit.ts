@@ -23,7 +23,6 @@ function trunk(y: number, x: number, z: number): Weight {
 }
 
 export function jersey(g: Surface) {
-  g.slot = 'shirt'
   // Two open armholes in a continuous shirt. The sleeve shares the whole
   // perimeter, including the armpit, so the deltoid can rotate freely.
   const sections = [

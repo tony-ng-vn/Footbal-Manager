@@ -44,7 +44,6 @@ export function studio(scene: T.Scene) {
   const sun = new T.DirectionalLight(0xfff4e7,2.34)
   sun.castShadow = true
   sun.shadow.mapSize.set(1024,1024)
-  sun.shadow.radius = 5
   sun.shadow.bias = -.00035
   sun.shadow.normalBias = .007
   const rim = new T.DirectionalLight(0xfff8eb,2.25)

@@ -1,3 +1,4 @@
+import { group } from './button-group.ts'
 import { createBallView, type Camera } from './ball-view.ts'
 import { BallReplay } from './ball-replay.ts'
 import { drawContact } from './contact-map.ts'
@@ -23,18 +24,6 @@ let replay: BallReplay
 let camera: Camera = 'Sideline'
 let rate = 1
 let last = 0
-
-function group<T extends string>(id: string, options: T[], select: (value: T) => void) {
-  const buttons = options.map(value => {
-    const button = document.createElement('button')
-    button.textContent = value
-    button.onclick = () => select(value)
-    el(id).append(button)
-    return button
-  })
-  return (active?: T) => buttons.forEach(button =>
-    button.setAttribute('aria-pressed', String(button.textContent === active)))
-}
 
 const presetNames = Object.keys(presets) as (keyof typeof presets)[]
 const showPreset = group('presets', presetNames, name => {

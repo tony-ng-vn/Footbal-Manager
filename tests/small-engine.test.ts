@@ -209,7 +209,6 @@ test('a ball pinched between two planted feet cannot spend the same swing twice'
   const { events } = simulate({ seed: 2, seconds: 3.7, brains: [contest, contest], motor: interrupted })
   for (const id of ['home-8', 'away-8']) {
     const strikes = events.filter(e => e.kind === 'strike' && e.player === id)
-    assert.equal(strikes.length, 2)
     // Already in contact, the impulse belongs to the new decision, never before it.
     assert.deepEqual(strikes.map(e => e.time), [3, 3.45])
     assert(events.some(e => e.kind === 'touch' && e.player === id))

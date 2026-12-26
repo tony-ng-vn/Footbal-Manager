@@ -11,6 +11,13 @@ import type { Runner, Sight, Team } from '../src/small-match/model.ts'
 const runner = (team: Team, number: number, x: number, y: number): Runner =>
   ({ id: team + '-' + number, number, team, x, y, keeper: false, facing: 0, vx: 0, vy: 0, speed: 0 })
 const read = () => squadBrain(0, 1, regulation, intensity, new Map())()
+
+function stationary(decide: ReturnType<typeof read>, self: Runner, others: Runner[], x: number, y: number, seconds: 1 | 2) {
+  const observe = (tick: number) => decide({ tick, self, others, justTouched: false, ball: { x, y, vx: 0, vy: 0 } })
+  let intent = observe(0)
+  for (let tick = 1; tick < seconds * TICK_HZ; tick++) intent = observe(tick)
+  return intent
+}
 // The wide defender has the ball and both contenders in view.
 // Keep the two lines of sight clear while varying just the relative distances.
 function scene(tick: number, us: number, them: number): Sight {
@@ -168,12 +175,9 @@ test('a deep defender can step when the vacated channel is covered, and hold if 
       const others = [player(team, 6, 3.5, -1), player(team, 3, -16, -15)]
       if (cover) others.push(player(team, 5, -15, 0), player(team, 2, -16, 16))
       if (threat) others.push(player(other, 7, -17, 8))
-      let move
-      for (let tick = 0; tick < 2 * TICK_HZ; tick++) {
-        move = decide({ tick, self, others, ball: { x: sign * 4, y: 0, vx: 0, vy: 0 }, justTouched: false })
-      }
-      assert.equal(move!.action, 'support')
-      return sign * move!.target.x
+      const move = stationary(decide, self, others, sign * 4, 0, 2)
+      assert.equal(move.action, 'support')
+      return sign * move.target.x
     }
     const released = build(true, false)
     assert(released > build(false, false) + 4, 'offer a midfield option when the area is protected')
@@ -188,12 +192,9 @@ test('an attacker checks the last line while waiting for the pass, in either dir
       const self = { ...runner(0, 9, sign * 16, sign * 15), facing: -sign * Math.PI / 2 }
       const others = [runner(0, 8, 4 * sign, -sign),
         runner(1, 4, line * sign, -12 * sign), runner(1, 5, (line + 3) * sign, -7 * sign)]
-      let intent
-      for (let tick = 0; tick < TICK_HZ; tick++) {
-        intent = decide({ tick, self, others, justTouched: false, ball: { x: 4 * sign, y: 0, vx: 0, vy: 0 } })
-      }
-      assert.equal(intent!.action, 'support')
-      return sign * intent!.target.x
+      const intent = stationary(decide, self, others, 4 * sign, 0, 1)
+      assert.equal(intent.action, 'support')
+      return sign * intent.target.x
     }
     assert(offer(12) <= 12, 'show on the playable side of a high line')
     assert(offer(23) > offer(12) + 5, 'follow the space offered by a deeper block')
@@ -238,12 +239,9 @@ test('a high outlet can leave a deep runner with the nearer line of defence', ()
   const others = [runner(0, 6, -16, 7), runner(0, 8, -3, 13),
     runner(1, 9, -11, 5), runner(1, 10, -2, 12)]
   self.facing = Math.PI / 2
-  let intent
-  for (let tick = 0; tick < TICK_HZ; tick++) {
-    intent = decide({ tick, self, others, justTouched: false, ball: { x: -2, y: 11.5, vx: 0, vy: 0 } })
-  }
-  assert.equal(intent!.action, 'cover')
-  assert(intent!.target.x > self.x, 'recover the outlet after being pulled back with cover in view')
+  const intent = stationary(decide, self, others, -2, 11.5, 1)
+  assert.equal(intent.action, 'cover')
+  assert(intent.target.x > self.x, 'recover the outlet after being pulled back with cover in view')
 })
 
 test('a few centimetres of separation do not pull a marker across two lanes', () => {
@@ -322,12 +320,9 @@ test('a midfielder finds a passing angle around a screen and leaves room for a t
       self.facing = Math.atan2(-self.y, -self.x)
       const others = [runner(0, 6, -.6 * sign, .3 * sign), runner(1, 7, 8 * sign, y * sign)]
       if (occupied !== undefined) others.push(runner(0, 7, 15.5 * sign, occupied * sign))
-      let intent
-      for (let tick = 0; tick < 2 * TICK_HZ; tick++) {
-        intent = decide({ self, others, tick, ball: { x: 0, y: 0, vx: 0, vy: 0 }, justTouched: false })
-      }
-      assert.equal(intent!.action, 'support')
-      const point = intent!.target
+      const intent = stationary(decide, self, others, 0, 0, 2)
+      assert.equal(intent.action, 'support')
+      const point = intent.target
       const gap = Math.abs(8 * point.y - y * point.x) / Math.hypot(point.x, point.y)
       return { gap, move: Math.hypot(point.x - self.x, point.y - self.y), y: sign * point.y }
     }
@@ -390,12 +385,9 @@ test('limited onside space preserves different support depths in a wide attack',
       const self = { ...runner(0, number, 24 * sign, 0), facing: sign === 1 ? 0 : Math.PI }
       const others = [runner(0, 2, 37 * sign, 31 * sign),
         runner(1, 4, 42 * sign, 13 * sign), runner(1, 5, 46 * sign, 6 * sign)]
-      let intent
-      for (let tick = 0; tick < 2 * TICK_HZ; tick++) {
-        intent = decide({ tick, self, others, justTouched: false, ball: { x: 37 * sign, y: 30 * sign, vx: 0, vy: 0 } })
-      }
-      assert.equal(intent!.action, 'support')
-      return sign * intent!.target.x
+      const intent = stationary(decide, self, others, 37 * sign, 30 * sign, 2)
+      assert.equal(intent.action, 'support')
+      return sign * intent.target.x
     }
     const drop = offer(.29), advanced = offer(.57)
     assert(advanced <= 42)

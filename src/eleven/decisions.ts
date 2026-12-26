@@ -110,7 +110,6 @@ function clearMiss({ self, ball, others }: Belief, sign: Direction, pitch: Groun
 }
 
 // Narrow the angle by advancing on the line between ball and goal centre.
-// With more space behind our line the keeper can offer a deeper passing outlet.
 function guard({ self, ball, restart }: Belief, sign: Direction, pitch: Ground): Intent {
   const goal = -sign * pitch.length / 2
   const depth = Math.max(0, sign * (ball!.x - goal))

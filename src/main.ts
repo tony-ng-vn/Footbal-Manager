@@ -1,3 +1,4 @@
+import { group } from './button-group.ts'
 import './style.css'
 import { LOOP_TICKS, sample, scenarios } from './fixtures.ts'
 import { Playback } from './playback.ts'
@@ -63,18 +64,6 @@ let angle: ViewAngle = 'Wide'
 let last = performance.now()
 let dirty = true
 
-function group<T extends string>(id: string, options: readonly T[], activate: (value: T) => void) {
-  const buttons = options.map(value => {
-    const button = document.createElement('button')
-    button.textContent = value
-    button.onclick = () => activate(value)
-    byId(id).append(button)
-    return button
-  })
-  return (active: string) => {
-    for (const button of buttons) button.setAttribute('aria-pressed', String(button.textContent === active))
-  }
-}
 const showLayout = group('layouts', ['3v3', ...layouts.map(s => s.name)], name => {
   if (name === '3v3') return location.assign('/?seed=42')
   load(layouts.find(s => s.name === name)!.id, clock.seed)

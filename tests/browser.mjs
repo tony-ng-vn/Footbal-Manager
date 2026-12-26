@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright-core'
-import { createServer } from 'vite'
+import { withBrowser } from '../tools/body-browser.mjs'
 import sharp from 'sharp'
 import { watch } from '../src/small-match/index.ts'
 import { TICK_HZ } from '../src/types.ts'
@@ -8,15 +7,7 @@ import { sample, scenarios } from '../src/fixtures.ts'
 import { recordPossession, startingWorld } from '../src/possession.ts'
 import epochs from '../research/intelligence/results/epochs.json' with {type:'json'}
 
-const server = await createServer({server:{host:'127.0.0.1', port:0, open:false}})
-let browser
-try {
-  await server.listen()
-  browser = await chromium.launch({
-    executablePath:process.env.GAME_CHROMIUM ?? '/usr/bin/chromium',
-    args:['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  })
-  const page = await browser.newPage({ viewport: { width:1280, height:800 } })
+await withBrowser(async page => {
   // Observe the live Three.js scene without adding a production debug API.
   await page.addInitScript(() => {
     window.__THREE_DEVTOOLS__ = new EventTarget()
@@ -35,10 +26,7 @@ try {
     })
     assert.equal(rendered, count, 'The match must use a shadowed footballer rig for each player')
   }
-  const errors = []
-  page.on('pageerror', e => errors.push(e.message))
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
-  await page.goto(server.resolvedUrls.local[0])
+  await page.goto('/')
   await page.waitForFunction(() => window.__MATCH__?.getState().tick > 0, undefined, {timeout:15000})
   const state = () => page.evaluate(() => window.__MATCH__.getState())
   const shot = async name => {
@@ -81,7 +69,7 @@ try {
   // Use the selectable link fallback so this test never writes to the OS clipboard.
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
   await page.click('#copy-frame')
-  await page.goto(await page.inputValue('#frame-link'))
+  await page.goto(new URL(await page.inputValue('#frame-link')).href)
   await page.waitForSelector('#panel')
   assert.equal((await state()).tick, tick)
   assert((await state()).paused)
@@ -219,7 +207,7 @@ try {
     if (pixels[i] > 190 && pixels[i+1] > 220 && pixels[i+2] < 115) trail++
   }
   assert(trail > 150, 'Expected a visible yellow trail after seeking')
-  await page.goto(server.resolvedUrls.local[0] + 'learn.html?seed=12690')
+  await page.goto('/learn.html?seed=12690')
   assert.equal(await page.getAttribute('#wait','aria-pressed'), 'true')
   await page.locator('#timeline').press('End')
   assert.match(await page.textContent('#status'), /#7 has kept/)
@@ -228,7 +216,7 @@ try {
   await page.locator('#timeline').press('End')
   assert.match(await page.textContent('#status'), /#3 has kept/)
   // Same opening, new evidence. The controller must be able to revise its plan.
-  await page.goto(server.resolvedUrls.local[0] + '?experiment=002&seed=110719')
+  await page.goto('/?experiment=002&seed=110719')
   await page.waitForFunction(() => window.__MATCH__)
   await page.locator('#seek').press('End')
   const revised = await trace()
@@ -251,7 +239,7 @@ try {
   })
   let retries = 0
   await page.route('**/steps.json', route => route.fulfill({json:retries++ ? {id:'test', snapshots} : null}))
-  await page.goto(server.resolvedUrls.local[0] + 'watch.html?cloud=1')
+  await page.goto('/watch.html?cloud=1')
   await page.locator('#review').waitFor()
   assert.deepEqual(validators.slice(0,2), [undefined, etag])
   // A finished training replay should stay still until another epoch is selected.
@@ -272,8 +260,4 @@ try {
   assert.deepEqual(idle, {paints:0, mutations:0})
   await page.click('#back')
   await page.locator('#grid i', {hasText:'#7 received'}).waitFor()
-  assert.deepEqual(errors,[])
-} finally {
-  await browser?.close()
-  await server.close()
-}
+}, undefined, { software: true })

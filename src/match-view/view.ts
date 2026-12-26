@@ -241,7 +241,6 @@ export async function mount() {
       })
       byId('marks').replaceChildren(...marks)
       enable(true)
-      events.disabled = !run.replay.events.length
       fit()
       last = 0
     } catch (e) { fail(e) }
@@ -260,7 +259,6 @@ export async function mount() {
     }
     text('score', frame.score.join(' - '))
     text('status', finished ? 'Full time' : paused ? 'Paused' : 'Playing')
-    byId('status').classList.toggle('playing', !paused)
     const control = frame.players.find(p => p.id === frame.control)
     const restart = frame.restart ? team[frame.restart.team] + ' ' + frame.restart.kind : ''
     text('control', restart || (control ? name(control) + ' in control' : 'Loose ball'))
@@ -567,7 +565,6 @@ export async function mount() {
   try {
     if (reducedMotion.matches) camera.value = 'Wide'
     if (view.flat) {
-      camera.disabled = true
       camera.replaceChildren(new Option('2D map'))
       camera.title = 'WebGL 2 unavailable. Showing an overhead map.'
     }

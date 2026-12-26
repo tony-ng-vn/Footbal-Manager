@@ -103,7 +103,6 @@ export class Trajectory {
       mark.position.copy(this.positions[i]).setY(.055)
       this.marks.add(mark)
     }
-    this.draw(0, true)
   }
 
   draw(index: number, showPrediction: boolean) {
@@ -132,14 +131,5 @@ export class Trajectory {
     for (let k = 0; k < this.bounces.length; k++) {
       this.marks.children[k].visible = showPrediction || this.bounces[k] <= t
     }
-  }
-
-  dispose() {
-    for (const mesh of [this.ball, this.shadow, this.locator, this.marker, this.past,
-      this.future, this.projection, this.drop]) {
-      mesh.geometry.dispose()
-      mesh.material.dispose()
-    }
-    this.group.clear()
   }
 }

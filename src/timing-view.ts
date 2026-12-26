@@ -14,7 +14,6 @@ const button = (id: string) => el<HTMLButtonElement>(id)
 const seek = el<HTMLInputElement>('seek')
 const epochs = el<HTMLInputElement>('epochs')
 const input = el<HTMLInputElement>('seed')
-const inspector = el('training-inspector')
 const params = new URLSearchParams(location.search)
 const firstSeed = Number(input.min)
 const percent = (n: number) => (100 * n).toFixed(1) + '%'
@@ -134,7 +133,6 @@ function example() {
   trial = timingTrial(seed, snapshots[epochs.valueAsNumber].weights)
   paint = drawPossession(el<HTMLCanvasElement>('field'), trial.samples)
   input.value = String(seed)
-  inspector.dataset.seed = String(seed)
   const end = trial.samples.length - 1
   el('duration').textContent = time(end)
   seek.max = String(end)
@@ -185,8 +183,6 @@ function validation(index: number) {
 function select(index: number, latest = false) {
   follow = latest
   validation(index)
-  inspector.dataset.id = feed!.id
-  inspector.dataset.epoch = String(index)
   example()
 }
 

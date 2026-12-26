@@ -1,10 +1,7 @@
 // A fresh production build, one real fixture and a minute of 1x Broadcast.
 // Include simulation on the worker in the measurement. No shared dev server.
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { extname } from 'node:path'
-import { chromium } from 'playwright-core'
-import { build } from 'vite'
+import { benchmarkPage } from './benchmark-page.mjs'
 import { TICK_HZ } from '../src/types.ts'
 import { reference } from '../src/eleven/match.ts'
 
@@ -14,26 +11,8 @@ if (seed?.trim() === '' || !Number.isSafeInteger(game.seed) || game.seed < 0 || 
   throw new RangeError('Expected an unsigned 32-bit seed.')
 const software = process.argv.includes('--software')
 const viewport = { width: 1280, height: 800 }
-const output = await build({ logLevel: 'error', build: { write: false } })
-const files = new Map((output[0] ?? output).output.map(file => [file.fileName, file]))
-files.set('motion/actions.bin', { source: await readFile('public/motion/actions.bin') })
-const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.bin':'application/octet-stream' }
-const browser = await chromium.launch({
-  executablePath: process.env.GAME_CHROMIUM || '/usr/bin/chromium',
-  args: software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],
-})
 
-try {
-  const page = await browser.newPage({ viewport, deviceScaleFactor: 1 })
-  const errors = []
-  page.on('pageerror', e => errors.push(e.message))
-  page.on('requestfailed', r => errors.push(r.url()))
-  await page.route('**/*', route => {
-    const path = new URL(route.request().url()).pathname.slice(1)
-    const file = files.get(path)
-    if (!file) return route.abort()
-    return route.fulfill({ body: file.type === 'chunk' ? file.code : file.source, contentType: types[extname(path)] })
-  })
+await benchmarkPage({ software, viewport, deviceScaleFactor: 1 }, async (page, errors, chromium) => {
   await page.goto('http://localhost/eleven.html?seed=' + game.seed)
   const stats = await page.evaluate(async ({ hz, watchdog }) => {
     const seek = document.querySelector('#seek')
@@ -90,7 +69,5 @@ try {
   assert.equal(stats.lens, 'Broadcast')
   assert.deepEqual(stats.buffer, [viewport.width, viewport.height])
   assert(stats.ticks > 50 && stats.tick >= 60 * TICK_HZ && stats.elapsedMs >= 58000)
-  console.log(JSON.stringify({ chromium: browser.version(), viewport, seed: game.seed, ...stats }))
-} finally {
-  await browser.close()
-}
+  console.log(JSON.stringify({ chromium, viewport, seed: game.seed, ...stats }))
+})
