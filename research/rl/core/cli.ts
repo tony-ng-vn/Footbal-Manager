@@ -9,7 +9,7 @@ import { ladder, type Entry } from './ladder.ts'
 import { paired } from './paired.ts'
 import { panel11, panel3 } from './plans.ts'
 import { defaultWorkers, runJobs } from './pool.ts'
-import { record, save } from './record.ts'
+import { record, recordClips, save, type RecordRequest } from './record.ts'
 import { experiments, range, seeds as owned, type Experiment, type Split } from './seeds.ts'
 import { readSpec, specArg, type Env, type TeamSpec } from './spec.ts'
 
@@ -100,18 +100,23 @@ if (command === 'play') {
     // Render every clip of a media.json into --out (a directory).
     const dir = dirname(resolve(v.media)), manifest = JSON.parse(readFileSync(v.media, 'utf8'))
     const out = need(v.out, 'out')
+    const outputs: { file: string, request: RecordRequest }[] = []
     for (const clip of manifest.clips) {
       for (const half of ['left', 'right'] as const) {
         const part = clip[half]
         if (!part) continue
-        const replay = await record({ env: clip.env, home: readSpec(part.home, dir), away: readSpec(part.away, dir),
-          seed: clip.seed, from: clip.from, to: clip.to, experiment: manifest.experiment, sample: manifest.sample,
-          halfSeconds: clip.halfSeconds, label: part.label, caption: clip.caption, focus: clip.focus, gaze: clip.gaze })
         const file = join(out, `${clip.id}.${half}.json.gz`)
-        save(file, replay)
-        console.error(`wrote ${file} (${replay.frames.length} frames, ${part.label})`)
+        outputs.push({ file, request: {
+          env: clip.env, home: readSpec(part.home, dir), away: readSpec(part.away, dir), seed: clip.seed,
+          from: clip.from, to: clip.to, experiment: manifest.experiment, sample: manifest.sample,
+          halfSeconds: clip.halfSeconds, label: part.label, caption: clip.caption, focus: clip.focus, gaze: clip.gaze,
+        } })
       }
     }
+    await recordClips(outputs, (file, replay) => {
+      save(file, replay)
+      console.error(`wrote ${file} (${replay.frames.length} frames, ${replay.meta.label})`)
+    })
   } else {
     const replay = await record({ env, home: v.home ? specArg(v.home) : defaultSpec,
       away: v.away ? specArg(v.away) : (env === '3v3' ? defaultSpec : panel11.intensity), seed: number(need(v.seed, 'seed'), 'seed')!,
