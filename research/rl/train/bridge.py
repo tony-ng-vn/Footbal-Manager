@@ -47,6 +47,8 @@ class Bridge:
         self.workers = workers or default_workers()
         if self.workers < 1:
             raise ValueError("Expected a positive worker count")
+        if os.environ.get("FM_COMPUTE_SLOT"):
+            self.workers = 1
         self.cmd = ["nice", "-n", "10", node, "--no-warnings", "research/rl/core/serve.ts"]
         self.procs: list[subprocess.Popen] = []
         self.closed = False

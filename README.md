@@ -146,7 +146,7 @@ An explicit `--wait` takes priority over the environment. Use `FM_COMPUTE_WAIT=0
 Exit 75 with a "not started" message means the queue limit expired before launch.
 Admission time goes to stderr. The command keeps its exit status and has no runtime timeout from this wrapper.
 Set an outer timeout long enough for both waiting and execution. Schedule short resumable batches so others can run.
-The wrapper sets RL and common numerical thread defaults to one. Pass explicit worker limits to programs with their own flags.
+The wrapper sets RL, common numerical, Rayon and Go thread defaults to one. The Python and TypeScript match pools cap explicit worker requests at one while scheduled. Pass explicit worker limits to programs with their own flags.
 Only cooperating foreground jobs that keep the inherited lock descriptor participate. Do not wrap watch servers, detached processes or a second queued command.
 This does not check system load or replace external resource limits.
 
