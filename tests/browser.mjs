@@ -228,6 +228,28 @@ await withBrowser(async page => {
   assert.deepEqual(committed.timing.observed,revised.timing.observed)
   assert.equal(committed.control,'away-3')
 
+  // Keep the expected network errors off the clean page's console.
+  const drill = await page.context().browser().newPage()
+  const errors = []
+  drill.on('pageerror', error => errors.push(error.message))
+  const requests = []
+  await drill.route('**/src/forecast-trial.ts*', route => {
+    requests.push(route.request().url())
+    return requests.length === 2 ? route.continue() : route.abort('connectionreset')
+  })
+  await drill.goto(page.url())
+  await drill.waitForFunction(() => window.__MATCH__)
+  await drill.locator('#seek').press('End')
+  assert.deepEqual(await drill.evaluate(() => window.__MATCH__.getPossession()), revised)
+  assert.equal(requests.length, 2)
+  assert.equal(requests[0], requests[1])
+  await drill.reload()
+  await drill.getByRole('alert').waitFor()
+  assert.match(await drill.textContent('#error'), /Reload/)
+  assert.equal(requests.length, 4)
+  assert.deepEqual(errors, [])
+  await drill.close()
+
   // History can arrive after the live snapshot. A 304 must still retry the missing steps.
   const snapshots = [{...epochs[0],hits:'1'}, {...epochs[1],hits:'0'}]
   const live = {...epochs[1], id:'test', total:1, rates:snapshots.map(s=>s.reception)}

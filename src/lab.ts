@@ -27,16 +27,19 @@ if (webgl) {
   document.head.append(motion)
 }
 
-if (mode === 'drill') await import('./main.ts')
-else {
-  // Both renderers re-export the controls so Vite can preload the chosen
-  // renderer and playback together, alongside any motion download.
-  try {
+try {
+  if (mode === 'drill') await import('./main.ts')
+  else {
+    // Both renderers re-export the controls so Vite can preload the chosen
+    // renderer and playback together, alongside any motion download.
     const { mount, scene } = await (webgl ? import('./match-view/scene.ts') : import('./match-view/map.ts'))
     await mount(scene)
-  } catch {
-    const error = document.getElementById('error')!
-    error.textContent = 'Unable to load this match. Reload to try again.'
+  }
+} catch {
+  const error = document.getElementById('error')!
+  // Drill startup may already have explained a WebGL or player motion failure.
+  if (error.hidden) {
+    error.textContent = `Unable to load this ${mode}. Reload to try again.`
     error.hidden = false
   }
 }

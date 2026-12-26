@@ -22,9 +22,10 @@ const players = matchPlayers().catch(error => {
   throw error
 })
 const params = new URLSearchParams(location.search)
-// Wait for valid motion, then overlap the forecast transfer with scene setup.
+const loadForecast = () => import('./forecast-trial.ts')
+// After valid motion, retry only a failed forecast download, never scene setup.
 const [mixed, view] = await Promise.all([
-  params.get('experiment') === '002' ? players.then(() => import('./forecast-trial.ts')) : null,
+  params.get('experiment') === '002' ? players.then(() => loadForecast().catch(loadForecast)) : null,
   players.then(cast => createView(canvas, cast)),
 ])
 const variants:readonly string[] = mixed?.variants ?? stages
