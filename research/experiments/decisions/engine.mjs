@@ -26,7 +26,7 @@ export async function loadEngine() {
     const path = readFileSync(race, 'utf8')
     const anchor = 'delay = 0) {\n  const runner = atRelease(receiver, delay)'
     assert.equal(path.split(anchor).length, 2)
-    writeFileSync(race, path.replace(anchor,
+    writeFileSync(race, path.replace('function atRelease(', 'export function atRelease(').replace(anchor,
       'delay = 0, receiverDelay = delay) {\n  const runner = atRelease(receiver, receiverDelay)'))
     const engine = join(cwd, 'src/small-match/engine.ts')
     const source = readFileSync(engine, 'utf8')
@@ -35,8 +35,8 @@ export async function loadEngine() {
     writeFileSync(engine, source.replace(marker, 'globalThis.passProbe?.before(tick, events)\n    ' + marker))
     const { match, reference } = await import(pathToFileURL(join(cwd, 'src/eleven/match.ts')))
     const { TICK_HZ } = await import(pathToFileURL(join(cwd, 'src/types.ts')))
-    const { passPath } = await import(pathToFileURL(race))
-    return { match, reference, hz: TICK_HZ, passPath }
+    const { passPath, atRelease } = await import(pathToFileURL(race))
+    return { match, reference, hz: TICK_HZ, passPath, atRelease }
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }
