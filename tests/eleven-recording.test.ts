@@ -3,18 +3,21 @@ import test from 'node:test'
 import { Quaternion, Vector3 } from 'three'
 import { ballOrientation } from '../src/eleven-view/ball.ts'
 import { substeps } from '../src/small-match/engine.ts'
+import type { Belief } from '../src/small-match/model.ts'
 import { match, reference } from '../src/eleven/match.ts'
-import { Archive, record } from '../src/eleven/recording.ts'
+import { Archive, record, traceStep } from '../src/eleven/recording.ts'
 import { strip } from '../src/eleven-view/presentation.ts'
 import { TICK_HZ } from '../src/types.ts'
 
 test('uneven chunks preserve every event, final frame and private sightings through halftime', () => {
   const config = reference(20261220)
   config.halfSeconds = 11
-  const gaze = new Map<number, Map<string, number | undefined>>()
+  const seeks = [0, 36, 37, 199, 200, 219, 220, 240, 440, 6, 0]
+  const views = new Map<number, Map<string, Belief>>()
   const expected = [...match(config, { observe(view) {
-    if (!gaze.has(view.tick)) gaze.set(view.tick, new Map())
-    gaze.get(view.tick)!.set(view.self.id, view.gaze)
+    if (!seeks.some(t => view.tick <= t && t - view.tick < traceStep)) return
+    if (!views.has(view.tick)) views.set(view.tick, new Map())
+    views.get(view.tick)!.set(view.self.id, view)
   } })]
   for (const chunk of [37, 200]) {
     const archive = new Archive()
@@ -22,7 +25,7 @@ test('uneven chunks preserve every event, final frame and private sightings thro
     assert.deepEqual(archive.events, expected.flatMap(s => s.events))
     assert.deepEqual(archive.changes, expected.flatMap(s => s.changes))
     assert.deepEqual(archive.final, expected.at(-1)!.frame)
-    for (const tick of [0, 36, 37, 199, 200, 219, 220, 240, 440, 6, 0]) {
+    for (const tick of seeks) {
       const sample = archive.frame(tick)
       const frame = expected[tick].frame
       assert.equal(sample.tick, tick)
@@ -32,13 +35,23 @@ test('uneven chunks preserve every event, final frame and private sightings thro
         assert.equal(player.id, frame.players[i].id)
         const eyes = sample.beliefs[i]
         assert.equal(eyes.self.id, player.id)
-        assert.equal(eyes.gaze, Math.fround(gaze.get(tick)!.get(player.id)!))
+        assert.equal(eyes.gaze, Math.fround(views.get(tick)!.get(player.id)!.gaze!))
         assert(Math.abs(player.x - frame.players[i].x) < .00001)
         assert(Math.abs(sample.boots[i].phase - frame.boots[i].phase) < .00001)
         const decision = archive.inspect(tick, i)
-        assert.equal(decision.gaze, Math.fround(gaze.get(decision.tick)!.get(player.id)!))
-        assert(decision.tick <= tick && tick - decision.tick < 4)
-        assert.equal(decision.reason, expected[decision.tick].frame.intents[i].reason)
+        assert(decision.tick <= tick && tick - decision.tick < traceStep)
+        const { gaze, ball, others } = views.get(decision.tick)!.get(player.id)!
+        assert.equal(decision.gaze, Math.fround(gaze!))
+        assert.deepEqual(decision.ball, ball && {
+          age: Math.fround(ball.age), x: Math.fround(ball.x), y: Math.fround(ball.y),
+          vx: Math.fround(ball.vx), vy: Math.fround(ball.vy),
+        })
+        assert.deepEqual(new Map(decision.tracks.map(p => [p.id, p.age])), new Map(others.map(p => [p.id, p.age])))
+        const plan = expected[decision.tick].frame.intents[i]
+        assert.equal(decision.reason, plan.reason)
+        assert.equal(decision.swing, Math.fround(plan.swing))
+        assert.equal(decision.chosenAt, plan.chosenAt)
+        assert.deepEqual(decision.aim, plan.aim && { x: Math.fround(plan.aim.x), y: Math.fround(plan.aim.y) })
         assert(!decision.tracks.some(p => p.id === player.id))
       }
     }
