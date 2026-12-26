@@ -24,8 +24,9 @@ async function instrument() {
 
 export const replay = await instrument()
 
-export function fixture(seed: number, swap: boolean) {
+export function fixture(seed: number, swap: boolean, reverse = false) {
   const game = reference(seed)
+  if (reverse) game.teams.reverse()
   if (swap) {
     const roster = game.teams[1].roster
     const a = roster.find(p => p.number === 7)!, b = roster.find(p => p.number === 11)!
@@ -91,7 +92,30 @@ export function visits(pitch: Fixture['pitch']) {
   }
 }
 
-export function branch(game: Fixture, arm: string) {
+// Only public prefix information is visible to the policy. The fixture plan
+// is still the initial plan because makeCoach mutates its private clone.
+export function summary(game: Fixture, score: number[], views: CoachView[], proposal: Adjustment) {
+  const { tick, ...now } = views.at(-1)!
+  const { roles: _, ...plan } = game.teams[0].plan
+  function phase(side: 'us' | 'them') {
+    const recent = views.filter(v => v.tick > tick - 30 * TICK_HZ &&
+      v.possession === side && v.progress < 0).slice(-6)
+    return {
+      seen: recent.length,
+      risk: recent.filter(v => side === 'us' ? v.pressure >= 2 : v.behind > 0).length,
+      oldestAgeS: recent.length ? (tick - recent[0].tick) / TICK_HZ : null
+    }
+  }
+  return {
+    v: 1, period: 1, secondsLeft: 2 * game.halfSeconds - tick / TICK_HZ, goalDiff: score[0] - score[1],
+    plan, baseline: { support: plan.support, line: plan.line }, now, buildUp: phase('us'), defence: phase('them'),
+    cooldownS: 0, allowed: ['hold', proposal.key === 'support' ? 'support_plus_3m' : 'line_minus_4m']
+  }
+}
+
+export type State = ReturnType<typeof summary>
+
+export function branch(game: Fixture, arm: string, capture?: (state: State) => void) {
   // A fork always starts from kickoff. Never seek the viewer or clone just the bodies.
   assert(game.halfSeconds > 540, 'This opening pilot must finish before halftime')
   assert(menu.includes(arm))
@@ -125,6 +149,7 @@ export function branch(game: Fixture, arm: string) {
       }
       const elapsed = (frame.tick - proposal.tick) / TICK_HZ
       if (elapsed === 0) {
+        capture?.(summary(game, frame.score, views, proposal))
         // The frame already has this tick's new intentions. Hash only pre-action data.
         const { intents: _, ...physical } = frame
         prefix = hash.update(JSON.stringify({ physical, events, views, proposal })).digest('hex')

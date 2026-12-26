@@ -2,14 +2,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { menu, type branch } from './replay.ts'
+import { mean } from '../rl/core/stats.ts'
+import { best, score, net } from './scoring.ts'
 
 type Row = NonNullable<ReturnType<typeof branch>> & { seed: number, swap: boolean }
-type Window = Row['windows'][number]
-const net = (pair: number[]) => pair[0] - pair[1]
-const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length
-const score = (w: Window) => w.territory + (net(w.shots) + .5 * net(w.entries)) * 60 / w.seconds
-const best = (values: number[]) => values.indexOf(Math.max(...values))
-
 const records: (Row | { seed: number, swap: boolean, missing: true })[] =
   readFileSync(process.argv[2], 'utf8').trim().split('\n').map(line => JSON.parse(line))
 const games: Row[][] = []
