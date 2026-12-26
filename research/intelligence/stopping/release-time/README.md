@@ -83,7 +83,8 @@ The [strike comparison](clearance/README.md) scores the same movement estimates 
 ## Reproduce the pilot
 
 The replay script extracts the original probes and tests from the Git revisions for each stage.
-Use a full clone. To inspect the last checkout copies separately, run this from the repository root.
+Run `bash research/intelligence/stopping/release-time/reproduce.sh --test` to check all stages without running the matches.
+To inspect the last checkout copies separately, run this from the root of a full clone.
 
 ```sh
 snapshot=$(mktemp -d)

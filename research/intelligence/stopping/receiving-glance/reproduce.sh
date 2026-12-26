@@ -4,17 +4,11 @@ set -eo pipefail
 trace=
 mode=
 usage() {
-  echo "Usage: bash $0 [--options|--choices|--scores|--windows|--execution|--delay|--sightings PATH/TO/openings.jsonl | --omissions|--matched|--components PATH/TO/SIGHTING_RUN]" >&2
+  echo "Usage: bash $0 [--test | --options|--choices|--scores|--windows|--execution|--delay|--sightings PATH/TO/openings.jsonl | --omissions|--matched|--components PATH/TO/SIGHTING_RUN]" >&2
   exit 2
 }
 if (( $# )); then
-  [[ $# == 2 ]] || usage
   mode=$1
-  if [[ $mode == --omissions || $mode == --matched || $mode == --components ]]; then
-    [[ -f "$2/approaches.json" && -f "$2/sightings.json" ]] || usage
-  else
-    [[ -f "$2" ]] || usage
-  fi
   # The observation stages verify their predecessors. The delay experiment
   # branches from the original trace and checks both execution controls.
   case $mode in
@@ -27,11 +21,21 @@ if (( $# )); then
     --sightings) stage=7 diagnostic=354fb7e7f4205306570eebff582a5baf90e8ecd5 ;;
     --omissions) stage=8 diagnostic=ea5eb203b627e33fe6c20a548bc87abe5b7f1e3d ;;
     --matched)   stage=9 diagnostic=0c17a88b4db762171cec7b6db0f94a4737957396 ;;
-    --components) stage=10 diagnostic=af93ff29145cd39e5f5d144fda29bb1e368e663d ;;
+    --components|--test) stage=10 diagnostic=af93ff29145cd39e5f5d144fda29bb1e368e663d ;;
     *) usage ;;
   esac
-  trace=$2
-  [[ $trace = /* ]] || trace=$PWD/$trace
+  if [[ $mode == --test ]]; then
+    [[ $# == 1 ]] || usage
+  else
+    [[ $# == 2 ]] || usage
+    trace=$2
+    [[ $trace = /* ]] || trace=$PWD/$trace
+    if (( stage >= 8 )); then
+      [[ -f "$trace/approaches.json" && -f "$trace/sightings.json" ]] || usage
+    else
+      [[ -f "$trace" ]] || usage
+    fi
+  fi
 fi
 cd "$(dirname "${BASH_SOURCE[0]}")/../../../.."
 source cloud/env.sh
@@ -42,7 +46,7 @@ new=4d0273017e74dd2d06c6bae9e62080e8775479d8
 support=4eeb573832402a9cfa46106d6fe82f7f53062977
 study=70f3876d6cf20002060c072a222454b85be76731
 refs=("$old" "$new" "$support" "$study")
-if [[ -n $trace ]]; then refs+=("$diagnostic"); fi
+if [[ -n $mode ]]; then refs+=("$diagnostic"); fi
 for ref in "${refs[@]}"; do
   if ! git cat-file -e "$ref^{commit}" 2>/dev/null; then
     echo "Missing study revision $ref. See $lab/README.md for the read-only fetch." >&2
@@ -52,21 +56,8 @@ done
 test "$(git rev-parse "$new^")" = "$old"
 mkdir -p artifacts
 out=$(mktemp -d artifacts/receiving-glance.XXXXXXXX)
-if [[ $mode == --components ]]; then
-  echo "Saving the fixed choice comparison to $out"
-elif [[ $mode == --matched ]]; then
-  echo "Saving the matched sighting comparison to $out"
-elif [[ $mode == --omissions ]]; then
-  echo "Saving the opponent removal study to $out"
-elif [[ $mode == --sightings ]]; then
-  echo "Saving the opponent sighting comparison to $out"
-elif [[ $mode == --delay ]]; then
-  echo "Saving the delayed glance comparison to $out"
-elif [[ -n $trace ]]; then
-  echo "Saving the option comparison to $out"
-else
-  echo "Saving the pilot to $out"
-fi
+kind=${mode#--}
+echo "Saving ${kind:-pilot} output to $out"
 mkdir "$out/source" "$out/glance"
 git archive "$old" -- src package.json research/small-match/evaluation | tar -xf - -C "$out/source"
 git archive "$new" -- src package.json | tar -xf - -C "$out/glance"
@@ -93,7 +84,7 @@ check_sources
 git archive "$study" -- "$lab" | tar -xf - -C "$out/source"
 nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab"/*.test.ts
 nice -n 10 node --single-threaded "$out/source/$lab/probes.ts"
-if [[ -n $trace ]]; then
+if [[ -n $mode ]]; then
   report=("$out" --trace "$trace")
   git archive "$diagnostic" -- "$lab/options" | tar -xf - -C "$out/source"
   if (( stage >= 2 )); then
@@ -150,7 +141,7 @@ if [[ -n $trace ]]; then
       restrict "$path" > "$timed"
     done
     nice -n 10 node --single-threaded --test --test-concurrency=1 "$study_dir"/*.test.ts
-    if [[ $mode == --omissions || $mode == --matched || $mode == --components ]]; then
+    if (( stage >= 8 )); then
       git archive "$diagnostic" -- "$lab/sightings" "$lab/omissions" | tar -xf - -C "$out/source"
       study_dir=$out/source/$lab/omissions
       filter_memory() { awk -f "$study_dir/memory.awk" "$1"; }
@@ -160,12 +151,11 @@ if [[ -n $trace ]]; then
         filter_memory "$path" > "$sibling"
       done
       nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/sightings"/*.test.ts "$study_dir"/*.test.ts
-      kind=${mode#--}
-      if [[ $kind == matched || $kind == components ]]; then
+      if (( stage >= 9 )); then
         git archive "$diagnostic" -- "$lab/matched" | tar -xf - -C "$out/source"
         nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/matched"/*.test.ts
       fi
-      if [[ $kind == components ]]; then
+      if (( stage == 10 )); then
         git archive "$diagnostic" -- "$lab/components" | tar -xf - -C "$out/source"
         alt_meter=$out/glance/src/small-match/value-probe.ts
         test ! -e "$alt_meter"
@@ -173,6 +163,7 @@ if [[ -n $trace ]]; then
         record_glance > "$alt_meter"
         nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/components"/*.test.ts
       fi
+      if [[ $mode == --test ]]; then exit 0; fi
       nice -n 10 node --single-threaded "$out/source/$lab/$kind/check.ts" "$trace" "$out"
       check_sources
       observe_choices "$decisions" | cmp - "$alt_observer"
