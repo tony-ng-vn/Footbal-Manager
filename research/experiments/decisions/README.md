@@ -189,3 +189,9 @@ receiver before another player intervened. That pass hit a different teammate.
 [Compare normal changes of mind with keeping an offered receiver](switches.md).
 Of 27 departures, 22 followed a change in interception risk. Four followed
 expiry while the original teammate still offered a lower-risk pass.
+
+## C3.2D. Did the interception alert help?
+
+[Replay one risk crossing at a time](risk.md). Skipping the alert produced
+five clean deliveries to the requested teammate by six seconds. The same
+number of plays reached any teammate first, with three gains and three losses.
