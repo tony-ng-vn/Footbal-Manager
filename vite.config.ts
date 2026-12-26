@@ -34,7 +34,7 @@ async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
   res.end(body)
 }
 
-export default defineConfig({
+const labs = defineConfig({
   // Live monitors read files on demand. Training and tool caches can contain
   // many thousands of files that never participate in browser hot reload.
   server: { watch: { ignored: ['**/artifacts/**', '**/.venv/**', '**/cloud/.tools/**'] } },
@@ -62,8 +62,17 @@ export default defineConfig({
       server.middlewares.use('/training.json', (req, res) => serve(req, res, liveFile))
       server.middlewares.use('/steps.json', (req, res) => serve(req, res, 'artifacts/intelligence/steps.json'))
     },
-  }, packedMotion],
+  }, packedMotion(['actions', 'recordings'])],
   build: {
     rolldownOptions: { input: ['index.html', 'eleven.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html'] },
   },
 })
+
+export default defineConfig(({ mode }) => mode === 'match' ? {
+  plugins: [packedMotion(['actions'])],
+  build: {
+    outDir: 'artifacts/build/match',
+    copyPublicDir: false,
+    rolldownOptions: { input: ['eleven.html'] },
+  },
+} : labs)

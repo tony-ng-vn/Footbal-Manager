@@ -22,6 +22,10 @@ In Tactical, select a shirt number to see that player's information and intentio
 The simulation runs through two 45-minute halves with a change of ends.
 Keepers use their feet, touchline restarts are kicked, and fouls and cards are outside the current rules.
 
+Run `npm run build:match` to type-check the 11v11 viewer and its worker and bundle them without the research directory.
+Serve `artifacts/build/match` at the site root and open `/eleven.html`.
+The full `npm run build` still checks the labs and writes to `dist`.
+
 See the [viewing guide](docs/match-lab.md#watch-the-autonomous-match) for inspection, headless runs and replay checks.
 The development server also serves [Match Lab](http://127.0.0.1:5188/) with 3v3, possession drills and scripted previews.
 
