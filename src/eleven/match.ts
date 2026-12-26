@@ -91,7 +91,6 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
   return { tick: state.tick, possession, pressure, behind, progress: sign * ball.x / (pitch.length / 2) }
 }
 
-// `tune` is an optional research wrapper per team. Without it the match is unchanged.
 export function* match(fixture: Fixture, options: { observe?: Observe, seconds?: number, turn?: ReadTurn,
   tune?: [Tune | undefined, Tune | undefined] } = {}): Generator<MatchSample> {
   const { seed, pitch, teams, halfSeconds } = fixture

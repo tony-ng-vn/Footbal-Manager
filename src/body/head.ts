@@ -101,7 +101,6 @@ function eyes(g: Surface, s: number) {
 }
 
 function features(g: Surface) {
-  g.slot = 'skin'
   for (const s of [-1,1]) {
     const dark = [6,8,10,12,14].map(x=>{
       const h = -45+(x-10)*.35+.3*bell((x-10)/2)

@@ -3,14 +3,14 @@ import { createServer } from 'vite'
 
 // All browser checks use a local origin and the same WebGL implementation.
 // BODY_GPU=1 leaves GPU selection to Chromium on a hardware test machine.
-export async function withBrowser(run, viewport = {width:1280,height:800}) {
+export async function withBrowser(run, viewport = {width:1280,height:800}, { software = !process.env.BODY_GPU } = {}) {
   const server = await createServer({server:{host:'127.0.0.1',port:0,open:false}})
   let browser
   try {
     await server.listen()
     browser = await chromium.launch({
       executablePath:process.env.GAME_CHROMIUM ?? '/usr/bin/chromium',
-      args:process.env.BODY_GPU ? [] : ['--use-angle=swiftshader','--enable-unsafe-swiftshader'],
+      args:software ? ['--use-angle=swiftshader','--enable-unsafe-swiftshader'] : [],
     })
     const page = await browser.newPage({viewport,baseURL:server.resolvedUrls.local[0]})
     const errors = []

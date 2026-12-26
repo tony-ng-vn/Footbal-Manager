@@ -81,13 +81,11 @@ time { margin-left:8px; font-weight:650 }
 @media(max-width:680px) {
   :root { --bar:54px }
   header,#controls { grid-template-columns:auto auto; justify-content:space-between; padding-block:8px }
-  .badge { display:block; font-size:11px; padding-left:8px; margin:0 }
   h1 { font-size:17px }
   .brand svg { width:28px }
   #layouts { grid-row:2; grid-column:1/-1; justify-content:space-evenly }
   #layouts button { flex:auto }
   #inspect span,.duration { display:none }
-  #controls { row-gap:0 }
   .transport { display:contents }
   #controls { grid-template-columns:auto auto auto 1fr auto; gap:4px }
   #speeds { grid-column:1/-1; grid-row:2; justify-content:space-evenly; margin:5px 0 0 }
@@ -102,7 +100,6 @@ time { margin-left:8px; font-weight:650 }
 .tools { display:flex; align-items:center; justify-self:end; gap:12px }
 .tools a { font-size:13px; font-weight:600; text-decoration:none; color:var(--accent); white-space:nowrap }
 .tools a:hover { text-decoration:underline }
-@media(max-width:420px), (min-width:901px) and (max-width:975px) { .badge { display:none } }
 #shirts span, #readout {
   position:absolute; background:#101719ed; border-radius:8px; pointer-events:none;
   font-size:13px; font-weight:650; font-variant-numeric:tabular-nums;
@@ -118,7 +115,6 @@ time { margin-left:8px; font-weight:650 }
 #decision { font-size:13px; color:inherit }
 #decision:empty { display:none }
 @media(max-width:1050px) {
-  .badge { display:none }
   #layouts button { min-width:0; padding:0 8px }
 }
 #timing:not([hidden]) {
@@ -141,9 +137,6 @@ header:has(#timing:not([hidden])) { padding-top:12px }
 #observed { margin-top:8px; font-size:13px }
 @media(max-width:960px) {
   #choices { order:1; width:100% }
-}
-@media(max-width:760px) {
-  #layouts button { padding-inline:4px; font-size:12px; white-space:nowrap }
 }
 @media(max-width:540px) {
   #timing:not([hidden]) { justify-content:center; padding-block:6px; gap:4px }

@@ -140,7 +140,6 @@ await withBrowser(async page=>{
   const before = await snapshot()
   await page.click('#inspect')
   await page.check('#detailed')
-  await page.waitForFunction(()=>!document.querySelector('#detailed').disabled)
   assert(await page.isChecked('#detailed'))
   assert.deepEqual(await snapshot(),before)
   await page.click('#close')

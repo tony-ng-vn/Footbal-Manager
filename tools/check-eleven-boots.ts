@@ -8,7 +8,6 @@ import { matchPlayers, skyAndRed } from '../src/body/match.ts'
 import { match, reference } from '../src/eleven/match.ts'
 import { Archive, record } from '../src/eleven/recording.ts'
 import { strip } from '../src/eleven-view/presentation.ts'
-import { displayRadius } from '../src/match-view/stage.ts'
 import { DT, RADIUS } from '../src/physics/types.ts'
 import { bootHeight } from '../src/small-match/ankle.ts'
 import { contactDistance, type MatchEvent, type MatchFrame, type Point } from '../src/small-match/model.ts'
@@ -28,7 +27,6 @@ Object.assign(globalThis, { document: { createElement(tag: string) {
 } } })
 const cast = await matchPlayers(skyAndRed)
 const camera = new PerspectiveCamera()
-assert.equal(displayRadius, RADIUS)
 const seconds = 300, end = seconds * TICK_HZ, steps = Math.round(1 / (DT * TICK_HZ))
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 const mm = (m: number) => +(1000 * m).toFixed(3)

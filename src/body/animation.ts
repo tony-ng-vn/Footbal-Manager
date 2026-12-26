@@ -158,7 +158,6 @@ export class Animator {
       const duration = action.getClip().duration
       // Integrate cadence on the fixed clock rather than accumulating render
       // time. All moving tracks arrive at the same support phase on each tick.
-      action.timeScale = key==='Idle'||key==='Kick' ? 1 : p.cadence*duration
       action.time = key==='Idle' ? p.idle : key==='Kick' ? Math.max(0,p.kick) : p.phase*duration
     }
     this.mixer.update(0)
