@@ -96,7 +96,8 @@ function cpuMilliseconds(start: NodeJS.CpuUsage) {
   return (user + system) / 1000
 }
 
-export function run3(teams: [Loaded, Loaded], seed: number, options: PlayOptions = {}): Played {
+export function run3(teams: [Loaded, Loaded], seed: number, options: PlayOptions = {},
+  decisionFrames?: MatchFrame[]): Played {
   const seconds = options.seconds ?? 60
   if (options.audit && seconds !== 60) throw new RangeError('The shared replay audit expects 60 seconds')
   const started = process.cpuUsage()
@@ -113,7 +114,18 @@ export function run3(teams: [Loaded, Loaded], seed: number, options: PlayOptions
       for (const team of [0, 1] as const) views[team] = sideline(state, team, team === 0 ? 1 : -1, field as Ground, false)
     },
   } : undefined
+  let previous: MatchFrame | undefined
   for (const s of stream({ seed, seconds, brains: [brain3(p, 0, seed, () => views[0]), brain3(p, 1, seed, () => views[1])], motor }, watch)) {
+    // A 3v3 decision is recorded before stream yields its tick. Critics
+    // need that frame and its predecessor for velocity, plus tick zero.
+    if (decisionFrames) {
+      const tick = s.frame.tick
+      if (!tick || p.steps?.at(-1)?.tick === tick) {
+        if (previous) decisionFrames[previous.tick] = previous
+        decisionFrames[tick] = s.frame
+      }
+      previous = s.frame
+    }
     metrics.frame(s.frame)
     metrics.events(s.events)
     score = s.frame.score

@@ -12,7 +12,7 @@
 // never does.
 import type { RewardContext } from '../../core/jobs.ts'
 
-export const needsFrames = true
+export const needsFrames = 'decisions'
 export const STATE = 34
 
 export function reward({ steps, events, frames, seconds, hz, params, result }: RewardContext) {
