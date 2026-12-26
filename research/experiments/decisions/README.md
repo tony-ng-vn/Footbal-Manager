@@ -177,3 +177,9 @@ example tells us whether a better exit was visible to the player.
 [Replay the private choices and inspect the results](options.md). Five of the
 12 repeated carries without forward progress had two strikes with the same
 aim before the player ranked options again.
+
+## C3.2B. Did the carry improve the next pass?
+
+[Compare the same receiver before and after a carry](timing.md). Of 12
+unused forward requests after carrying, only one produced a strike to that
+receiver before another player intervened. That pass hit a different teammate.

@@ -42,11 +42,26 @@ export function baseline(control, observe) {
 // Restore all memories and physical state from kickoff. Compare the entire
 // prefix, the focal menu and the pre-execution state, including other intents.
 export function replay(base, d, index, observe) {
+  return fork(base, d, index, observe).branch
+}
+
+// A second choice must reproduce the first intervention and use its deadline.
+export function fork(base, d, index, observe) {
   const { tick, self } = d.belief
-  const end = tick + horizon * hz
+  const first = base.first
+  if (first) {
+    assert.equal(first.d.belief.self.id, self.id)
+    assert(first.d.belief.tick < tick)
+  }
+  const end = (first?.d.belief.tick ?? tick) + horizon * hz
   const reranks = []
-  let hits = 0, plan
+  let hits = 0, restored = 0, plan
   const frames = simulate(base.control, end / hz, (row, facts) => {
+    if (first && key(row) === key(first.d)) {
+      assert.deepEqual(row, first.d)
+      restored++
+      return first.index
+    }
     if (row.belief.tick >= tick) observe?.(row, facts)
     if (row.belief.self.id !== self.id || row.belief.tick < tick) return
     if (row.belief.tick === tick) {
@@ -59,6 +74,7 @@ export function replay(base, d, index, observe) {
     if (belief.tick === tick && belief.self.id === self.id) plan = structuredClone(commitment)
   })
   assert.equal(hits, 1)
+  assert.equal(restored, first ? 1 : 0)
   assert.equal(frames.length, end + 1)
   const actor = frames[tick].frame.players.findIndex(p => p.id === self.id)
   assert(actor >= 0)
@@ -71,7 +87,9 @@ export function replay(base, d, index, observe) {
   const count = index === d.win ? frames.length : tick
   for (let i = 0; i < count; i++) assert.deepEqual(frames[i], base.frames[i], 'frame ' + i)
 
-  return trace(frames, d, index, plan, reranks)
+  const branch = trace(frames, d, index, plan, reranks)
+  if (first) return { branch, events: eventsFrom(frames, first.d) }
+  return { control: base.control, frames, first: { d, index }, branch }
 }
 
 export function originalTrace(base, d) {
@@ -84,13 +102,16 @@ export function originalTrace(base, d) {
 
 function trace(frames, d, index, plan, reranks) {
   assert.deepEqual(plan.kick, d.candidates[index].kick)
+  return { index, plan, reranks, events: eventsFrom(frames, d) }
+}
+
+function eventsFrom(frames, d) {
   const { tick, self } = d.belief
   const actor = frames[tick].frame.players.findIndex(p => p.id === self.id)
   const command = t => frames[t].frame.intents[actor]
-  const events = frames.slice(tick + 1, tick + horizon * hz + 1).flatMap(s => s.events).map(e => {
+  return frames.slice(tick + 1, tick + horizon * hz + 1).flatMap(s => s.events).map(e => {
     if (e.player !== self.id || e.kind !== 'strike') return e
     const cmd = command(e.decisionTick)
     return { ...e, aimTick: cmd.chosenAt, intendedReceiver: cmd.route?.id ?? null }
   })
-  return { index, plan, reranks, events }
 }
