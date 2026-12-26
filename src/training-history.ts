@@ -1,5 +1,36 @@
 type Checkpoint = { epoch: number }
 
+async function fetchHistory(url: string, range: string) {
+  const request = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  // Bound silence before headers and between chunks, even on a long reconnect.
+  function progress() {
+    clearTimeout(timer)
+    timer = setTimeout(() => request.abort(new DOMException('History stalled', 'TimeoutError')), 5000)
+  }
+
+  progress()
+  try {
+    const response = await fetch(url, {
+      cache: 'no-store', signal: request.signal, headers: { 'X-Training-Epochs': range },
+    })
+    if (!response.ok || !response.body) {
+      request.abort()
+      throw new Error('History unavailable')
+    }
+    progress()
+    const body = response.body.pipeThrough(new TransformStream({
+      transform(chunk, output) {
+        if (chunk.byteLength) progress()
+        output.enqueue(chunk)
+      },
+    }))
+    return await new Response(body).json()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 // Both trainers publish steps before live. Ask only through the advertised
 // epoch, even when another checkpoint lands between the two reads.
 export async function readHistory<T extends Checkpoint>(
@@ -7,12 +38,7 @@ export async function readHistory<T extends Checkpoint>(
 ): Promise<T[] | null> {
   const from = previous.length
   if (!Number.isSafeInteger(live.epoch) || live.epoch < from || !live.id) return null
-  const response = await fetch(url, {
-    cache: 'no-store', signal: AbortSignal.timeout(5000),
-    headers: { 'X-Training-Epochs': from + '-' + live.epoch },
-  })
-  if (!response.ok) throw new Error('History unavailable')
-  const data = await response.json()
+  const data = await fetchHistory(url, from + '-' + live.epoch)
   if (data?.id !== live.id || !Array.isArray(data.snapshots)) return null
 
   // Static hosts and older monitors ignore the header and send a full file.
