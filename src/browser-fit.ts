@@ -15,6 +15,15 @@ function example(seed:number) {
   return {x:reflect(passInput(world)),y}
 }
 
+function* examples(first:number, count:number) {
+  const rows=[]
+  for(let i=0;i<count;i++){
+    rows.push(example(first+i))
+    yield null
+  }
+  return rows
+}
+
 export type Update = {
   step:number, batch:number, loss:number, gradient:number,
   before:number, after:number, mean:number, square:number,
@@ -29,12 +38,8 @@ export function* fit(trace?: (u:Update)=>void) {
   const zeros = () => params.map(row=>row.map(()=>0))
   const m = zeros(), v = zeros()
   let step = 0
-  const train = [], valid = []
-  for(let i=0;i<1200;i++){
-    if(i<1000) train.push(example(1000+i))
-    else valid.push(example(12000+i-1000))
-    if(i%20===19) yield null
-  }
+  const valid = yield* examples(12000,200)
+  let train:typeof valid = []
   for(let epoch=0;epoch<=60;epoch++){
     let received=0, loss=0, hits=''
     for(const {x,y} of valid){
@@ -46,6 +51,11 @@ export function* fit(trace?: (u:Update)=>void) {
     }
     yield {epoch, hits, weights:structuredClone(weights), reception:received/valid.length, bce:loss/(valid.length*2)}
     if(epoch===60) return
+    if(epoch===0){
+      // Prepare the labels during the untrained replay, before any optimizer step.
+      train = yield* examples(1000,1000)
+      yield 'ready' as const
+    }
     for(let i=train.length-1;i>0;i--){
       const j=Math.floor(random()*(i+1))
       ;[train[i],train[j]]=[train[j],train[i]]
