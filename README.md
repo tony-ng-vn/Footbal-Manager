@@ -145,6 +145,10 @@ python3 tools/compute.py --wait 300 -- npm run test:browser
 
 From this repo root, the scheduler defaults standalone `npm test`, `npm run test`, `npm run check`, `npm run build`, `npm run build:incremental`, `npm run build:match` and `node tools/test-related.mjs [paths...]` to the check slot. Other commands, including shells, npm commands with extra arguments and `--each` series, default to compute. Explicit lanes still win. Use the same lane for builds and concurrent readers of their output, or run them sequentially.
 
+The compute and check slots each have a short queue and a normal queue. Only the front request of each queue competes for that slot. A brief check can run between long jobs, and a burst of brief checks cannot all reserve places ahead of a normal job. This does not guarantee strict ordering. Counts include both queues. No additional jobs run in parallel.
+
+Standalone builds and the worker-only 11v11 check use the short queue automatically. The worker still needs the compute slot. For a custom smoke check known to finish in a few seconds, use `python3 tools/compute.py --short -- COMMAND`. The flag changes queue placement only within compute or check. Keep longer commands, benchmarks and unknown workloads on their normal queue. Older schedulers still respect the same slots but do not participate in turn taking.
+
 Each slot runs one foreground command at a time. One short check can run alongside heavy work unless memory pressure is critical. Two heavy jobs can overlap only when one uses the batch slot and both pass the capacity check.
 
 - Use `npm run check:queued -- src/ball-replay.ts` for related tests and `npm run test:queued` for the isolated suite. Both take the check slot and run one test file at a time.

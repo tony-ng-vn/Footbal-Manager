@@ -12,6 +12,7 @@ import time
 
 
 LANES = ("compute", "batch", "check")
+BUILDS = (["npm", "run", "build"], ["npm", "run", "build:match"], ["npm", "run", "build:incremental"])
 
 
 def memory_state():
@@ -180,13 +181,25 @@ def default_lane(command):
     # Match only stand-alone project scripts. Do not infer what a shell,
     # an environment wrapper or an arbitrary npm target will run.
     if Path.cwd() == Path(__file__).resolve().parents[1]:
-        if command in (["npm", "test"], ["npm", "run", "test"], ["npm", "run", "check"],
-                       ["npm", "run", "build"], ["npm", "run", "build:match"],
-                       ["npm", "run", "build:incremental"]):
+        if command in BUILDS or command in (["npm", "test"], ["npm", "run", "test"], ["npm", "run", "check"]):
             return "check"
         if command[:2] == ["node", "tools/test-related.mjs"]:
             return "check"
     return "compute"
+
+
+def short_job(command):
+    # A worker-only parity check still needs a browser and the heavy slot.
+    if Path.cwd() != Path(__file__).resolve().parents[1]:
+        return False
+    if command[:4] == ["npm", "run", "test:eleven", "--"]:
+        options = command[4:]
+    elif command[:2] == ["node", "tests/eleven-browser.mjs"]:
+        options = command[2:]
+    else:
+        return command in BUILDS
+    return "--worker-only" in options and all(
+        arg == "--worker-only" or arg.startswith("--seed=") for arg in options)
 
 
 def main():
@@ -195,6 +208,8 @@ def main():
     parser.add_argument("--lane", choices=(*LANES, "exclusive"),
                         help="compute for heavy jobs, batch for single-worker work, check for short tests, exclusive for all")
     parser.add_argument("--wait", type=float, help="maximum seconds in the queue (default FM_COMPUTE_WAIT or 60)")
+    parser.add_argument("--short", action="store_true",
+                        help="queue a brief command separately within the compute or check lane")
     parser.add_argument("--each", action="append", metavar="ARG",
                         help="repeat for independent cases, appending one argument per reservation")
     parser.add_argument("command", nargs=argparse.REMAINDER)
@@ -226,20 +241,21 @@ def main():
     if os.environ.get("FM_COMPUTE_SERIAL") == "1":
         lane = "exclusive"
     if not args.each:
-        return schedule(folder, lane, command, time.monotonic(), args.wait)
+        return schedule(folder, lane, command, time.monotonic(), args.wait,
+                        short=args.short or short_job(command))
 
     # Only split cases the caller has marked independent. Leave stdout to
     # the measured command so its results can still be piped or archived.
     for index, value in enumerate(args.each, 1):
         print(f"compute: case {index}/{len(args.each)}", file=sys.stderr, flush=True)
         code = schedule(folder, lane, [*command, value], time.monotonic(), args.wait,
-                        more=index < len(args.each))
+                        more=index < len(args.each), short=args.short)
         if code:
             return code
     return 0
 
 
-def schedule(folder, lane, command, start, wait, more=False):
+def schedule(folder, lane, command, start, wait, more=False, short=False):
     # Take the lane first so its waiters never hold the gate. A legacy
     # compute job takes this gate exclusively, as does --lane exclusive.
     with ExitStack() as stack:
@@ -252,6 +268,12 @@ def schedule(folder, lane, command, start, wait, more=False):
                             ("compute", gate), ("check", slot_path(folder, "check"))]
         else:
             reservations = [(lane, slot_path(folder, lane))]
+            if lane in ("compute", "check"):
+                # Only the front job of each class competes for the real slot.
+                # Hold its turn through execution so the other class can line
+                # up next. The shared slot still excludes older schedulers.
+                turn = "short" if short else "normal"
+                reservations.insert(0, (lane, folder / f"{lane}-{turn}.lock"))
             if lane != "check":
                 reservations.append((lane, gate))
         for name, path in reservations:
