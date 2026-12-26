@@ -1,3 +1,4 @@
+import { historyRange } from './tools/history-range.ts'
 import { packedMotion } from './tools/pack-motion.ts'
 import { defineConfig } from 'vite'
 import { hash } from 'node:crypto'
@@ -11,11 +12,9 @@ async function monitorFile(path: string, req: IncomingMessage) {
   const file = await readFile(path)
   const range = req.headers['x-training-epochs']
   if (range === undefined || !path.endsWith('/steps.json')) return file
-  const match = typeof range === 'string' && range.match(/^(\d{1,10})-(\d{1,10})$/)
-  if (!match) return 'null'
-  const from = Number(match[1]), through = Number(match[2])
-  const { id, snapshots } = JSON.parse(file.toString())
-  return JSON.stringify({ id, from, snapshots: snapshots.slice(from, through + 1) })
+  const prefix = req.headers['x-training-prefix']
+  if (typeof range !== 'string' || Array.isArray(prefix)) return 'null'
+  return JSON.stringify(historyRange(file.toString(), range, prefix))
 }
 
 async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {

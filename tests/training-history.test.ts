@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
+import { historyRange } from '../tools/history-range.ts'
 import { readHistory } from '../src/training-history.ts'
 
 test('history can take more than five seconds while headers and bytes keep arriving', async t => {
@@ -93,4 +94,26 @@ test('a large reconnect can append more rows than a function argument list allow
   const rows = await readHistory('/stopping/steps.json', { id: 'run', epoch: snapshots.length }, [{ epoch: 0 }])
   assert.equal(rows?.length, snapshots.length + 1)
   assert.equal(rows?.at(-1)?.epoch, snapshots.length)
+})
+
+test('an append verifies the whole accepted prefix, even when only an early row changed', async t => {
+  const snapshots = [1, 2, 3, 4].map((score, epoch) => ({ epoch, score }))
+  const ranges: number[] = []
+  t.mock.method(globalThis, 'fetch', async (_: string, options: RequestInit) => {
+    const headers = new Headers(options.headers)
+    const data = historyRange(JSON.stringify({ id: 'run', snapshots }),
+      headers.get('X-Training-Epochs')!, headers.get('X-Training-Prefix') ?? undefined)
+    if (data) ranges.push(data.snapshots.length)
+    return Response.json(data)
+  })
+  const poll = (epoch: number, previous: typeof snapshots) => readHistory('/steps.json', { id: 'run', epoch }, previous)
+  const first = await poll(1, [])
+  const prior = await poll(2, first!)
+  assert.deepEqual(prior, snapshots.slice(0, 3))
+  snapshots[0].epoch = 1
+  assert.equal(await poll(3, prior!), null)
+  snapshots[0] = { epoch: 0, score: 9 }
+  assert.deepEqual(await poll(3, prior!), snapshots)
+  assert.equal(prior![0].score, 1)
+  assert.deepEqual(ranges, [2, 1, 4])
 })
