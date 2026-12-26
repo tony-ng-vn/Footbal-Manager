@@ -219,9 +219,15 @@ export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: O
   }
 }
 
+// Live approaches can correct contact. Restarts use a stationary run-up instead.
+function timedApproach(options: Options, view: Belief) {
+  return options.timedRoutes && !view.restart
+}
+
 function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | undefined,
     samples: Sample[] | undefined, runs?: ReadonlyMap<string, number>, onlyReceiver?: string): Kick {
-  const estimate = options.timedRoutes && !belief.restart && samples ? estimateBall(ball, samples) : undefined
+  const timed = timedApproach(options, belief)
+  const estimate = timed && samples ? estimateBall(ball, samples) : undefined
   const { self, others, restart } = belief
   const { pitch: field = small, homeDirection } = options
   const direction = attacks(self.team, homeDirection)
@@ -235,7 +241,6 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
   function consider(kick: Kick, base: number, pace: number, receiver?: Seen) {
     // There is no live challenge while turning at a dead ball.
     // The motor still has to get all the way round to the chosen side.
-    const timed = options.timedRoutes && !restart
     const release = timed ? forecastRelease(self, ball, kick, options, boot, estimate) : undefined
     if (kick.action === 'shoot' && release && stopsShort(release.launch, goal.x)) return
     // An unresolved approach pays the forecast horizon, without inventing a strike.
@@ -316,7 +321,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
     // The same angle needs a wider margin at range and from the side.
     // Most of that error is the deflection of an oblique strike. A placed
     // contact leaves about .05 radians on the same measure.
-    const error = options.placeContact ? .05 : .10
+    const error = timed && options.placeContact ? .05 : .10
     const corner = options.timedRoutes
       ? Math.max(0, field.goalWidth / 2 - RADIUS - error * range / opening)
       : .28 * field.goalWidth
@@ -399,6 +404,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
 }
 
 export function makeBrain(support: Support, options: Options = {}) {
+  if (options.placeContact && !options.timedRoutes) throw new RangeError('placeContact requires timedRoutes')
   const { observe, adapt = true, release, pitch: field = small, contest, attention } = options
   return (memory = playerMemory()): ReturnType<Brain> => {
     const gaze = attention || options.lookAround ? (memory.gaze ??= {}) : undefined
@@ -514,7 +520,7 @@ export function makeBrain(support: Support, options: Options = {}) {
         // swing. Allow the body to reach the chosen plant before comparing
         // routes again. A moving ball still invalidates this approach.
         const plant = shift(ball, angle(ball, kick.aim), -plantDistance)
-        const setup = options.timedRoutes && !restart ? arrival(self, plant, 0) : 0
+        const setup = timedApproach(options, belief) ? arrival(self, plant, 0) : 0
         const seconds = preparing ? options.restartSetup ?? .35 : .35 + setup
         commitment = { kick, from: { x: ball.x, y: ball.y }, end: tick + Math.ceil(seconds * TICK_HZ), restart: !!restart, swinging: false }
         if (options.timedRoutes) commitment.chosenAt = tick
@@ -529,7 +535,7 @@ export function makeBrain(support: Support, options: Options = {}) {
             : 'Wait for the opponents to give the restart enough space.' }
       }
       const intent = approach(self, ball, commitment.kick, !!restart && !commitment.swinging,
-        options.timedRoutes && !restart, options.placeContact)
+        timedApproach(options, belief), options.placeContact)
       if (!commitment.swinging && intent.swing > 0 && (restart || options.timedRoutes)) {
         commitment.swinging = true
         // Reaching the plant can use the entire approach estimate. Allow
