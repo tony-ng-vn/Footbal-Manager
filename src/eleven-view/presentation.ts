@@ -92,14 +92,21 @@ export function playerVisibility(sun: DirectionalLight) {
   }
 }
 
-export async function presentation(canvas: HTMLCanvasElement, archive: Archive, config: Fixture) {
+// All seeds of the reference fixture share this pitch, wardrobe and player pool.
+export async function matchScene(canvas: HTMLCanvasElement, ground: Fixture['pitch']) {
   if (!canvas.getContext('webgl2', { antialias: true, alpha: false }))
     throw new Error('WebGL 2 is unavailable. Enable graphics acceleration and reload the match.')
   const cast = await matchPlayers(skyAndRed)
-  const pitch = { ...fullPitch, ...config.pitch }
+  const pitch = { ...fullPitch, ...ground }
   const { renderer, world, ball, sun } = stage(canvas, pitch, cast.group)
   const visibility = playerVisibility(sun)
   ball.name = 'Match ball'
+  return { canvas, pitch, cast, renderer, world, ball, visibility }
+}
+
+// Strips, camera cuts and ball turns belong to one recording.
+export function presentation(scene: Awaited<ReturnType<typeof matchScene>>, archive: Archive, config: Fixture) {
+  const { canvas, pitch, cast, renderer, world, ball, visibility } = scene
   const orient = ballOrientation(archive)
   const behind = goalTrack(archive, pitch.length, 2 * config.halfSeconds * TICK_HZ + 1)
   let current: ReturnType<typeof strip> | undefined

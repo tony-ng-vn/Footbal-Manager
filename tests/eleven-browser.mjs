@@ -20,6 +20,7 @@ const finish = 90 * 60 * TICK_HZ
 // Compare whole packets through at least the first 30 seconds.
 const prefix = Math.ceil(30 * TICK_HZ / packetRows) * packetRows - 1
 const pictures = new Map(), inspections = new Map()
+const otherSeed = (fixture.seed + 1) >>> 0, otherPictures = new Map()
 let recording
 
 await withBrowser(async page => {
@@ -27,10 +28,11 @@ await withBrowser(async page => {
   page.on('worker', worker => workers.push(new URL(worker.url()).pathname))
   await page.addInitScript(({ until, full }) => {
     // Observe complete packets from the real worker without retaining the pose buffers.
-    const log = window.recording = { end: -1, events: [], hits: [], changes: [] }
+    window.recording = { end: -1 }
     window.Worker = class extends Worker {
       constructor(...args) {
         super(...args)
+        const log = window.recording = { end: -1, events: [], hits: [], changes: [] }
         this.addEventListener('message', event => {
           const { data } = event
           if (location.hash === '#resume' && data.first > 0) {
@@ -113,9 +115,8 @@ await withBrowser(async page => {
     await page.click('#play')
   }
 
-  async function picture(tick, period) {
-    const shot = await page.evaluate(async () => {
-      await new Promise(requestAnimationFrame)
+  function capturePicture(replayAt) {
+    function read() {
       const players = [], balls = []
       window.world.traverseVisible(o => {
         if (o.isMesh && o.name === 'Match ball') balls.push(o.position.toArray())
@@ -130,12 +131,25 @@ await withBrowser(async page => {
         score: document.querySelector('#score').textContent,
         period: document.querySelector('#period').textContent,
       }
-    })
+    }
+    if (!replayAt) return new Promise(requestAnimationFrame).then(read)
+    // The hold can expire during a trip back to Playwright. Read and click
+    // in the same callback that sees the requested period.
+    if (document.querySelector('#period').textContent !== replayAt) return
+    const shot = read()
+    document.querySelector('#replay').click()
+    return shot
+  }
+
+  async function picture(tick, period, { shots = pictures, replay = false } = {}) {
+    const shot = replay
+      ? await page.waitForFunction(capturePicture, period).then(handle => handle.jsonValue())
+      : await page.evaluate(capturePicture)
     assert.equal(shot.tick, tick)
     assert.equal(shot.period, period)
-    if (pictures.has(tick))
-      assert.deepEqual(shot.rotation, pictures.get(tick).rotation, 'Seeking changed the ball orientation')
-    pictures.set(tick, shot)
+    if (shots.has(tick))
+      assert.deepEqual(shot.rotation, shots.get(tick).rotation, 'Seeking changed the ball orientation')
+    shots.set(tick, shot)
   }
 
   await seek.press('Home')
@@ -381,10 +395,10 @@ await withBrowser(async page => {
       await page.click('#play')
     }
     await seek.fill(String(finish / 2 - 1))
-    await page.click('#play')
-    await page.waitForFunction(() => document.querySelector('#period').textContent === 'HT')
-    await picture(finish / 2, 'HT')
-    await page.click('#replay')
+    await Promise.all([
+      picture(finish / 2, 'HT', { replay: true }),
+      page.click('#play'),
+    ])
     await page.evaluate(() => new Promise(requestAnimationFrame))
     assert.equal(await page.textContent('#period'), '1H')
     assert(Number(await seek.inputValue()) < finish / 2)
@@ -411,7 +425,7 @@ await withBrowser(async page => {
     assert.equal(recording.end, prefix)
     // Stall only packet delivery in a fresh run. The original first packet
     // and all user interaction still use the live controller.
-    await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=0#resume')
+    await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=0&camera=Wide#resume')
     await page.waitForSelector('#play')
     await page.selectOption('#speed', '32')
     await page.click('#play')
@@ -444,6 +458,39 @@ await withBrowser(async page => {
     await page.evaluate(() => new Promise(requestAnimationFrame))
     assert.equal(Number(await seek.inputValue()), finish, 'Play discarded a pending seek')
     assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering')
+
+    // Change seed with a pending seek and deliver a late packet from the old match.
+    await page.click('#inspect-toggle')
+    await page.click('#seed')
+    await page.fill('#number', String(otherSeed))
+    await page.evaluate(() => {
+      window.originalScene = window.world
+      document.querySelector('#settings').requestSubmit()
+      window.releasePacket()
+    })
+    await page.waitForSelector('#play')
+    assert.equal(new URL(page.url()).search, '?seed=' + otherSeed)
+    assert(await page.evaluate(() => window.originalScene === window.world))
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
+    assert.equal(await page.getAttribute('#inspect-toggle', 'aria-pressed'), 'false')
+    assert.equal(await page.inputValue('#camera'), 'Broadcast')
+    assert.equal(await page.inputValue('#speed'), '1')
+    assert.equal(await shirts.count(), 22)
+    assert.equal(await page.locator('#player option').count(), 22)
+    // Home only dispatches an input event after the clock has advanced.
+    await page.waitForFunction(() => document.querySelector('#seek').valueAsNumber > 0)
+    await seek.press('Home')
+    await picture(0, '1H', { shots: otherPictures })
+    await page.goBack()
+    await page.waitForSelector('#play')
+    assert.equal(await page.textContent('#seed'), 'Seed ' + fixture.seed)
+    assert.equal(await page.inputValue('#camera'), 'Wide')
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'paused')
+    await picture(0, '1H')
+    await page.goForward()
+    await page.waitForSelector('#play')
+    assert.equal(await page.textContent('#seed'), 'Seed ' + otherSeed)
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
 
     // The original first packet can also open a link just past the first strip.
     const linked = stripTicks + 1
@@ -529,6 +576,7 @@ function observe({ tick, self, others, ball }) {
 }
 
 const changes = [], hits = []
+if (otherPictures.size) checkPicture(match(reference(otherSeed)).next().value.frame, otherPictures.get(0))
 let index = 0, last, anchor
 for (const { frame, events, frameHits, changes: commands } of match(fixture, { seconds: recording.end / TICK_HZ, observe })) {
   // Identical replays can both be stuck. Flag a live ball confined to a
