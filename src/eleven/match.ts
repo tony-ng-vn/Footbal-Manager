@@ -4,14 +4,14 @@ import { attacks } from '../small-match/rules/boundary.ts'
 import { offsideBounds } from '../small-match/rules/offside.ts'
 import { arrival, danger, passSwing, passTime } from '../small-match/perception/reach.ts'
 import { motor } from '../small-match/movement.ts'
-import { approachTime, distance, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
+import { approachTime, distance, resolvePhysical, type Physical, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
 import { lineDrop, makeCoach, possession, intensity, type Adjustment, type CoachView, type Plan } from './coaching.ts'
 import { formation, regulation, type Ground } from './formation.ts'
 import { squadBrain, type Ability, type Observe, type Tune } from './decisions.ts'
 
 export type Side = {
   name: string, short: string, starter: number, plan: Plan
-  roster: (Ability & { number: number, name: string })[]
+  roster: (Ability & { number: number, name: string, physical?: Partial<Physical> })[]
 }
 export type Fixture = {
   seed: number, pitch: Ground, halfSeconds: number, offside: boolean, opening: Team, homeDirection: Direction, teams: [Side, Side]
@@ -116,6 +116,10 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
       { roles: teams[0].plan.roles, starter: teams[0].starter },
       { roles: teams[1].plan.roles, starter: teams[1].starter },
     ], home, opening, second ? cut : 0, tail?.frame.score)
+    for (const p of period.players) {
+      const body = abilities[p.team].get(p.number)?.physical
+      if (body) p.physical = resolvePhysical(body)
+    }
     period.offside = fixture.offside
     period.endTick = part * cut
     const report = options.observe

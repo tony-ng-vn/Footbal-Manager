@@ -1,6 +1,6 @@
 import { footMass } from '../physics/strike.ts'
 import { DT, MASS, RADIUS, type Ball } from '../physics/types.ts'
-import { OFFSET, bootHeight, bootRadius, contactDistance, type Pitch, type Boot, type Point } from './model.ts'
+import { OFFSET, running, limits, type Runner, bootHeight, bootRadius, contactDistance, type Pitch, type Boot, type Point } from './model.ts'
 import { nearbyPost, postDeflection } from './rules/frame.ts'
 
 // Preserve boot displacement from the motor target across physics steps.
@@ -14,8 +14,7 @@ export function separated(boot: Point, position: Ball['position']) {
 }
 
 // Two facing runners 64 cm apart can each fold a 40 cm reach back to 11 cm.
-// A 6 m/s run plus a 6 rad/s turn at that reach sweeps at most 8.4 m/s.
-const range = .29, deflectionSpeed = 8.4
+const range = .29
 const recoverySpeed = .65, recoveryRate = 15
 
 export function recover(ankles: Ankles, feet: Boot[], ball: Ball, before: Boot[]) {
@@ -70,13 +69,16 @@ export function clearPosts(ankles: Ankles, feet: Boot[], before: Boot[], players
 }
 
 // Yield the foot when the requested path cannot fit around the stationary ball.
-export function yieldToBall(ankles: Ankles, feet: Boot[], { position: p }: Ball, field?: Pitch) {
+export function yieldToBall(ankles: Ankles, feet: Boot[], { position: p }: Ball, field?: Pitch, players?: Runner[]) {
   if (p.z > bootHeight) return
   for (const [i, b] of feet.entries()) {
     const x = b.x - p.x, y = b.y - p.y
     if (x*x + y*y >= (contactDistance - give) ** 2) continue
     const d = Math.hypot(x, y)
     if (!d) continue
+    // The foot can sweep at running speed plus rotation about the pelvis.
+    const body = players ? limits(players[i]) : running
+    const deflectionSpeed = body.speed + OFFSET * body.turn
     const k = Math.min(deflectionSpeed * DT, contactDistance - give - d) / d
     const blocked = !!nearbyPost(p, RADIUS + deflectionSpeed * DT, field)
     deflect(ankles, feet, i, x * k, y * k, blocked)

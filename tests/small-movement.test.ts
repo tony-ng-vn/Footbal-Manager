@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { DT } from '../src/physics/types.ts'
 import { clearPosts } from '../src/small-match/ankle.ts'
-import type { Boot, Intent, Point, Runner } from '../src/small-match/model.ts'
+import { resolvePhysical, type Boot, type Intent, type Point, type Runner } from '../src/small-match/model.ts'
 import { motor } from '../src/small-match/movement.ts'
 
 const body = (id: string, x = 0, vx = 0): Runner =>
@@ -160,4 +160,26 @@ test('a fixed post stops a pressure chain while the opening and sideways motion 
   clearPosts(new Map(), feet, feet.map(b => ({ ...b, x: 15.84 })), [toe, toe])
   assert(Math.abs(feet[0].x - 15.85) < 1e-10)
   assert.equal(feet[1], wide)
+})
+
+test('running and swing limits belong to the individual runner', () => {
+  const p = body('a'), step = motor()
+  p.physical = resolvePhysical({ turn: 3, acceleration: 4, prepare: 2 * DT, swingAcceleration: 30, swingSpeed: 1 })
+  step([p], [aim(10, 1)])
+  assert.equal(p.facing, 3 * DT)
+  assert.equal(p.vx, 4 * DT)
+  const swing = () => step([p], [aim(0, 0, 12)])[0].swing
+  assert.equal(swing(), 0)
+  assert.equal(swing(), 0)
+  assert.equal(swing(), 30 * DT)
+  for (let i = 0; i < 5; i++) swing()
+  assert.equal(swing(), 1)
+})
+
+test('a faster pair cannot step through each other outside the default collision search', () => {
+  const a = body('a', -.38, 9), b = body('b', .38, -9)
+  a.physical = b.physical = resolvePhysical({ speed: 9 })
+  b.facing = Math.PI
+  motor()([a, b], [aim(10), aim(-10, Math.PI)])
+  assert(distance(a, b) >= .64 - 1e-9)
 })

@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { forecastRelease } from '../src/small-match/player.ts'
-import type { Runner } from '../src/small-match/model.ts'
+import { arrival } from '../src/small-match/perception/reach.ts'
+import { resolvePhysical, type Runner } from '../src/small-match/model.ts'
 
 const player: Runner = { id: 'a', team: 0, number: 8, keeper: false, x: -1, y: 0, vx: 0, vy: 0, facing: 0 }
 const ball = { x: 0, y: 0, vx: 0, vy: 0, age: 0 }
@@ -41,4 +42,17 @@ test('a pass already winding up can deliver more power at the same contact', () 
   assert.ok(fresh.swing < prepared.swing)
   assert.equal(prepared.swing, kick.swing)
   assert.deepEqual(foot, saved)
+})
+
+test('the same physical limits affect the race and the actual forecast impact', () => {
+  const stronger = { ...player, physical: resolvePhysical({ speed: 8, swingSpeed: 15 }) }
+  assert(arrival(stronger, kick.aim) < arrival(player, kick.aim))
+  const drive = { ...kick, swing: 15 }
+  const foot = { x: -.2, y: 0, phase: 0, plant: -1 as const, swing: 12, preparationSteps: 30 }
+  const normal = forecastRelease({ ...player, x: -.6 }, ball, drive, {}, foot)
+  const faster = forecastRelease({ ...stronger, x: -.6 }, ball, drive, {}, foot)
+  assert(normal && faster)
+  assert.equal(normal.swing, 12)
+  assert(faster.swing > normal.swing)
+  assert(faster.launch.velocity.x > normal.launch.velocity.x)
 })

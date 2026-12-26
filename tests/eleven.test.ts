@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { TICK_HZ } from '../src/types.ts'
+import { physicalDefaults } from '../src/small-match/model.ts'
 import { match, reference } from '../src/eleven/match.ts'
 
 test('two independent elevens play through a change of ends with one continuous clock', () => {
@@ -28,4 +29,32 @@ test('two independent elevens play through a change of ends with one continuous 
   assert.equal(previous, 12 * TICK_HZ)
   assert.equal(memories.size, 22)
   assert(strikes > 0)
+})
+
+test('a private physical override follows the shirt across halves and roster order', () => {
+  const fixture = reference(2519420)
+  fixture.halfSeconds = 2
+  const player = fixture.teams[0].roster.reverse().find(p => p.number === 9)!
+  const opening = () => [...match(fixture, { seconds: .5 })]
+  const baseline = opening()
+  player.physical = physicalDefaults
+  assert.deepEqual(opening(), baseline)
+  player.physical = { speed: 1 }
+  let sightings = 0, peak = 0
+  for (const { frame } of match(fixture, { observe({ self, others }) {
+    if (self.id === 'home-9') assert.deepEqual(self.physical, { ...physicalDefaults, speed: 1 })
+    else assert.equal(self.physical, undefined)
+    for (const other of others) if (other.id === 'home-9') {
+      assert.equal(other.physical, undefined)
+      sightings++
+    }
+  }})) {
+    const p = frame.players.find(p => p.id === 'home-9')!
+    assert(!('physical' in p))
+    peak = Math.max(peak, p.speed!)
+  }
+  assert(sightings > 0)
+  assert(peak > .9 && peak <= 1 + 1e-9, String(peak))
+  player.physical = { acceleration: 0 }
+  assert.throws(opening, /Invalid physical limit/)
 })

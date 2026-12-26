@@ -70,12 +70,19 @@ function startMatch(seed: number, period?: Period): MatchState {
 
 export type Sample = { frame: MatchFrame, events: MatchEvent[], frameHits?: FrameImpact[] }
 
+// A runner knows their own limits. Other brains and the replay get motion only.
+function visibleRunner(p: Runner) {
+  if (!p.physical) return p
+  const { physical, ...visible } = p
+  return visible
+}
+
 // A continuation uses the original clock. Its first frame is the supplied
 // tick, and only events after that decision appear in the returned segment.
 export function stream(options: MatchOptions, branch?: Branch): Generator<Sample> {
   // Any brain can keep or edit its input. A continuation can even replace
   // runners between observations, so take each snapshot at decision time.
-  return streamWithViews(options, branch, players => p => players.filter(q => q !== p).map(q => ({ ...q })))
+  return streamWithViews(options, branch, players => p => players.filter(q => q !== p).map(q => ({ ...visibleRunner(q) })))
 }
 
 /** @internal Prepare the other runners seen by each sensor on this roster. */
@@ -131,7 +138,7 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
       restart: copyRestart(restart)
     }))
     const frame: MatchFrame = { tick, score: [...score], control, restart: copyRestart(restart), ball: { ...position },
-      players: players.map(p => ({ ...p, speed: Math.hypot(p.vx, p.vy) })),
+      players: players.map(p => ({ ...visibleRunner(p), speed: Math.hypot(p.vx, p.vy) })),
       intents: intents.map(copyIntent),
       boots: boots.map(b => ({ ...b })) }
     eventCount += events.length
@@ -150,7 +157,7 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
       if (restart && !pending) restart.waiting ||= waitForRestart(restart, players, home, circle, pitch)
       if (pending || restart?.waiting) {
         releaseSwings(spent, boots, intents)
-        if (!pending) yieldToBall(ankles, boots, ball, pitch)
+        if (!pending) yieldToBall(ankles, boots, ball, pitch, players)
         continue
       }
       if (turn) turn.x = turn.y = turn.z = 0
@@ -222,7 +229,7 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
       }
 
       // Keep boots clear of the stationary ball before a legal restart.
-      yieldToBall(ankles, boots, ball, pitch)
+      yieldToBall(ankles, boots, ball, pitch, players)
       if (restartPlay && !restartPlay.separated) {
         const index = players.findIndex(q => q.id === restrictedPlayer)
         restartPlay.separated = separated(boots[index], ball.position) ||
