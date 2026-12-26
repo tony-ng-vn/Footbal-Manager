@@ -208,3 +208,25 @@ test('an untimed 3v3 study rejects an inactive contact placement treatment', asy
   const placed = { label: 'placed', brain: { placeContact: true } }
   await assert.rejects(play3(placed, idle, seed, { seconds: 1 }), /placeContact requires timedRoutes/)
 })
+
+test('a shared cache survives pool restarts and never serves a different job', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'shared-rl-'))
+  const prior = process.env.FM_RL_CACHE_DIR
+  t.after(() => {
+    if (prior === undefined) delete process.env.FM_RL_CACHE_DIR
+    else process.env.FM_RL_CACHE_DIR = prior
+    rmSync(dir, { recursive: true, force: true })
+  })
+  const job: Job = { env: '3v3', home: { label: 'shared' }, away: idle, seed, seconds: 1 }
+  process.env.FM_RL_CACHE_DIR = dir
+  const [first] = await runJobs([job], { cache: true })
+  const pool = new Pool(1)
+  t.after(() => pool.close())
+  t.mock.method(pool, 'one', async () => { throw new Error('fresh') })
+  assert.deepEqual(await pool.run([job], { cache: true }), [{ ...first, ms: 0 }])
+  await assert.rejects(pool.run([{ ...job, seed: seed + 1 }], { cache: true }), /fresh/)
+  await assert.rejects(pool.run([job], { cache: false }), /fresh/)
+  await assert.rejects(pool.run([{ ...job, frames: true }], { cache: true }), /fresh/)
+  process.env.FM_RL_CACHE_DIR = 'relative'
+  await assert.rejects(pool.run([job], { cache: true }), /absolute path/)
+})
