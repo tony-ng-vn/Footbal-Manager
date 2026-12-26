@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { summarize } from './stability-report.mjs'
+import { summarize, verifyClears } from './stability-report.mjs'
 
 test('link consecutive carries through own control, break on outside contact and track fresh plans', () => {
   const trace = [], events = []
@@ -43,4 +43,16 @@ test('an expected roll reset may retire a spent pass or reselect its target', ()
   const events = [{ ...plan, kind: 'strike', decisionTick: 2, time: .11 }]
   const r = summarize({ trace, events })
   assert.deepEqual([r.passTravel, r.postStrikePassTravel, r.travelSameTarget], [2, 1, 1])
+})
+
+test('only the requested powered contact can retire the plan on the following tick', () => {
+  const plan = { player: 'a', start: 1, action: 'carry' }
+  const command = { ...plan, kind: 'command', swing: 3, tick: 6 }
+  const clear = { ...plan, kind: 'clear', tick: 7 }
+  const events = [{ player: 'a', kind: 'strike', decisionTick: 6, action: 'carry' }]
+  const trace = [command, clear]
+  assert.equal(verifyClears({ trace, events }), 1)
+  assert.throws(() => verifyClears({ trace, events: [{ ...events[0], kind: 'touch' }] }))
+  assert.throws(() => verifyClears({ trace: [command], events }))
+  assert.throws(() => verifyClears({ trace: [command, { ...clear, tick: 8 }], events }))
 })

@@ -147,15 +147,45 @@ export function summarize({ seed, reverse, mode, events, trace }) {
   return stats
 }
 
+// Verify after play. No world events were supplied to the decision maker.
+export function verifyClears({ trace, events }) {
+  const impacts = new Map()
+  for (const event of events) {
+    if (event.kind === 'strike') impacts.set(key(event.player, event.decisionTick), event.action)
+  }
+  const commands = new Map()
+  const cleared = new Set()
+  for (const r of trace) {
+    if (r.kind === 'command') commands.set(key(r.player, r.tick), r)
+    if (r.kind !== 'clear') continue
+    const prior = key(r.player, r.tick - 1)
+    assert.equal(impacts.get(prior), r.action, prior)
+    if (r.action !== 'shoot') {
+      const command = commands.get(prior)
+      assert.equal(command?.start, r.start, prior)
+      assert(command.swing > 0)
+    }
+    assert(!cleared.has(prior))
+    cleared.add(prior)
+  }
+  for (const [id, command] of commands) {
+    if (command.swing > 0 && impacts.has(id)) assert(cleared.has(id), id)
+  }
+  return cleared.size
+}
+
 if (import.meta.main) {
   const rows = []
+  const completion = process.argv[3] === '--completion'
+  const modes = completion ? ['clear', 'both'] : ['live', 'path']
   for (let seed = 2519401; seed <= 2519412; seed++) {
-    for (const reverse of [0, 1]) for (const mode of ['live', 'path']) {
+    for (const reverse of [0, 1]) for (const mode of modes) {
       const name = [seed, reverse, mode].join('-')
       const input = JSON.parse(readFileSync(join(process.argv[2], name + '.json')))
       assert.equal(input.revision, 'fffb848a24746b03745b3b153a26024e5aefe2d6')
       const row = summarize(input)
       assert.deepEqual([row.seed, row.reverse, row.mode], [seed, reverse, mode])
+      if (completion) row.cleared = verifyClears(input)
       rows.push(row)
     }
   }
