@@ -10,7 +10,7 @@ import { tidy } from './text.mjs'
 
 export const mediaDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 // Bump when a change to the drawing code should invalidate cached outputs.
-export const rendererVersion = 4
+export const rendererVersion = 5
 
 // The worktree that renders can be deleted. Final media lives in the main
 // checkout's ignored artifacts folder, found through the shared git directory.
@@ -83,6 +83,12 @@ export function loadReplay(path, extra) {
 // Send the page only what it draws. An expanded 11v11 minute is 12 MB of
 // intents and boots; the drawing needs about a tenth of that.
 const round = (v, n = 3) => Math.round(v * 10 ** n) / 10 ** n
+function motion(f) {
+  return {
+    ball: { x: round(f.ball.x), y: round(f.ball.y), z: round(f.ball.z ?? 0) },
+    players: f.players.map(p => [round(p.x), round(p.y), round(p.facing)]),
+  }
+}
 export function slim(replay, from = -Infinity, to = Infinity, pad = 3) {
   const hz = replay.meta.hz
   const tick0 = replay.frames[0].tick ?? 0
@@ -95,19 +101,19 @@ export function slim(replay, from = -Infinity, to = Infinity, pad = 3) {
       ? f.players.map(p => f.beliefs.find(b => b.self.id === p.id)?.gaze ?? null) : undefined)
     frames.push({
       tick: f.tick ?? tick0 + i, score: f.score, control: f.control, restart: f.restart?.kind,
-      ball: [round(f.ball.x), round(f.ball.y), round(f.ball.z ?? 0)],
-      players: f.players.map(p => [round(p.x), round(p.y), round(p.facing)]),
+      ...motion(f), halfEnd: f.halfEnd && motion(f.halfEnd),
       actions: f.intents?.map(d => d.action),
       gaze: gaze?.map(g => g === null || g === undefined ? null : round(g)),
     })
   }
   const roster = replay.frames[0].players.map(({ id, team, number, keeper }) => ({ id, team, number, keeper: !!keeper }))
   const t0 = frames[0].tick / hz, t1 = frames.at(-1).tick / hz
-  const events = replay.events.filter(e => e.time >= t0 - 1e-9 && e.time <= t1 + 1e-9).map(e => ({
+  const inWindow = e => e.time >= t0 - 1e-9 && e.time <= t1 + 1e-9
+  const events = replay.events.filter(inWindow).map(e => ({
     time: e.time, kind: e.kind, team: e.team, player: e.player, action: e.action, restart: e.restart, speed: e.speed,
     position: { x: round(e.position.x), y: round(e.position.y) },
   }))
-  return { meta: replay.meta, seed: replay.seed, roster, frames, events,
+  return { meta: replay.meta, seed: replay.seed, roster, frames, events, frameHits: replay.frameHits?.filter(inWindow),
     duration: (replay.frames.length - 1) / hz, start: tick0 / hz }
 }
 

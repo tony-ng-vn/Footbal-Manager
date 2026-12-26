@@ -4,13 +4,14 @@
 import { matchPlayers, skyAndRed } from '/src/body/match.ts'
 import { fullPitch, smallPitch } from '/src/match-view/ground.ts'
 import { displayRadius, stage } from '/src/match-view/stage.ts'
+import { periods } from './period.js'
 import { timeline } from '/src/match-view/timeline.ts'
 import { broadcast, fixed } from '/src/match-view/camera.ts'
 import { cameraTrack } from '/src/eleven-view/camera.ts'
 import { T, kits, font, fit, block, chip, safe, curtain, clamp, clockText, watermark } from '../web/theme.js'
 
 const gl = document.getElementById('gl'), out = document.getElementById('out')
-let spec, draw3d, frames, reel, events, labels, kit
+let spec, draw3d, frames, labels, kit
 
 async function init(s) {
   spec = s
@@ -21,19 +22,25 @@ async function init(s) {
   const eleven = replay.meta.env === '11v11'
   kit = kits[replay.meta.env] ?? kits['3v3']
   labels = replay.meta.labels ?? [kit[0].name, kit[1].name]
-  events = replay.events
   const cast = await matchPlayers(eleven ? skyAndRed : undefined)
   const pitch = { ...(eleven ? fullPitch : smallPitch), ...replay.meta.pitch }
   const { renderer, world, ball } = stage(gl, pitch, cast.group)
   renderer.setPixelRatio(1)
   renderer.setSize(W, H, false)
-  reel = timeline(replay)
-  cast.prepare(replay.frames, false, { events: replay.events, radius: displayRadius, firstTick: s.firstTick ?? 0 })
   const aspect = W / H
-  const shot = eleven
-    ? cameraTrack(replay.frames, pitch, aspect, s.camera ?? 'Broadcast', 1, reel.cuts, H)
-    : (s.camera ?? 'Broadcast') === 'Broadcast' ? broadcast(replay.frames, aspect, aspect < .94) : fixed(s.camera, aspect, aspect < .94)
+  const strips = periods(replay)
+  let current, reel, shot
   draw3d = tick => {
+    const strip = strips[1] && tick >= strips[1].first - 1e-9 ? strips[1] : strips[0]
+    if (strip !== current) {
+      current = strip
+      reel = timeline(strip)
+      cast.prepare(strip.frames, false, { events: strip.events, radius: displayRadius, firstTick: (s.firstTick ?? 0) + strip.first })
+      shot = eleven
+        ? cameraTrack(strip.frames, pitch, aspect, s.camera ?? 'Broadcast', 1, reel.cuts, H)
+        : (s.camera ?? 'Broadcast') === 'Broadcast' ? broadcast(strip.frames, aspect, aspect < .94) : fixed(s.camera, aspect, aspect < .94)
+    }
+    tick = clamp(tick - strip.first, 0, reel.end)
     const pose = reel.pose(tick)
     const camera = shot(tick)
     cast.update(pose, camera, H, !eleven)
