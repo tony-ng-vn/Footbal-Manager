@@ -1,0 +1,139 @@
+// Fast feedback only. The release runner always executes every test.
+import { execFileSync, spawnSync } from 'node:child_process'
+import { hash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join, relative, resolve } from 'node:path'
+
+const tests = readdirSync('tests').filter(name => name.endsWith('.test.ts')).map(name => 'tests/' + name)
+const requested = [...new Set(process.argv.slice(2))]
+const files = requested.length ? requested : tests
+if (!files.length || files.some(file => !tests.includes(file)))
+  throw Error('Expected tests/<name>.test.ts paths or no arguments for all headless tests.')
+
+// Restrict reuse to reviewed deterministic tests with local, static inputs.
+const reviewed = new Set([
+  'ball-replay', 'eleven', 'eleven-coaching', 'eleven-feedback', 'eleven-keeper',
+  'eleven-outlets', 'eleven-restart', 'eleven-shape', 'fixtures', 'full-player',
+  'kick-forecast', 'live-rules', 'motion', 'offside', 'pass-intent', 'pitch',
+  'playback', 'restart-play', 'route-reach', 'small-engine', 'small-frame',
+  'small-gaze', 'small-movement', 'small-player', 'small-team', 'stream',
+  'strike', 'training-curve', 'turf', 'visible-ball',
+].map(name => 'tests/' + name + '.test.ts'))
+
+function directory() {
+  if (process.execArgv.length || process.env.NODE_OPTIONS || process.env.NODE_V8_COVERAGE ||
+      process.env.NODE_TEST_CONTEXT || process.env.GIT_DIR || process.env.GIT_WORK_TREE) return
+  try {
+    const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    return join(common, 'football-test-passes')
+  } catch { /* Outside a Git worktree, always run fresh. */ }
+}
+
+const cache = directory()
+const digest = data => hash('sha256', data)
+const runtime = [process.version, process.platform, process.arch, digest(readFileSync(import.meta.filename))]
+const records = new Map()
+const checked = new Set()
+function input(file) {
+  if (!records.has(file)) {
+    if (!/^(?:(?:src|tests|research)\/[\w/-]+(?:\.test)?\.ts|package(?:-lock)?\.json)$/.test(file) ||
+        realpathSync(file) !== resolve(file)) throw Error('Unsupported input: ' + file)
+    for (let dir = dirname(file); dir !== '.' && !checked.has(dir); dir = dirname(dir)) {
+      if (existsSync(join(dir, 'package.json'))) throw Error('Nested package: ' + dir)
+      checked.add(dir)
+    }
+    const source = readFileSync(file, 'utf8')
+    records.set(file, { source, sum: digest(source) })
+  }
+  return records.get(file)
+}
+
+function fingerprint(paths) {
+  return digest(JSON.stringify([runtime, paths.map(file => [file, input(file).sum])]))
+}
+
+// The manifest is itself covered by the digest. A hit needs no compiler.
+function cached(test) {
+  if (!cache || !reviewed.has(test)) return
+  try {
+    const { paths, key } = JSON.parse(readFileSync(join(cache, test + '.json'), 'utf8'))
+    if (paths.includes(test) && key === fingerprint(paths)) return { paths, key }
+  } catch { /* Missing or invalid receipt. */ }
+}
+
+const require = createRequire(import.meta.url)
+// Conservative checks for the audited inputs, not a general purity detector.
+// Revisit the allowlist when a test gains runtime or external inputs.
+function dependencies(file) {
+  const record = input(file)
+  if (record.edges) return record.edges
+  const ts = require('typescript')
+  const tree = ts.createSourceFile(file, record.source, ts.ScriptTarget.Latest)
+  if (tree.parseDiagnostics.length) throw Error('Unresolved syntax')
+  const edges = []
+  function visit(node) {
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
+      const name = node.moduleSpecifier.text
+      if (['node:assert/strict', 'node:assert', 'node:test'].includes(name)) return
+      if (!/^\.{1,2}\/[\w./-]+\.ts$/.test(name)) throw Error('Non-local import')
+      edges.push(relative('.', resolve(dirname(file), name)))
+    }
+    if (node.kind === ts.SyntaxKind.ImportKeyword || ts.isImportEqualsDeclaration(node) ||
+        ts.isMetaProperty(node) || (ts.isPropertyAccessExpression(node) && ['random', 'skip', 'only', 'todo'].includes(node.name.text)) ||
+        (ts.isIdentifier(node) &&
+          /^(process|require|fetch|globalThis|performance|Date|crypto|setTimeout|setInterval|eval|Function)$/.test(node.text)))
+      throw Error('Runtime input: ' + file + ':' + node.text)
+    ts.forEachChild(node, visit)
+  }
+  visit(tree)
+  record.edges = edges
+  return edges
+}
+
+function snapshot(test) {
+  if (!cache || !reviewed.has(test)) return
+  try {
+    const seen = new Set([test])
+    for (const file of seen) for (const child of dependencies(file)) seen.add(child)
+    const paths = [...seen, 'package.json', 'package-lock.json']
+    return { paths, key: fingerprint(paths) }
+  } catch { /* Unknown inputs must run fresh. */ }
+}
+
+function publish(test, stamp) {
+  const file = join(cache, test + '.json')
+  const tmp = file + '.' + process.pid
+  try {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(tmp, JSON.stringify(stamp))
+    renameSync(tmp, file)
+  } catch (error) { console.warn('Could not save validation:', error.message) }
+}
+
+const env = { ...process.env }
+if (cache && !env.NODE_DISABLE_COMPILE_CACHE) env.NODE_COMPILE_CACHE ??= resolve('artifacts/node-compile-cache')
+const stamps = new Map(files.map(test => [test, cached(test)]))
+const pending = files.filter(file => !stamps.get(file))
+for (const test of files) if (stamps.get(test)) console.log('REUSED', test)
+for (const test of pending) stamps.set(test, snapshot(test))
+for (const test of pending) {
+  console.log('RUN', test)
+  const result = spawnSync(process.execPath, ['--test', test], { stdio: 'inherit', env })
+  if (result.error) throw result.error
+  if (result.status !== 0) {
+    process.exitCode = result.status ?? 1
+    stamps.delete(test)
+  }
+}
+// Do not publish a pass against inputs changed while the tests were running.
+if (pending.length) {
+  records.clear()
+  checked.clear()
+  for (const [test, stamp] of stamps) {
+    if (stamp && fingerprint(stamp.paths) !== stamp.key) throw Error('Inputs changed during validation: ' + test)
+  }
+  for (const test of pending) if (stamps.get(test)) publish(test, stamps.get(test))
+}
+console.log('Validation: %d reused, %d executed', files.length - pending.length, pending.length)
