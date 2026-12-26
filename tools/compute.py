@@ -108,7 +108,7 @@ def launch(command, start, lane):
     os.environ["FM_COMPUTE_SLOT"] = "1"
     os.environ["FM_COMPUTE_LANE"] = lane
     for key in ("RL_WORKERS", "OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "OPENBLAS_NUM_THREADS",
-                "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+                "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "RAYON_NUM_THREADS", "GOMAXPROCS"):
         os.environ[key] = "1"
     print(f"compute: admitted after {time.monotonic() - start:.3f}s in queue ({lane})", file=sys.stderr, flush=True)
     try:

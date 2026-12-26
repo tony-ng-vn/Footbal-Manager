@@ -12,7 +12,8 @@ class Admission(unittest.TestCase):
     def setUp(self):
         home = tempfile.TemporaryDirectory()
         self.addCleanup(home.cleanup)
-        self.env = dict(os.environ, HOME=home.name, RL_WORKERS="4", OMP_NUM_THREADS="8")
+        self.env = dict(os.environ, HOME=home.name, RL_WORKERS="4", OMP_NUM_THREADS="8",
+                        RAYON_NUM_THREADS="8", GOMAXPROCS="8")
         self.env.pop("FM_COMPUTE_SLOT", None)
         self.env.pop("FM_COMPUTE_WAIT", None)
         self.env.pop("FM_COMPUTE_SERIAL", None)
@@ -100,6 +101,11 @@ class Admission(unittest.TestCase):
         owner.kill()
         owner.wait(timeout=5)
         self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
+
+    def test_native_build_thread_limits(self):
+        code = "import os; print(os.environ['RAYON_NUM_THREADS'], os.environ['GOMAXPROCS'])"
+        result = self.run_slot("--", sys.executable, "-c", code)
+        self.assertEqual(result.stdout.strip(), "1 1")
 
     def test_launch_failure_and_nested_invocation(self):
         self.assertEqual(self.run_slot("--", "missing-fm-program").returncode, 127)
