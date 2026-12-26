@@ -134,7 +134,8 @@ def lock_until(slot, lane, start, wait, mode):
             raise TimeoutError
         with waiting(Path(slot.name).parent, lane):
             # A shared gate can have multiple owners. Its last writer may be gone.
-            owner = "heavy capacity reserved" if Path(slot.name).name == "compute.lock" else holder(slot)
+            owner = ("heavy capacity reserved" if Path(slot.name).name in ("compute.lock", "admission.lock")
+                     else holder(slot))
             print(f"compute: waiting for {lane} ({owner}, wait limit {wait:g}s)", file=sys.stderr, flush=True)
             remaining = wait - (time.monotonic() - start)
             if remaining <= 0:
@@ -214,8 +215,14 @@ def schedule(folder, lane, command, start, wait):
         for name, path in reservations:
             slot = stack.enter_context(path.open("a+"))
             try:
-                share = path == gate and lane != "exclusive"
-                acquire(slot, name, start, wait, share)
+                if path == gate:
+                    # New readers must not jump past a job waiting for the whole
+                    # gate. Release the admission lock before running any command.
+                    with (folder / "admission.lock").open("a+") as admission:
+                        lock_until(admission, name, start, wait, fcntl.LOCK_EX)
+                        acquire(slot, name, start, wait, share=lane != "exclusive")
+                else:
+                    acquire(slot, name, start, wait)
             except TimeoutError:
                 print(f"compute: not started after {time.monotonic() - start:.3f}s in queue "
                       f"({name}, wait limit {wait:g}s)", file=sys.stderr)
