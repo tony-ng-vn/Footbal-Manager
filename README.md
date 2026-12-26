@@ -131,7 +131,7 @@ It runs the same files in one Node process, so the files share imports and globa
 Keep `npm test` for isolated verification. It runs one file at a time inside a scheduled command and keeps the Node runner's default parallelism outside it. To preserve isolation on one available slot, use `node --test --test-concurrency=1 tests/*.test.ts`.
 
 On a shared Mac or Linux host with Python 3, run `npm run compute -- --status` to see this user's slots across clones and worktrees.
-Each slot runs one foreground command at a time. One short check can run alongside heavy work. Two heavy jobs can overlap only when one uses the batch slot and both pass the capacity check.
+Each slot runs one foreground command at a time. One short check can run alongside heavy work unless memory pressure is critical. Two heavy jobs can overlap only when one uses the batch slot and both pass the capacity check.
 
 - Use `npm run check:queued -- src/ball-replay.ts` for related tests and `npm run test:queued` for the isolated suite. Both take the check slot and run one test file at a time.
 - Keep browsers, training and general heavy jobs on the default compute slot. Submit independent steps separately.
@@ -147,6 +147,7 @@ npm run compute -- --lane exclusive --wait 0 -- node simulation-engine/run.ts --
 Use `npm run build:queued` for repeated production builds. It runs TypeScript with a per-checkout incremental cache in `artifacts/build.tsbuildinfo` and runs Vite after a clean type check. The first pass populates the cache. Use `npm run build` for an uncached type check. Both write to `dist`, so keep builds in the same checkout sequential.
 
 Heavy jobs default to running one at a time when pressure is high or unknown. Sharing requires at least four CPUs and a one-minute load average below the CPU count minus two. It also requires normal macOS memory pressure or at least 4 GiB available on Linux. A detected CPU or memory cap at the cgroup v2 root disables sharing. These are admission checks. They cannot predict a later spike or enforce a process memory limit.
+At critical macOS memory pressure or below 1 GiB available on Linux, new jobs reserve all slots, including short checks. Linux also checks the remaining allowance at the cgroup v2 root when capped. The scheduler rechecks after waiting and keeps the original deadline. It leaves running jobs alone. Use `npm run compute -- --status` to see a critical pressure warning.
 Set `FM_COMPUTE_SERIAL=1` on a command to reserve all slots, for example `FM_COMPUTE_SERIAL=1 npm run test:queued`.
 Keep the lock files in `~/.cache/football-match-lab`. Older compute jobs block both heavy slots. Older status tools cannot distinguish shared holders and may show a stale PID.
 Status shows active PIDs, approximate wall time since slot acquisition and any visible waiters with their oldest wait.
@@ -159,7 +160,7 @@ Admission time goes to stderr. The command keeps its exit status and has no runt
 Set an outer timeout long enough for both waiting and execution. Schedule short resumable batches so others can run.
 The wrapper sets RL, common numerical, Rayon and Go thread defaults to one. The Python and TypeScript match pools cap explicit worker requests at one while scheduled. Pass explicit worker limits to programs with their own flags.
 Only cooperating foreground jobs that keep the inherited lock descriptor participate. Do not wrap watch servers, detached processes or a second queued command.
-This does not check system load or replace external resource limits.
+Keep external resource limits in place.
 
 A shared runner may count queue time against your deadline.
 Reserve enough time for a measured batch before starting it. If the runner declines a job, record it as unrun and keep the inputs.
