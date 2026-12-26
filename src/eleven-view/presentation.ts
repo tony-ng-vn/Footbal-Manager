@@ -11,6 +11,44 @@ import type { Fixture } from '../eleven/match.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import { cameraTrack, inspectionCamera, type View } from './camera.ts'
 
+// Archive.append only extends these arrays. Check each new time once, including
+// across packet boundaries. A late event leaves the full scan in recording order.
+type Timed = { time: number }
+const orderedThrough = new WeakMap<Timed[], number | false>()
+
+function ordered(events: Timed[]) {
+  const checked = orderedThrough.get(events) ?? 0
+  if (checked === false) return false
+  for (let i = checked; i < events.length; i++) {
+    if (!Number.isFinite(events[i].time) || (i > 0 && events[i].time < events[i - 1].time)) {
+      orderedThrough.set(events, false)
+      return false
+    }
+  }
+  if (checked !== events.length) orderedThrough.set(events, events.length)
+  return true
+}
+
+function eventBound(events: Timed[], time: number, side: 'start' | 'end') {
+  if (!ordered(events)) return side === 'start' ? 0 : events.length
+  // Include every tie at either edge of the closed time interval.
+  let lo = 0, hi = events.length
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2)
+    const t = events[mid].time
+    if (t < time || (side === 'end' && t === time)) lo = mid + 1
+    else hi = mid
+  }
+  return lo
+}
+
+export function lastTouch(events: MatchEvent[], player: string, time: number) {
+  for (let i = eventBound(events, time, 'end') - 1; i >= 0; i--) {
+    const e = events[i]
+    if (e.player === player && (e.kind === 'strike' || e.kind === 'touch') && e.time <= time) return e
+  }
+}
+
 // Decode only the current strip. The warm-up overlap supplies cadence, contact
 // lead-in and camera lookahead. Never interpolate players across a half-time cut.
 export function strip(archive: Archive, config: Fixture, tick: number) {
@@ -27,10 +65,12 @@ export function strip(archive: Archive, config: Fixture, tick: number) {
     frame.tick = i
     return frame
   })
-  const local = <T extends { time: number, kind?: string }>(events: T[]) => events
-    .filter(e => e.time >= first / TICK_HZ && e.time <= last / TICK_HZ &&
+  const from = first / TICK_HZ, to = last / TICK_HZ
+  const local = <T extends Timed & { kind?: string }>(events: T[]) => events
+    .slice(eventBound(events, from, 'start'), eventBound(events, to, 'end'))
+    .filter(e => e.time >= from && e.time <= to &&
       (e.time !== config.halfSeconds || (e.kind === 'restart') === (tick >= half)))
-    .map(e => ({ ...e, time: e.time - first / TICK_HZ }))
+    .map(e => ({ ...e, time: e.time - from }))
   const events = local(archive.events)
   const reel = timeline({ seed: config.seed, frames, events, frameHits: local(archive.hits) })
   // Idle follows the absolute clock. The contact solver samples strip-local events.

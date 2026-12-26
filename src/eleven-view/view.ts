@@ -4,7 +4,7 @@ import { reference, type Command } from '../eleven/match.ts'
 import { lookahead } from '../eleven/playback.ts'
 import { Archive, type Packet } from '../eleven/recording.ts'
 import { labelShape, shirt } from './shape.ts'
-import { presentation } from './presentation.ts'
+import { lastTouch, presentation } from './presentation.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import type { View } from './camera.ts'
 
@@ -216,8 +216,7 @@ function describe() {
   const yaw = glance === undefined ? undefined :
     Math.round(Math.atan2(Math.sin(glance), Math.cos(glance)) * 180 / Math.PI)
   const attempt = mind.swing > 0 ? ' Requested swing ' + mind.swing.toFixed(1) + ' m/s.' : ''
-  const actual = archive.events.findLast(e => e.player === p.id && (e.kind === 'strike' || e.kind === 'touch')
-    && e.time <= (hold?.goal?.time ?? mind.tick / TICK_HZ))
+  const actual = lastTouch(archive.events, p.id, hold?.goal?.time ?? mind.tick / TICK_HZ)
   const recent = label('div', '', 'recent')
   if (!actual) recent.append('No recorded touch yet.')
   else {
