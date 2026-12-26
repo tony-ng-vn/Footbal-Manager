@@ -72,3 +72,22 @@ test('shifted batches reuse only overlapping openings and preserve per-opening k
       return { seed: 102186, runTicks, x, y }
     }))
   }))
+
+test('a queued batch honors one slot and matches the published cache', () =>
+  inScratch(async () => {
+    const old = process.env.FM_COMPUTE_SLOT
+    process.env.FM_COMPUTE_SLOT = '1'
+    try {
+      const load = () => batch(103100, 103, false, { workers: 3, refresh: false })
+      const fresh = await load()
+      const hit = await load()
+      assert.equal(fresh.workers, 1)
+      assert.equal(hit.workers, 0)
+      assert.equal(hit.reused, 103)
+      assert.equal(hit.kicks, fresh.kicks)
+      assert.deepEqual(hit.rows, fresh.rows)
+    } finally {
+      if (old === undefined) delete process.env.FM_COMPUTE_SLOT
+      else process.env.FM_COMPUTE_SLOT = old
+    }
+  }))
