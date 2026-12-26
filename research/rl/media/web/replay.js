@@ -1,5 +1,6 @@
 // Read a recorded match at any time between its 20 Hz observations.
 // Presentation only: the recording stays authoritative, nothing is re-simulated.
+import { ballPath } from '../../../../src/match-view/ball-path.ts'
 import { clamp } from './theme.js'
 
 const ballKinds = new Set(['touch', 'strike', 'out', 'goal'])
@@ -7,14 +8,11 @@ const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a))
 
 export function prepare(r) {
   const hz = r.meta.hz, first = r.frames[0].tick, n = r.frames.length
-  // Events between observation i and i + 1 bend the ball path inside that step.
-  const within = new Map()
-  for (const e of r.events) {
-    const i = Math.ceil(e.time * hz - 1e-9) - first - 1
-    if (i < 0 || i >= n - 1 || !ballKinds.has(e.kind)) continue
-    if (!within.has(i)) within.set(i, [])
-    within.get(i).push(e)
-  }
+  const path = ballPath(r.events, r.frameHits, hz, first, r.frames)
+  const halves = new Set()
+  r.frames.forEach((f, i) => {
+    if (f.halfEnd) { halves.add(i); path.cuts.add(i) }
+  })
   // A pass or shot runs from its strike to the next contact by anyone else,
   // the next whistle, or the goal line. The outcome is read, never assumed.
   const plays = []
@@ -35,82 +33,68 @@ export function prepare(r) {
     })
   })
   const goals = r.events.filter(e => e.kind === 'goal')
-  return { ...r, hz, first, n, t0: first / hz, t1: (first + n - 1) / hz, within, plays, goals }
+  return { ...r, hz, first, n, t0: first / hz, t1: (first + n - 1) / hz, path, halves, plays, goals }
 }
 
-function ballAt(rp, i, u) {
-  const a = rp.frames[i].ball, b = rp.frames[i + 1].ball
-  const events = rp.within.get(i)
-  // A placement for a restart is a cut, not a flight.
-  const cut = Math.hypot(b[0] - a[0], b[1] - a[1]) > 2.6 ||
-    (!!events?.some(e => e.kind === 'goal' || e.kind === 'out') && rp.frames[i + 1].restart && !rp.frames[i].restart)
-  if (!events && !cut) return { x: a[0] + (b[0] - a[0]) * u, y: a[1] + (b[1] - a[1]) * u, z: a[2] + (b[2] - a[2]) * u, cut: false }
-  let px = a[0], py = a[1], pu = 0
-  const tick = rp.first + i
-  for (const e of events ?? []) {
-    const eu = clamp(e.time * rp.hz - tick)
-    if (u <= eu) {
-      const k = eu > pu ? (u - pu) / (eu - pu) : 1
-      return { x: px + (e.position.x - px) * k, y: py + (e.position.y - py) * k, z: cut ? a[2] : a[2] + (b[2] - a[2]) * u, cut }
-    }
-    px = e.position.x; py = e.position.y; pu = eu
+function interval(rp, t) {
+  const tick = clamp(t * rp.hz - rp.first, 0, rp.n - 1)
+  const f = Math.abs(tick - Math.round(tick)) < 1e-9 ? Math.round(tick) : tick
+  const i = Math.floor(f), a = rp.frames[i], next = rp.frames[i + 1]
+  // The end of the first half and the next kickoff share one timestamp.
+  const b = next?.halfEnd ?? next ?? a
+  return { i, a, b, u: f - i, f }
+}
+
+function ballAt(rp, { i, a, b, u, f }) {
+  if (!u) return a.ball
+  return rp.path.sample(f, a.ball, b.ball, rp.path.cuts.has(i + 1) && !rp.halves.has(i + 1))
+}
+
+function playerAt({ a, b, u }, k) {
+  const A = a.players[k], B = b.players[k]
+  // Older recordings may lack the first half endpoint.
+  const v = Math.hypot(B[0] - A[0], B[1] - A[1]) > 1.5 ? 0 : u
+  const ga = a.gaze?.[k], gb = b.gaze?.[k]
+  return {
+    x: A[0] + (B[0] - A[0]) * v, y: A[1] + (B[1] - A[1]) * v, facing: A[2] + wrapAngle(B[2] - A[2]) * v,
+    gaze: ga === null || ga === undefined ? undefined : ga + wrapAngle((gb ?? ga) - ga) * v,
   }
-  if (cut) return { x: px, y: py, z: a[2], cut }
-  const k = pu < 1 ? (u - pu) / (1 - pu) : 1
-  return { x: px + (b[0] - px) * k, y: py + (b[1] - py) * k, z: a[2] + (b[2] - a[2]) * u, cut }
 }
 
 export function sample(rp, t) {
-  const f = clamp((t - rp.t0) * rp.hz, 0, rp.n - 1)
-  const i = Math.min(rp.n - 2, Math.floor(f)), u = f - i
-  const a = rp.frames[i], b = rp.frames[i + 1]
-  const players = rp.roster.map((p, k) => {
-    const A = a.players[k], B = b.players[k]
-    // A repositioning for a kickoff is a cut as well.
-    const v = Math.hypot(B[0] - A[0], B[1] - A[1]) > 1.5 ? 0 : u
-    const ga = a.gaze?.[k], gb = b.gaze?.[k]
-    return {
-      ...p, x: A[0] + (B[0] - A[0]) * v, y: A[1] + (B[1] - A[1]) * v, facing: A[2] + wrapAngle(B[2] - A[2]) * v,
-      gaze: ga === null || ga === undefined ? undefined : ga + wrapAngle((gb ?? ga) - ga) * v,
-      action: a.actions?.[k], has: a.control === p.id,
-    }
-  })
-  let score = a.score
-  if (u > 0 && rp.within.get(i)?.some(e => e.kind === 'goal' && e.time <= t + 1e-9)) score = b.score
-  return { t, players, ball: ballAt(rp, i, u), score, restart: a.restart, index: i }
+  const step = interval(rp, t)
+  const { a, i, u } = step
+  const players = rp.roster.map((p, k) => ({
+    ...p, ...playerAt(step, k), action: a.actions?.[k], has: a.control === p.id,
+  }))
+  const goal = u > 0 && rp.path.paths[i + 1]?.some(e => e.kind === 'goal' && e.time <= t + 1e-9)
+  const score = goal ? rp.frames[i + 1].score : a.score
+  return { t, players, ball: ballAt(rp, step), score, restart: a.restart, index: i }
 }
 
-// Recent ball positions for a tail, stopping at a placement.
-export function ballTrail(rp, t, seconds = .7, steps = 14) {
+// A trail can skip several observations per point. Check every crossed tick.
+function trail(rp, t, seconds, steps, cuts, position, maxJump = Infinity) {
   const points = []
-  let last
+  let previous = 0
   for (let k = 0; k <= steps; k++) {
     const at = t - seconds * k / steps
     if (at < rp.t0) break
-    const f = clamp((at - rp.t0) * rp.hz, 0, rp.n - 1), i = Math.min(rp.n - 2, Math.floor(f))
-    const p = ballAt(rp, i, f - i)
-    if (last && Math.hypot(p.x - last.x, p.y - last.y) > 2.6 * (seconds / steps * rp.hz + 1)) break
+    const step = interval(rp, at)
+    for (let tick = previous; tick > step.i; tick--) if (cuts.has(tick)) return points
+    const p = position(step), last = points.at(-1)
+    if (last && Math.hypot(p.x - last.x, p.y - last.y) > maxJump) break
     points.push(p)
-    last = p
+    previous = step.i
   }
   return points
+}
+
+export function ballTrail(rp, t, seconds = .7, steps = 14) {
+  return trail(rp, t, seconds, steps, rp.path.cuts, step => ballAt(rp, step))
 }
 
 export function playerTrail(rp, index, t, seconds = 1.6, steps = 16) {
-  const points = []
-  let last
-  for (let k = 0; k <= steps; k++) {
-    const at = t - seconds * k / steps
-    if (at < rp.t0) break
-    const f = clamp((at - rp.t0) * rp.hz, 0, rp.n - 1), i = Math.min(rp.n - 2, Math.floor(f)), u = f - i
-    const A = rp.frames[i].players[index], B = rp.frames[i + 1].players[index]
-    const v = Math.hypot(B[0] - A[0], B[1] - A[1]) > 1.5 ? 0 : u
-    const p = { x: A[0] + (B[0] - A[0]) * v, y: A[1] + (B[1] - A[1]) * v }
-    if (last && Math.hypot(p.x - last.x, p.y - last.y) > 3) break
-    points.push(p)
-    last = p
-  }
-  return points
+  return trail(rp, t, seconds, steps, rp.halves, step => playerAt(step, index), 3)
 }
 
 // A smoothed centre for a following view. Forward and backward passes over
@@ -130,7 +114,7 @@ function targets(rp) {
     return { x: near.reduce((s, [, p]) => s + p[0], 0) / n, y: near.reduce((s, [, p]) => s + p[1], 0) / n, nearest: near[0]?.[0] ?? 0 }
   }
   for (const f of rp.frames) {
-    const [bx, by] = f.ball
+    const { x: bx, y: by } = f.ball
     const around = mean(f.players, bx, by)
     const held = !!(f.restart && last && f.players.length && around.nearest > reach)
     if (held) {
@@ -150,7 +134,7 @@ export function playReach(rp, from, to) {
   rp.frames.forEach((f, i) => {
     const t = rp.t0 + i / rp.hz
     if (t < from - 1e-9 || t > to + 1e-9) return
-    for (const p of at[i].held ? f.players : [...f.players, f.ball]) {
+    for (const p of at[i].held ? f.players : [...f.players, [f.ball.x, f.ball.y]]) {
       x = Math.max(x, Math.abs(p[0] - at[i].x))
       y = Math.max(y, Math.abs(p[1] - at[i].y))
     }
@@ -171,7 +155,8 @@ export function followTrack(rp, halfW, halfH, pitch, margin) {
     for (let i = values.length - 2; i >= 0; i--) values[i] = values[i + 1] + (values[i] - values[i + 1]) * k
   }
   return t => {
-    const f = clamp((t - rp.t0) * rp.hz, 0, rp.n - 1), i = Math.min(rp.n - 2, Math.floor(f)), u = f - i
+    const { i, u } = interval(rp, t)
+    if (!u) return { x: xs[i], y: ys[i] }
     return { x: xs[i] + (xs[i + 1] - xs[i]) * u, y: ys[i] + (ys[i + 1] - ys[i]) * u }
   }
 }

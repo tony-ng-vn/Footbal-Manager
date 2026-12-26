@@ -1,12 +1,12 @@
+import { ballPath } from './ball-path.ts'
 import { Playback } from '../playback.ts'
 import { TICK_HZ, type Frame } from '../types.ts'
-import { field, type Boot, type MatchEvent, type Point, type Replay, type Restart } from '../small-match/model.ts'
+import { field, type Boot, type MatchEvent, type Replay, type Restart } from '../small-match/model.ts'
 
 const match = { id: '3v3', name: '3v3', description: 'Small match', viewWidth: field.length }
 export type Pose = Frame & { boots: Boot[] }
 export type Clip = { start: number, end: number }
 type Reel = { clips: Clip[], index: number, tick: number, picked: number, resume: boolean }
-type BallPoint = { time: number, position: Point & { z?: number } }
 
 // Match motion records have scalar fields. Keep extended records detached too.
 function hasNested<T extends object>(record: T) {
@@ -72,22 +72,7 @@ export function timeline<T extends Recording>(replay: T) {
   })
   clock.restart(match, seed, end)
 
-  // A contact can fall between snapshots. Show its first resulting frame.
-  const resultTick = ({ time }: BallPoint) => Math.min(end, Math.ceil(time * TICK_HZ - 1e-9))
-  const ticks = events.map(resultTick)
-  const cuts = new Set(ticks.filter((_, i) => events[i].kind === 'restart'))
-  frames.forEach((frame, i) => {
-    if (frame.restart && frame.restart.kind !== frames[i - 1]?.restart?.kind) cuts.add(i)
-  })
-  const paths: BallPoint[][] = []
-  events.forEach((e, i) => {
-    if (e.kind !== 'restart' && e.kind !== 'control') (paths[ticks[i]] ??= []).push(e)
-  })
-  // Frame impacts bend the ball path without changing the event indices.
-  if (replay.frameHits?.length) {
-    for (const hit of replay.frameHits) (paths[resultTick(hit)] ??= []).push(hit)
-    paths.forEach(path => path.sort((a, b) => a.time - b.time))
-  }
+  const { ticks, cuts, paths, sample } = ballPath(events, replay.frameHits, TICK_HZ, 0, frames)
   const highlights = moments(events, ticks, end)
   let reel: Reel | undefined
   let picked = -1
@@ -141,38 +126,6 @@ export function timeline<T extends Recording>(replay: T) {
     return ticks.findLastIndex(tick => tick <= clock.tick)
   }
 
-  // The next observation may already show a new kickoff. Follow the recorded
-  // contact and exit points in time order, then hold the last one until the cut.
-  function ballPath(frame: Frame, i: number) {
-    const a = frames[i], b = frames[i + 1]
-    const cut = cuts.has(i + 1)
-    const path = paths[i + 1]
-    if (!path && !cut) return
-    // Touches and line crossings have no height. Interpolate each axis only
-    // between points that record it, holding the last value across a cut.
-    for (const axis of ['x', 'y', 'z'] as const) {
-      let from = a.ball[axis], start = i
-      let to: number | undefined, stop = i + 1
-      for (const point of path ?? []) {
-        const value = point.position[axis]
-        if (value === undefined) continue
-        const time = point.time * TICK_HZ
-        if (time > frame.tick) {
-          to = value
-          stop = time
-          break
-        }
-        from = value
-        start = time
-      }
-      // Keep the clock's interpolation when no point recorded this axis.
-      if (!cut && start === i && to === undefined) continue
-      to ??= cut ? from : b.ball[axis]
-      const fraction = (frame.tick - start) / (stop - start)
-      frame.ball[axis] = from + fraction * (to - from)
-    }
-  }
-
   function pose(at?: number): Pose {
     const i = at === undefined ? clock.tick : Math.floor(at)
     const a = frames[i], b = frames[i + 1]
@@ -180,7 +133,7 @@ export function timeline<T extends Recording>(replay: T) {
     const frame = clock.interpolated(at, copyMotion)
     const t = frame.tick - i
     if (!t) return a
-    ballPath(frame, i)
+    if (paths[i + 1] || cuts.has(i + 1)) sample(frame.tick, a.ball, b.ball, cuts.has(i + 1), frame.ball)
     const boots = a.boots.map((boot, j) => {
       const id = a.players[j].id
       const k = b.players[j]?.id === id ? j : b.players.findIndex(p => p.id === id)

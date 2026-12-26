@@ -8,7 +8,7 @@ import { makeBrain } from '../../../src/small-match/player.ts'
 import { makeSupport } from '../../../src/small-match/team.ts'
 import { trackBall } from '../../../src/small-match/perception/gaze.ts'
 import { field, type Belief, type Brain, type FrameImpact, type MatchEvent, type MatchFrame, type Pitch, type Team } from '../../../src/small-match/model.ts'
-import { match, sideline, type Fixture, type Side } from '../../../src/eleven/match.ts'
+import { match, sideline, type Fixture, type HalfEnd, type Side } from '../../../src/eleven/match.ts'
 import type { CoachView } from '../../../src/eleven/coaching.ts'
 import { regulation, type Ground } from '../../../src/eleven/formation.ts'
 import type { Tune } from '../../../src/eleven/decisions.ts'
@@ -30,11 +30,13 @@ export type PlayOptions = {
   gaze?: boolean // with frames: add each player's line of sight to every kept frame as `gaze`, in player order
 }
 
+type RecordedFrame = MatchFrame & { halfEnd?: HalfEnd }
+
 export type Played = {
   env: Env, seed: number, seconds: number, labels: [string, string], pitch: Pitch
   score: [number, number], metrics: [TeamMetrics, TeamMetrics], flags: [TeamFlags, TeamFlags]
   coach?: [number, number] // 11v11: tactical adjustments made by each coach
-  steps?: Step[], frames?: MatchFrame[], events?: MatchEvent[], frameHits?: FrameImpact[]
+  steps?: Step[], frames?: RecordedFrame[], events?: MatchEvent[], frameHits?: FrameImpact[]
   audit?: { errors: Record<string, number>, warnings: Record<string, number> }
   ms: number // process CPU milliseconds spent simulating this request, zero for reuse
 }
@@ -196,7 +198,7 @@ export function run11(teams: [Loaded, Loaded], seed: number, options: PlayOption
       { env: '11v11', team, sign, pitch: regulation, explore: p.explore(team), role, plan },
       makeRng(p.noise, seed, team, role.number, sign), p.sink(team))
   }) as [Tune | undefined, Tune | undefined]
-  const frames: MatchFrame[] = [], events: MatchEvent[] = [], coach: [number, number] = [0, 0]
+  const frames: RecordedFrame[] = [], events: MatchEvent[] = [], coach: [number, number] = [0, 0]
   let frameHits: FrameImpact[] | undefined, score: [number, number] = [0, 0]
   for (const s of match(game, { seconds, tune: tune[0] || tune[1] ? tune : undefined, observe: p.sight && watch(p.sight) })) {
     // The home side attacks +x in the first half and changes ends once.
@@ -206,7 +208,7 @@ export function run11(teams: [Loaded, Loaded], seed: number, options: PlayOption
     for (const c of s.changes) coach[c.team]++
     if (keep && s.frame.tick >= keep[0] && s.frame.tick <= keep[1]) {
       if (p.sight) stamp(s.frame, p.sight)
-      frames.push(s.frame)
+      frames.push(s.halfEnd ? { ...s.frame, halfEnd: s.halfEnd } : s.frame)
     }
     if (options.events || keep) events.push(...s.events)
     if (s.frameHits && keep) (frameHits ??= []).push(...s.frameHits)

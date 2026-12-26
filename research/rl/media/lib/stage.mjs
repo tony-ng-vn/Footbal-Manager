@@ -1,6 +1,7 @@
 // Drive the drawing page frame by frame. The page exposes init(spec) and
 // draw(i); time is an argument, never a clock, so the same inputs give the
 // same pixels at any machine speed.
+import { stripTypeScriptTypes } from 'node:module'
 import { readFile } from 'node:fs/promises'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, extname, resolve } from 'node:path'
@@ -37,6 +38,10 @@ export async function openStage(spec) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
   await page.route('http://media.local/**', async route => {
     const path = new URL(route.request().url()).pathname.slice(1) || 'stage.html'
+    if (path === 'src/match-view/ball-path.ts') {
+      const source = await readFile(resolve(mediaDir, '../../..', path), 'utf8')
+      return route.fulfill({ body: stripTypeScriptTypes(source), contentType: types['.js'] })
+    }
     const file = resolve(mediaDir, 'web', path)
     if (!file.startsWith(resolve(mediaDir, 'web')) || !existsSync(file)) return route.fulfill({ status: 404, body: 'missing' })
     return route.fulfill({ body: await readFile(file), contentType: types[extname(file)] ?? 'application/octet-stream' })
