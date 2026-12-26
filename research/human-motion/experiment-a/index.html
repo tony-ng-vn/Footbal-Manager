@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Experiment A · Dribble study</title>
+<style>
+*{box-sizing:border-box}body{margin:4vh auto;width:min(94%,1100px);background:#101b21;color:#edf1ea;font:16px system-ui}
+header,footer,nav,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{justify-content:space-between}h1{font-size:clamp(24px,4vw,38px);letter-spacing:-.04em;margin:.25em 0}
+small,output{color:#acf1bf;font:14px monospace}section{margin:20px 0}
+figure{margin:0;flex:1;min-width:min(100%,340px)}canvas,video{display:block;width:100%;aspect-ratio:454/245;border-radius:10px;background:#23333b}
+figcaption,p{font-size:14px;color:#b5c8ce;margin:10px 0}button,select,label{background:#263841;color:inherit;padding:10px 14px;border-radius:6px;border:none;font:inherit;cursor:pointer}
+button{background:#b5f4bc;color:#142832;min-width:85px}input[type=range]{accent-color:#b5f4bc;flex:1;min-width:160px}
+[hidden]{display:none}
+</style>
+<small>HUMAN MOTION &nbsp; / &nbsp; EXPERIMENT A</small>
+<header><h1>Touch and change of direction</h1>
+<select id="trial" aria-label="Movement variant">
+<option>3 · Knee priority</option><option>Mirror</option><option>20% faster</option><option>7% taller</option><option>Ball 4 cm right</option><option>Wide miss</option><option>Unfitted stride</option><option>1 · Wide bounds</option><option>2 · Restricted</option></select></header>
+<section>
+<figure id="source" hidden><video muted playsinline></video><figcaption>Local reference · nearest seek</figcaption></figure>
+<figure><canvas></canvas><figcaption>Procedural body · simulated ball · drag to orbit</figcaption></figure>
+</section>
+<nav><select id="view" aria-label="Camera"><option>Replay angle</option><option>Behind player</option></select><button id="play">Pause</button><input aria-label="Frame" type="range" min="0" max="51" value="0"><output></output>
+<select id="speed" aria-label="Playback speed"><option value=".125">⅛ speed</option><option value=".25">¼ speed</option><option value="1">1× speed</option></select></nav>
+<footer><p id="state"></p><label>Compare local video<input hidden type="file" accept="video/*"></label></footer>
+<script type="module" src="./viewer.mjs"></script>
