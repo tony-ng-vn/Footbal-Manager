@@ -62,7 +62,7 @@ export function goalTrack(archive: Pick<Archive, 'ballX'>, length: number, count
 // A player outside the shot can still shade the turf or another player.
 // Sweep the rig along the stage's fixed sunlight. Reject only when the
 // entire sweep lies outside a single plane of the current camera.
-function playerVisibility(sun: DirectionalLight) {
+export function playerVisibility(sun: DirectionalLight) {
   const { camera, mapSize, radius, normalBias, bias } = sun.shadow
   const ray = sun.target.position.clone().sub(sun.position)
   const texel = Math.hypot((camera.right - camera.left) / mapSize.x,
