@@ -21,7 +21,7 @@ os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "train"))
-from bridge import REPO, Bridge, job, seeds  # noqa: E402
+from bridge import REPO, Bridge, indexed_jobs, job, seeds  # noqa: E402
 
 EXPERIMENT = "01-coach-plan-es"
 OUT = REPO / "artifacts/rl/01-coach-plan-es"
@@ -132,14 +132,7 @@ def fitness_of(r: dict) -> float:
 
 def versus_jobs(candidates: list[dict], opponents: list[dict], seed_list: list[int], seconds: int = SECONDS):
     """Every candidate meets every opponent on the same seeds from both sides."""
-    jobs, index = [], []
-    for c, cand in enumerate(candidates):
-        for o, opponent in enumerate(opponents):
-            for seed in seed_list:
-                for side in (0, 1):
-                    jobs.append(job("11v11", opponent if side else cand, cand if side else opponent, seed, seconds=seconds))
-                    index.append((c, o, seed, side))
-    return jobs, index
+    return indexed_jobs("11v11", candidates, opponents, seed_list, seconds=seconds)
 
 
 def versus(lab: Lab, candidates: list[dict], opponents: list[dict], seed_list: list[int], seconds: int = SECONDS):

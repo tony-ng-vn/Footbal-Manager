@@ -135,18 +135,24 @@ def job(env: str, home: dict, away: dict, seed: int, **options) -> dict:
 
 def _pairs(env, candidates, opponents, seed_list, options):
     for c, spec in enumerate(candidates):
-        for opponent in opponents:
+        for o, opponent in enumerate(opponents):
             for seed in seed_list:
                 for side in (0, 1):
-                    yield job(env, opponent if side else spec, spec if side else opponent, seed, **options), (c, side)
+                    yield job(env, opponent if side else spec, spec if side else opponent, seed, **options), (c, o, seed, side)
 
 
-def paired_jobs(env: str, candidates: list[dict], opponents: list[dict], seed_list: list[int], **options):
+def indexed_jobs(env: str, candidates: list[dict], opponents: list[dict], seed_list: list[int], **options):
+    """Return matches and (candidate index, opponent index, seed, side) in fixture order."""
     jobs, index = [], []
     for match, key in _pairs(env, candidates, opponents, seed_list, options):
         jobs.append(match)
         index.append(key)
     return jobs, index
+
+
+def paired_jobs(env: str, candidates: list[dict], opponents: list[dict], seed_list: list[int], **options):
+    jobs, index = indexed_jobs(env, candidates, opponents, seed_list, **options)
+    return jobs, [(c, side) for c, _, _, side in index]
 
 
 def goal_difference(result: dict, side: int) -> float:
@@ -158,7 +164,7 @@ def paired_results(bridge: Bridge, env: str, candidates: list[dict], opponents: 
     pairs = _pairs(env, candidates, opponents, seed_list, options)
     while chunk := list(islice(pairs, 32 * bridge.workers)):
         jobs, index = zip(*chunk)
-        for (c, side), result in zip(index, bridge.run(list(jobs)), strict=True):
+        for (c, _, _, side), result in zip(index, bridge.run(list(jobs)), strict=True):
             yield c, side, result
 
 
