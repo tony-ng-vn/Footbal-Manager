@@ -25,7 +25,7 @@ let recording
 await withBrowser(async page => {
   const workers = []
   page.on('worker', worker => workers.push(new URL(worker.url()).pathname))
-  await page.addInitScript(until => {
+  await page.addInitScript(({ until, full }) => {
     // Observe complete packets from the real worker without retaining the pose buffers.
     const log = window.recording = { end: -1, events: [], hits: [], changes: [] }
     window.Worker = class extends Worker {
@@ -44,6 +44,9 @@ await withBrowser(async page => {
           log.hits.push(...data.hits)
           log.changes.push(...data.changes)
           log.final = data.final
+          // Opening checks only consume the prefix. The stalled viewer
+          // needs just its first packet, including the linked tick's padding.
+          if (!full && (location.hash === '#slow' || log.end >= until)) this.terminate()
         })
       }
     }
@@ -51,21 +54,21 @@ await withBrowser(async page => {
     window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail }) => {
       if (detail.isScene) window.world = detail
     })
-  }, full ? finish : prefix)
+  }, { until: full ? finish : prefix, full })
 
   if (workerOnly) {
     // Give the real Vite worker a same-origin page without starting the renderer.
     await page.route('**/parity.html', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
     await page.goto('/parity.html')
-    await page.evaluate(({ config, until }) => {
+    await page.evaluate(config => {
       const worker = new Worker('/src/eleven/worker.ts', { type: 'module' })
       worker.onerror = event => { window.recording.error = event.message || 'Worker failed to load' }
       worker.onmessage = ({ data }) => {
         if (data.error) window.recording.error = data.error
-        if (data.error || window.recording.end >= until) worker.terminate()
+        if (data.error) worker.terminate()
       }
       worker.postMessage(config)
-    }, { config: fixture, until: prefix })
+    }, fixture)
     await page.waitForFunction(tick => window.recording.error || window.recording.end >= tick, prefix)
     recording = await page.evaluate(() => window.recording)
     assert.ifError(recording.error)
@@ -404,6 +407,7 @@ await withBrowser(async page => {
   } else assert.deepEqual(workers, ['/src/eleven/worker.ts'])
   recording = await page.evaluate(() => window.recording)
   if (!full) {
+    assert.equal(recording.end, prefix)
     // Stall only packet delivery in a fresh run. The original first packet
     // and all user interaction still use the live controller.
     await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=0#slow')
