@@ -198,8 +198,9 @@ function status(message: string) {
   el('state').dataset.state = message
 }
 
+const monitor = { url: '/stopping/live.json' }
 async function readLive(): Promise<Feed | null> {
-  const r = await fetch('/stopping/live.json', { cache: 'no-store', signal: AbortSignal.timeout(5000) })
+  const r = await fetch(monitor.url, { cache: 'no-store', signal: AbortSignal.timeout(5000) })
   if (!r.ok) throw new Error('Feed unavailable')
   return r.json()
 }
@@ -212,7 +213,8 @@ async function poll() {
     if (!changed && live.epoch < snapshots.length - 1) return status('Feed delayed')
     const republished = live.epoch === feed?.epoch && live.time > feed.time
     if (changed || republished || snapshots.length <= live.epoch) {
-      const next = await readHistory('/stopping/steps.json', live, changed || republished ? [] : snapshots)
+      const next = await readHistory('/stopping/steps.json', live, changed || republished ? [] : snapshots, monitor)
+      if (next === undefined) return
       if (!next) return status('Updating')
       const first = !feed
       const refresh = !follow && checkpointChanged(snapshots, next, epochs.valueAsNumber)
