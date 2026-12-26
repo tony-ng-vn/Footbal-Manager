@@ -115,9 +115,8 @@ await withBrowser(async page => {
     await page.click('#play')
   }
 
-  async function picture(tick, period, shots = pictures) {
-    const shot = await page.evaluate(async () => {
-      await new Promise(requestAnimationFrame)
+  function capturePicture(replayAt) {
+    function read() {
       const players = [], balls = []
       window.world.traverseVisible(o => {
         if (o.isMesh && o.name === 'Match ball') balls.push(o.position.toArray())
@@ -132,7 +131,20 @@ await withBrowser(async page => {
         score: document.querySelector('#score').textContent,
         period: document.querySelector('#period').textContent,
       }
-    })
+    }
+    if (!replayAt) return new Promise(requestAnimationFrame).then(read)
+    // The hold can expire during a trip back to Playwright. Read and click
+    // in the same callback that sees the requested period.
+    if (document.querySelector('#period').textContent !== replayAt) return
+    const shot = read()
+    document.querySelector('#replay').click()
+    return shot
+  }
+
+  async function picture(tick, period, { shots = pictures, replay = false } = {}) {
+    const shot = replay
+      ? await page.waitForFunction(capturePicture, period).then(handle => handle.jsonValue())
+      : await page.evaluate(capturePicture)
     assert.equal(shot.tick, tick)
     assert.equal(shot.period, period)
     if (shots.has(tick))
@@ -383,10 +395,10 @@ await withBrowser(async page => {
       await page.click('#play')
     }
     await seek.fill(String(finish / 2 - 1))
-    await page.click('#play')
-    await page.waitForFunction(() => document.querySelector('#period').textContent === 'HT')
-    await picture(finish / 2, 'HT')
-    await page.click('#replay')
+    await Promise.all([
+      picture(finish / 2, 'HT', { replay: true }),
+      page.click('#play'),
+    ])
     await page.evaluate(() => new Promise(requestAnimationFrame))
     assert.equal(await page.textContent('#period'), '1H')
     assert(Number(await seek.inputValue()) < finish / 2)
@@ -468,7 +480,7 @@ await withBrowser(async page => {
     // Home only dispatches an input event after the clock has advanced.
     await page.waitForFunction(() => document.querySelector('#seek').valueAsNumber > 0)
     await seek.press('Home')
-    await picture(0, '1H', otherPictures)
+    await picture(0, '1H', { shots: otherPictures })
     await page.goBack()
     await page.waitForSelector('#play')
     assert.equal(await page.textContent('#seed'), 'Seed ' + fixture.seed)
