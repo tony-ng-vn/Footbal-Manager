@@ -4,7 +4,7 @@ import { stepBall, stopsShort } from './rules/contact.ts'
 import { sin, cos, atan2, angle, wrap } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS, type Ball as PhysicalBall } from '../physics/types.ts'
-import { OFFSET, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, running, substeps, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { OFFSET, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, limits, substeps, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { arrival, beyondReach, danger, deflection, meetingPoint, observedArrival, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
@@ -111,7 +111,8 @@ export function pursuit(ball: Ball, field: Pitch, timed = true) {
   const path: ReturnType<typeof roll>[] = []
   return (p: Runner) => {
     // A velocity inferred from sightings can exceed the motor limit.
-    const withinLimit = p.vx * p.vx + p.vy * p.vy <= running.speed * running.speed
+    const max = limits(p).speed
+    const withinLimit = p.vx * p.vx + p.vy * p.vy <= max * max
     // A fast pass can cross the runner between samples.
     let along = timed ? (p.x - ball.x) * ball.vx + (p.y - ball.y) * ball.vy : 0
     for (let step = 0; ; step++) {
@@ -213,6 +214,9 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
   let best: Kick | undefined
   let value = -Infinity
   function consider(kick: Kick, base: number, pace: number, receiver?: Seen) {
+    // A request can use less than the available swing. The motor may still
+    // make contact before the requested speed is reached.
+    kick.swing = Math.min(kick.swing, limits(self).swingSpeed)
     const release = timed ? forecastRelease(self, ball, kick, options, boot, estimate) : undefined
     if (kick.action === 'shoot' && release && stopsShort(release.launch, goal.x)) return
     // An unresolved approach pays the forecast horizon, without inventing a strike.
@@ -290,7 +294,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
       const aim = { x: goal.x, y }
       // The margin already accounts for accuracy in the full match.
       const bias = options.timedRoutes ? 0 : .25 * Math.abs(y)
-      consider({ action: 'shoot', aim, swing: 12, reason: `Shoot through the gap from ${range.toFixed(1)} m.` },
+      consider({ action: 'shoot', aim, swing: limits(self).swingSpeed, reason: `Shoot through the gap from ${range.toFixed(1)} m.` },
         10.8 - .6 * range - bias - 5 * (1 - opening), 12)
     }
   }
@@ -320,7 +324,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
   if (needRunUp) {
     // Leave room to plant while still moving towards the dead ball.
     const closing = self.vx * cos(bearing) + self.vy * sin(bearing)
-    const prepare = windup(kick.swing)
+    const prepare = windup(kick.swing, limits(self))
     if (d < .78 + Math.max(0, closing) * prepare || Math.abs(wrap(self.facing - facing)) > .2 || across > .09) {
       return { action: 'chase', target: shift(ball, facing, -plantDistance), facing, aim: kick.aim, swing: 0,
         reason: 'Leave room to plant and swing through the restart.' }
@@ -333,7 +337,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
       const centre = shift(ball, line, -contactDistance)
       const bootHeading = atan2(centre.y - self.y + (ball.vy - self.vy) * dt,
         centre.x - self.x + (ball.vx - self.vx) * dt)
-      const correction = limit(wrap(bootHeading - facing), running.turn / TICK_HZ)
+      const correction = limit(wrap(bootHeading - facing), limits(self).turn / TICK_HZ)
       return facing + correction
     }
     // Iterate because shifting the contact changes the swing and hence the deflection.
@@ -392,8 +396,8 @@ export function makeBrain(support: Support, options: Options = {}) {
         const d = distance(self, ball)
         if (belief.justTouched && speed > 1.5 && d < 1.1) {
           if (options.timedRoutes && !ball.age && commitment?.kick.action === 'carry' &&
-              speed < running.speed && incoming < -.5 * speed) {
-            const next = roll(ball, 1 / TICK_HZ + windup(commitment.kick.swing), speed)
+              speed < limits(self).speed && incoming < -.5 * speed) {
+            const next = roll(ball, 1 / TICK_HZ + windup(commitment.kick.swing, limits(self)), speed)
             return { action: 'chase', facing: bearing, target: shift(next, bearing, -finishDistance), swing: 0,
               reason: 'Follow the short touch while recovering my foot.' }
           }
@@ -472,7 +476,7 @@ export function makeBrain(support: Support, options: Options = {}) {
       if (!commitment.swinging && intent.swing > 0 && (restart || options.timedRoutes)) {
         commitment.swinging = true
         // Protect the first swing when reaching the plant uses the full approach estimate.
-        const finish = restart ? .65 : approachTime + windup(intent.swing)
+        const finish = restart ? .65 : approachTime + windup(intent.swing, limits(self))
         const end = tick + Math.ceil(finish * TICK_HZ)
         commitment.end = restart ? end : Math.max(commitment.end, end)
       }
@@ -493,7 +497,7 @@ export function makeBrain(support: Support, options: Options = {}) {
             distance(p, ball) <= OFFSET + contactDistance)
           if (felt || seen) memory.restartTaker = undefined
           else if (self.id === taker.id && !justTouched && ball?.age === 0 &&
-            distance(self, ball) > running.speed * approachTime) taker.away = true
+            distance(self, ball) > limits(self).speed * approachTime) taker.away = true
         }
         belief.restrictedPlayer = restart ? undefined : memory.restartTaker?.id
       }

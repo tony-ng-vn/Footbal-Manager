@@ -19,8 +19,6 @@ export const bodyRadius = .32 // horizontal player collision radius, metres
 export const running = Object.freeze({ speed: 6, acceleration: 9, turn: 6 })
 // Use the motor braking interval to lead moving targets.
 export const approachTime = .25
-// Minimum planted preparation (s) and change in boot speed (m/s per second).
-export const swingLimit = Object.freeze({ prepare: .05, acceleration: 60 })
 // Physical limits in metres, radians and seconds. Swing speed is boot speed,
 // not outgoing ball speed. A missing profile uses the reference body.
 export type Physical = Readonly<{
@@ -28,7 +26,7 @@ export type Physical = Readonly<{
   swingSpeed: number, prepare: number, swingAcceleration: number
 }>
 export const physicalDefaults: Physical = Object.freeze({
-  ...running, swingSpeed: 12, prepare: swingLimit.prepare, swingAcceleration: swingLimit.acceleration
+  ...running, swingSpeed: 12, prepare: .05, swingAcceleration: 60
 })
 
 export function resolvePhysical(overrides: Partial<Physical>): Physical {
@@ -37,6 +35,8 @@ export function resolvePhysical(overrides: Partial<Physical>): Physical {
     if (!Number.isFinite(value) || (name === 'prepare' ? value < 0 : value <= 0))
       throw new RangeError(`Invalid physical limit: ${name}`)
   }
+  // Preparation is counted in physics steps, including in the forecast.
+  body.prepare = Math.round(body.prepare / DT) * DT
   return Object.freeze(body)
 }
 

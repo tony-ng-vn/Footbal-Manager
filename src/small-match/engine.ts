@@ -157,7 +157,7 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
       if (restart && !pending) restart.waiting ||= waitForRestart(restart, players, home, circle, pitch)
       if (pending || restart?.waiting) {
         releaseSwings(spent, boots, intents)
-        if (!pending) yieldToBall(ankles, boots, ball, pitch)
+        if (!pending) yieldToBall(ankles, boots, ball, pitch, players)
         continue
       }
       if (turn) turn.x = turn.y = turn.z = 0
@@ -229,7 +229,7 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
       }
 
       // Keep boots clear of the stationary ball before a legal restart.
-      yieldToBall(ankles, boots, ball, pitch)
+      yieldToBall(ankles, boots, ball, pitch, players)
       if (restartPlay && !restartPlay.separated) {
         const index = players.findIndex(q => q.id === restrictedPlayer)
         restartPlay.separated = separated(boots[index], ball.position) ||

@@ -6,7 +6,7 @@ import { roll } from '../small-match/perception/sight.ts'
 import { readLine } from '../small-match/perception/line.ts'
 import { makeBrain, pursuit, pursuitSeconds } from '../small-match/player.ts'
 import { attacks, retreat } from '../small-match/rules/boundary.ts'
-import { OFFSET, approachTime, canPlay, distance, inside, limit, bodyRadius, bootRadius, running } from '../small-match/model.ts'
+import { OFFSET, approachTime, canPlay, distance, inside, limit, bodyRadius, bootRadius, limits, running } from '../small-match/model.ts'
 import type { Belief, Brain, Direction, Intent, Point, Race, Runner, Support, Team } from '../small-match/model.ts'
 import type { Ground } from './formation.ts'
 import { opening } from './offers.ts'
@@ -87,9 +87,9 @@ function guard({ self, ball, restart }: Belief, sign: Direction, pitch: Ground,
 }
 
 // Both the planted body and the boot must clear the post.
-function screened(p: Point, ball: Point, pitch: Ground) {
+function screened(p: Runner, ball: Point, pitch: Ground) {
   const dx = ball.x - p.x, dy = ball.y - p.y
-  const range = running.speed * approachTime + OFFSET
+  const range = limits(p).speed * approachTime + OFFSET
   if (Math.abs(dx) > range || Math.abs(dy) > range) return
   const length = Math.hypot(dx, dy)
   if (length > OFFSET) {
@@ -183,7 +183,9 @@ function nextTouch(view: Belief, race: Race) {
   const ball = view.ball!
   const lead = .4
   const end = roll(ball, pursuitSeconds)
-  const radius = running.speed * (pursuitSeconds + lead) + 1
+  // Only my own limits are known. The corridor must include both me
+  // and runners estimated from sightings using the reference limits.
+  const radius = Math.max(running.speed, limits(view.self).speed) * (pursuitSeconds + lead) + 1
   const left = Math.min(ball.x, end.x) - radius, right = Math.max(ball.x, end.x) + radius
   const low = Math.min(ball.y, end.y) - radius, high = Math.max(ball.y, end.y) + radius
   let us = Infinity, them = Infinity
@@ -247,7 +249,8 @@ export function runFacing(self: Runner, ball: Point, target: Point) {
   }
   // At speed v a turn at w radians/s requires lateral acceleration v*w.
   const speed = Math.hypot(self.vx, self.vy)
-  const rate = Math.min(running.turn, running.acceleration / (speed || 1))
+  const body = limits(self)
+  const rate = Math.min(body.turn, body.acceleration / (speed || 1))
   return self.facing + limit((watch + open * stride) / approachTime, rate) / TICK_HZ
 }
 

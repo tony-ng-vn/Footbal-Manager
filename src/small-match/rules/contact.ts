@@ -3,7 +3,7 @@ import { advance } from '../turf.ts'
 import { magnitude } from '../../physics/shot.ts'
 import { bootCrossing, impact, passive } from '../../physics/strike.ts'
 import { copyBall, dryPitch, DT, RADIUS, type Ball, type Vec } from '../../physics/types.ts'
-import { contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
+import { limits, contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
 import { bootHeight, give, recoil, separated, type Ankles } from '../ankle.ts'
 import { coupled, type Constraint } from './compression.ts'
 import { frameImpact, supportFaces, type FrameHit } from './frame.ts'
@@ -167,7 +167,7 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       const strike = prepared(boot, command, p, spent.has(i)) &&
         normal.x * fx + normal.y * fy >= cos(.6)
       if (restart && !strike) continue
-      const swing = Math.min(12, boot.swing)
+      const swing = Math.min(limits(p).swingSpeed, boot.swing)
       const foot = strike ? { x: swing * fx, y: swing * fy, z: 0 } : { x: dx / DT, y: dy / DT, z: 0 }
       if ((foot.x - at.velocity.x) * normal.x + (foot.y - at.velocity.y) * normal.y < 1e-6) continue
       const touched = strike ? impact(at, foot, normal) : impact(at, foot, normal, passive.rebound, passive.friction)

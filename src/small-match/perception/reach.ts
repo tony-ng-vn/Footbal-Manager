@@ -1,5 +1,5 @@
 import { atan2, cos, sin } from '../angles.ts'
-import { OFFSET, contactDistance, distance, running, type Belief, type Runner, type Point } from '../model.ts'
+import { OFFSET, contactDistance, distance, limits, type Belief, type Runner, type Point } from '../model.ts'
 
 type Seen = Belief['others'][number]
 
@@ -24,8 +24,8 @@ export function receptionTime(self: Runner, ball: NonNullable<Belief['ball']>, s
 const controlReach = .55
 
 // Leave a nanometre of rounding margin for the exact arrival check.
-export function beyondReach(p: Point, target: Point, seconds: number) {
-  const radius = controlReach + running.speed * seconds + 1e-9
+export function beyondReach(p: Runner, target: Point, seconds: number) {
+  const radius = controlReach + limits(p).speed * seconds + 1e-9
   const dx = target.x - p.x, dy = target.y - p.y
   return dx * dx + dy * dy > radius * radius
 }
@@ -36,7 +36,7 @@ export function arrival(p: Runner, target: Point, reach = controlReach) {
   if (d <= reach) return 0
   const speed = ((target.x - p.x) * p.vx + (target.y - p.y) * p.vy) / d
   const run = d - reach
-  const { acceleration, speed: limit } = running
+  const { acceleration, speed: limit } = limits(p)
   const accelerate = (Math.sqrt(speed * speed + 2 * acceleration * run) - speed) / acceleration
   const toLimit = (limit - speed) / acceleration
   return accelerate <= toLimit ? accelerate : toLimit + (run - (limit + speed) * toLimit / 2) / limit
