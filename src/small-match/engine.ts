@@ -10,12 +10,10 @@ import { clearPosts, recover, separated, yieldToBall, type Ankles } from './ankl
 import { goalThreat, releaseSwings, stepBall } from './rules/contact.ts'
 
 export { substeps }
-// Divide once, as for observation ticks. Multiplying by the rounded DT can
-// put a contact at the start of a tick just before the command that caused it.
+// Divide once so a tick-boundary contact cannot round to before its own command.
 const secondsAt = (step: number) => step / (TICK_HZ * substeps)
 const copyRestart = (r?: Restart) => r && { ...r, spot: { ...r.spot } }
 
-// Seed only the opening geometry. No roles, recipients or future actions are assigned.
 function formation(seed: number, opening: Team) {
   const random = rng(seed)
   const teams: Team[] = [0, 1]
@@ -39,28 +37,24 @@ function place({ team, kind, spot }: Placement, players: Runner[]): Restart {
   return { kind, team, spot, taker: taker.id }
 }
 
-// State immediately before a decision tick. Mutable, so a branch must copy
-// this together with its controllers' memory before continuing the match.
+// To resume before a decision, copy this mutable state and the controller memories together.
 export type MatchState = {
   seed: number, tick: number, players: Runner[], spent: Set<number>, boots: Boot[], score: [number, number], ankles: Ankles,
   pending?: Placement, restart?: Restart, ball: Ball, last?: MatchEvent,
-  // A referee needs the last toucher. Each body can still feel its own
-  // previous contact even when another foot also plays the ball.
+  // Players remember their own touches even if the referee has seen a later one.
   recentTouches?: Map<string, number>
   restrictedPlayer?: string, settled?: number, control?: string, eventCount: number, offside?: OffsideState
   // On a marked pitch, remember the restart until a different player touches it.
   restartPlay?: { kind: Restart['kind'], separated: boolean }
 }
-// Observer only. Rotation vector in radians about the physical world axes
-// over one played substep, indexed from zero on the absolute clock.
+// World rotation in radians per played substep, indexed from zero on the absolute clock.
 export type ReadTurn = (step: number, x: number, y: number, z: number) => void
 
 type Branch = {
   turn?: ReadTurn
   from?: MatchState
   before?: (state: MatchState) => void
-  // Optional live samples after a complete 120 Hz step. Keep these copies
-  // out of ordinary replays and separate from the six players' observations.
+  // Detached samples after a complete 120 Hz step, for observers only.
   inspect?: (step: number, ball: Ball, boots: Boot[], players: Runner[]) => void
 }
 
@@ -112,9 +106,7 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
     branch?.before?.({ seed, tick, players, spent, score, ankles, boots, pending, restart, ball, last,
       recentTouches, restrictedPlayer, restartPlay, settled, control, eventCount: eventCount + events.length, offside: offside?.pending })
     const time = tick / TICK_HZ
-    // Only a restart can place the ball. Count a crossing in the last
-    // interval, but keep its position at the whistle. A shorter recording
-    // still gets the same restart as uninterrupted play.
+    // Keep the crossing at the whistle. A shorter recording still shows the next restart.
     if (pending && tick !== period?.endTick) {
       restrictedPlayer = undefined
       restartPlay = undefined
@@ -154,8 +146,7 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
       boots = move(players, intents, pitch)
       if (ankles.size) recover(ankles, boots, ball, before)
       clearPosts(ankles, boots, before, players, pitch)
-      // A runner can cross an exclusion line between observations. Require
-      // legal positioning at both ends of the contact interval.
+      // Runners can cross the exclusion line between observations.
       if (restart && !pending) restart.waiting ||= waitForRestart(restart, players, home, circle, pitch)
       if (pending || restart?.waiting) {
         releaseSwings(spent, boots, intents)
@@ -175,7 +166,6 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
               settled = undefined
               control = undefined
             }
-            // Keep every physical impulse. Presentation can group a sustained touch.
             events.push(event)
             recentTouches?.set(p.id, event.time)
             if (whistle) continue
@@ -187,8 +177,7 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
               // Rewind along the pitch to the touch within this constant-velocity step.
               const back = (1 - fraction) * DT
               const direction = attacks(p.team, home)
-              // A controlled clearance can glance off a loaded foot. Neither
-              // proximity nor a request by itself makes a deflection deliberate.
+              // Only actual contact with a loaded foot can count as a deliberate clearance.
               const deliberate = kind === 'strike' ||
                 (control === p.id && contact.prepared && intents[index].swing > 0)
               const save = deliberate && offside.pending[p.team ? 0 : 1].size > 0 &&
@@ -232,8 +221,7 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
         continue
       }
 
-      // The stationary ball still takes up space before a restart. Do not
-      // let an ineligible foot walk through it as the whistle is released.
+      // Keep boots clear of the stationary ball before a legal restart.
       yieldToBall(ankles, boots, ball, pitch)
       if (restartPlay && !restartPlay.separated) {
         const index = players.findIndex(q => q.id === restrictedPlayer)
@@ -259,7 +247,6 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
   }
 }
 
-// Small games and research continuations collect the very same samples.
 export function simulate(options: MatchOptions, branch?: Branch): Replay {
   const replay: Replay = { seed: options.seed, frames: [], events: [] }
   for (const { frame, events, frameHits } of stream(options, branch)) {

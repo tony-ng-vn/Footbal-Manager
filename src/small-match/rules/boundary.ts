@@ -28,9 +28,7 @@ export function waitForHalfway(restart: Restart, players: Runner[], home: Direct
     (p.team !== restart.team && p.x * p.x + p.y * p.y < circle * circle))
 }
 
-// The referee and the defending player use the same exclusion geometry.
-// The player leaves a braking margin. The whistle checks the painted line.
-// We wait for clearance rather than modelling quick-restart exceptions.
+// The referee and defenders share exclusion geometry. Each defender uses only the public spot.
 export function retreat(r: Restart, p: Point, pitch: MarkedPitch, home: Direction, margin: number): Point | undefined {
   if (r.kind === 'kickoff') return
   const sign = attacks(r.team, home), end = pitch.length / 2, side = pitch.width / 2
@@ -70,8 +68,7 @@ function beyond(a: number, b: number, line: number) {
   return Math.abs(b) > line + RADIUS ? (Math.sign(b) * (line + RADIUS) - a) / (b - a) : Infinity
 }
 
-// Race the two whole-ball crossings along the same short chord as boot contacts.
-// A physical collision can precede this crossing and change the path.
+// Race whole-ball crossings on the same chord as boot contacts.
 export function firstExit(a: Vec, b: Vec, last: Team, field: Pitch = small, home: Direction = 1): Exit | undefined {
   const end = field.length / 2, side = field.width / 2
   const goalLine = beyond(a.x, b.x, end)
@@ -95,9 +92,7 @@ export function firstExit(a: Vec, b: Vec, last: Team, field: Pitch = small, home
   return endLine(crossing, last, field, attack)
 }
 
-// Goal kicks and defending free kicks inside the goal area allow a choice
-// of spot (Laws 16 and 13). Leave three metres for a run-up clear of the
-// posts, or use the front of the goal area on a shorter marked pitch.
+// Laws 13 and 16 allow a choice of spot here. Leave up to three metres for a run-up.
 function defensiveSpot(x: number, pitch: Pitch | MarkedPitch): Point {
   const depth = 'goalArea' in pitch ? Math.min(3, pitch.goalArea) : 3
   return { x: Math.sign(x) * (pitch.length / 2 - depth), y: 0 }

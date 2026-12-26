@@ -1,4 +1,4 @@
-import { estimateBall, type Sample } from './perception/ball.ts'
+import { estimateBall, rollingBall, type Sample } from './perception/ball.ts'
 import { bootAt, motor } from './movement.ts'
 import { stepBall, stopsShort } from './rules/contact.ts'
 import { sin, cos, atan2, angle, wrap } from './angles.ts'
@@ -6,7 +6,7 @@ import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS, type Ball as PhysicalBall } from '../physics/types.ts'
 import { OFFSET, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, running, substeps, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
-import { arrival, beyondReach, danger, deflection, meetingPoint, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
+import { arrival, beyondReach, danger, deflection, meetingPoint, observedArrival, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, projectRun, roll, type SensorMemory } from './perception/sight.ts'
@@ -16,8 +16,7 @@ type Ball = NonNullable<Belief['ball']>
 type Seen = Belief['others'][number]
 type Route = Point & { id: string, risk: number }
 type Kick = { route?: Route, action: 'shoot' | 'carry' | 'pass', aim: Point, swing: number, reason: string }
-// At the onset of a swing, the player can keep moving without powering the
-// boot yet. Reconsidering also drops the old aim for the next observation.
+// Delaying preserves the aim. Reconsidering drops it for the next observation.
 export type Release = (view: Belief, plan: Intent) => 'go' | 'delay' | 'reconsider'
 type Memory = {
   sensor: SensorMemory
@@ -34,7 +33,6 @@ export function playerMemory(): Memory {
 }
 
 export type Choices = {
-  // Evaluate options from a private belief. Preferences change the ranking, never the contact.
   value?: (belief: Belief, option: Kick, facts: {
     base: number, metres: number, arrival: Point, seconds: number, receiver?: Seen
   }) => number
@@ -51,7 +49,6 @@ export type Choices = {
 type Options = Choices & {
   observe?: (belief: Belief) => void, adapt?: boolean, release?: Release
   pitch?: Pitch, homeDirection?: Direction, peripheral?: number, attention?: Attention
-  // Spend the spare width of the view cone on the teammate seen longest ago. Off by default.
   lookAround?: boolean
   // These objects can outlive this decision. Keep only detached values in memory.
   record?: (belief: Belief, intent: Intent) => void
@@ -64,8 +61,7 @@ const approachDistance = 2.2 // metres to the ball when the final approach can b
 const shift = (a: Point, direction: number, metres: number) =>
   ({ x: a.x + metres * cos(direction), y: a.y + metres * sin(direction) })
 
-// Face a rolling ball early. Close to contact, rotate to put the boot
-// on its path, accounting for the last fraction of a step sideways.
+// Turn the boot onto the incoming path, allowing for lateral drift.
 function receiveFacing(self: Runner, ball: Ball, speed: number, course: number) {
   const ux = ball.vx / speed, uy = ball.vy / speed
   const dx = self.x - ball.x, dy = self.y - ball.y
@@ -75,28 +71,23 @@ function receiveFacing(self: Runner, ball: Ball, speed: number, course: number) 
   const drift = (self.vy * ux - self.vx * uy) * Math.min(.1, remaining)
   const lateral = across + drift
   const turn = atan2(lateral, Math.sqrt(Math.max(0, OFFSET * OFFSET - lateral * lateral)))
-  // Blend from half a second out. This is a request, still subject to
-  // the same turn limit and physical contact test as any other movement.
   return course + Math.PI + limit(turn, 1.2) * Math.min(1, 1.5 - remaining * 3)
 }
 
-// Fraction of a sighted path still in play on one field axis.
 function toLine(start: number, end: number, limit: number) {
   if (Math.abs(end) <= limit) return 1
   if (Math.abs(start) >= limit) return 0
   return (Math.sign(end) * limit - start) / (end - start)
 }
 
-// Look ahead in 150 ms samples for just over two seconds.
 const pursuitInterval = .15
 const pursuitSteps = 14
 export const pursuitSeconds = pursuitInterval * pursuitSteps
 
-const inPlay = (p: Point, field: Pitch) =>
-  Math.abs(p.x) <= field.length / 2 && Math.abs(p.y) <= field.width / 2
+const inPlay = (p: Point, field: Pitch, margin = 0) =>
+  Math.abs(p.x) <= field.length / 2 - margin && Math.abs(p.y) <= field.width / 2 - margin
 
-// Refine race time to one physics step. Keep the plant target so the
-// runner can stop there instead of stepping through the incoming pass.
+// Refine the race time but keep the original plant target so the runner can stop there.
 function meeting(p: Runner, ball: Ball, speed: number, field: Pitch, low: number, high: number, point?: Point) {
   while (high - low > DT) {
     const mid = (low + high) / 2
@@ -114,16 +105,14 @@ export function intercept(p: Runner, ball: Ball, field: Pitch, timed = true) {
   return pursuit(ball, field, timed)(p)
 }
 
-// One observation gives one rolling path. Runners share its samples, but
-// their closest crossings and reachable intervals depend on their own motion.
+// Share one rolling path across runners in this observation only.
 export function pursuit(ball: Ball, field: Pitch, timed = true) {
   const speed = Math.hypot(ball.vx, ball.vy)
   const path: ReturnType<typeof roll>[] = []
   return (p: Runner) => {
     // A velocity inferred from sightings can exceed the motor limit.
     const withinLimit = p.vx * p.vx + p.vy * p.vy <= running.speed * running.speed
-    // A fast pass may come and go between two samples. Also test the
-    // closest crossing of the runner's position on that short segment.
+    // A fast pass can cross the runner between samples.
     let along = timed ? (p.x - ball.x) * ball.vx + (p.y - ball.y) * ball.vy : 0
     for (let step = 0; ; step++) {
       const t = step * pursuitInterval
@@ -141,8 +130,6 @@ export function pursuit(ball: Ball, field: Pitch, timed = true) {
         along = left
       }
       if (!inPlay(point, field)) {
-        // Anticipate where the rolling path meets the first line. The body
-        // still has to brake and the officials still decide when it goes out.
         const part = Math.min(toLine(ball.x, point.x, field.length / 2), toLine(ball.y, point.y, field.width / 2))
         const end = inside({ x: ball.x + part * (point.x - ball.x), y: ball.y + part * (point.y - ball.y) }, field, 0)
         const time = arrival(p, end)
@@ -160,9 +147,7 @@ export function pursuit(ball: Ball, field: Pitch, timed = true) {
   }
 }
 
-// The fastest point to win a race need not be the best place to control
-// the ball. Project the path towards a foot planted here. The constant
-// speed estimate and a slowing roll leave room to step towards the pass.
+// When unchallenged, let a slowing pass come to a planted foot instead of racing it.
 function settle({ self, others }: Belief, ball: Ball, field: Pitch, speed: number) {
   if (self.keeper || ball.age) return
   const seconds = receptionTime({ ...self, vx: 0, vy: 0 }, ball, speed)
@@ -174,41 +159,37 @@ function settle({ self, others }: Belief, ball: Ball, field: Pitch, speed: numbe
   for (const p of others) {
     if (p.team === self.team) continue
     if (p.age <= approachTime) checked = true
-    // Leave one braking interval for the next movement, allowing for
-    // the time in which a remembered opponent could have changed pace.
+    // Leave a braking interval and allow for unseen travel by the opponent.
     if (arrival(p, point) <= seconds + approachTime + p.age) return
   }
   return checked ? point : undefined
 }
 
-// Rank a live approach from private observations. Assume a roll without recent samples.
-// Other players are evaluated separately in the route risk calculation.
+// Forecast the approach from sightings, assuming a roll when samples are missing.
 const horizon = 1.5
+type Contact = ReturnType<typeof stepBall>['contacts'][number]
+const isStrike = (contact: Contact) => contact.kind === 'strike'
+const stopAtStrike = (touches: readonly Contact[]) => touches.some(isStrike)
+
 export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: Options = {}, boot?: Boot, estimate?: PhysicalBall) {
-  const runner = { ...self }
-  const players = [runner]
+  const players = [{ ...self }]
   const move = motor(boot && new Map([[self.id, { phase: boot.phase, plant: boot.plant,
     swing: boot.swing, preparationSteps: boot.preparationSteps ?? 0 }]]))
   const spent = new Set<number>()
+  const stop = kick.action === 'shoot' ? stopAtStrike : undefined
   let start = [boot ?? bootAt(self)]
-  let state = estimate ?? {
-    position: { x: ball.x, y: ball.y, z: 0 },
-    velocity: { x: ball.vx, y: ball.vy, z: 0 },
-    spin: { x: -ball.vy / RADIUS, y: ball.vx / RADIUS, z: 0 }
-  }
+  let state = estimate ?? rollingBall(ball)
   let previous = ball
   for (let tick = 0; tick < horizon * TICK_HZ; tick++) {
     const { x, y } = state.position
     const seen = tick ? { x, y, vx: (x - previous.x) * TICK_HZ, vy: (y - previous.y) * TICK_HZ, age: ball.age } : ball
     previous = seen
-    const command = approach(runner, seen, kick, false, true, options.placeContact)
-    const commands = [command]
+    const commands = [approach(players[0], seen, kick, false, true, options.placeContact)]
     for (let i = 0; i < substeps; i++) {
       const end = move(players, commands, options.pitch)
       const step = stepBall(state, players, commands, { start, end, spent }, self.team,
-        undefined, options.pitch, options.homeDirection,
-        kick.action === 'shoot' ? touches => touches.some(c => c.kind === 'strike') : undefined)
-      const hit = command.swing > 0 && step.contacts.find(c => c.kind === 'strike')
+        undefined, options.pitch, options.homeDirection, stop)
+      const hit = commands[0].swing > 0 && step.contacts.find(isStrike)
       if (hit) return { delay: (tick * substeps + i + hit.fraction) * DT, point: hit.position, swing: end[0].swing, launch: step.ball }
       if (step.exit || spent.size) return
       state = step.ball
@@ -227,13 +208,11 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
   const goal = { x: direction * field.length / 2, y: 0 }
   const range = distance(ball, goal)
   const rivals = others.filter(p => p.team !== self.team)
-  const pressure = Math.max(0, ...rivals.map(p => 1 - distance(ball, p) / 3 - p.age))
+  const pressure = rivals.reduce((max, p) => Math.max(max, 1 - distance(ball, p) / 3 - p.age), 0)
   const approach = angle(self, ball)
   let best: Kick | undefined
   let value = -Infinity
   function consider(kick: Kick, base: number, pace: number, receiver?: Seen) {
-    // There is no live challenge while turning at a dead ball.
-    // The motor still has to get all the way round to the chosen side.
     const release = timed ? forecastRelease(self, ball, kick, options, boot, estimate) : undefined
     if (kick.action === 'shoot' && release && stopsShort(release.launch, goal.x)) return
     // An unresolved approach pays the forecast horizon, without inventing a strike.
@@ -252,40 +231,32 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
     const benefit = options.value?.(belief, kick, {
       base, metres, arrival: end, seconds: runner ? passTime(distance(start, end), delivery) : metres / pace, receiver
     }) ?? base
-    // Price preparation once instead of adding a second penalty for turning.
-    // A half second lost to the approach costs roughly one open short pass.
+    // Charge for preparation once. Half a second costs about one open short pass.
     const cost = restart ? 0 : options.timedRoutes ? 2 * delay : .55 * Math.abs(wrap(angle(ball, kick.aim) - approach))
     const utility = benefit - cost - 5 * risk
     if (utility > value) { best = kick; value = utility }
   }
-  // A carry requires a second touch. After a restart that touch belongs
-  // to someone else, so retaining the ball requires finding an outlet.
+  // A restart taker cannot take the second touch of a carry.
   if (!restart && onlyReceiver === undefined) {
     const forward = angle(ball, goal)
     const turns = [0, -.65, .65, -1.3, 1.3]
-    // A short touch need not point at goal. Include the line we can
-    // already play without stepping around a contested ball.
+    // Include a touch along the current approach under pressure.
     if (options.timedRoutes) turns.push(wrap(approach - forward))
     for (const turn of turns) {
       const facing = forward + turn
       const short = inside(shift(ball, facing, 2.6), field)
-      // Compare all carries on the same first strides. Push farther only
-      // where we can reach the following touch ahead of a sighted rival.
+      // Compare progress over the same short distance even for a longer touch.
       const gain = range - distance(short, goal)
-      let aim = short, swing = shortTouch
+      // Leave a recovery step and enough space to stop inside the field.
+      let aim = short
       if (options.timedRoutes) {
-        // Test about a second's running room and allow a step (.35 s)
-        // for recovery. A line too close to stop at rules out a long touch.
         const beyond = shift(ball, facing, 4.5)
         const mine = arrival(self, beyond)
-        const space = Math.min(...rivals.map(p => arrival(p, beyond) + .5 * p.age)) - mine
-        if (space > .35 && distance(beyond, inside(beyond, field)) === 0) {
-          aim = beyond
-          swing = openTouch
-        }
+        if (inPlay(beyond, field, .8) && rivals.every(p => observedArrival(p, beyond) - mine > .35)) aim = beyond
       }
-      const reason = swing === shortTouch ? 'Take a short touch into space.'
-        : 'Push ahead with time to reach the next touch.'
+      const open = aim !== short
+      const swing = open ? openTouch : shortTouch
+      const reason = open ? 'Push ahead with time to reach the next touch.' : 'Take a short touch into space.'
       consider({ action: 'carry', aim, swing, reason }, .7 + .9 * gain - 1.6 * pressure, 3)
     }
   }
@@ -306,14 +277,9 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
       reason: `Lead ${mate.id} by ${lead.toFixed(2)} s, last seen ${mate.age.toFixed(2)} s ago.` },
     .9 + .7 * progress - .04 * d + 2 * needOutlet - 2 * mate.age, 7, mate)
   }
-  // The opening narrows to nothing along the goal line, including corners.
   const opening = Math.abs(goal.x - ball.x) / (range || 1)
   if (onlyReceiver === undefined && opening > .15) {
-    // Allow for the radius and about .10 radians of directional error
-    // (95th percentile over stationary and rolling ground-shot trials).
-    // The same angle needs a wider margin at range and from the side.
-    // Most of that error is the deflection of an oblique strike. A placed
-    // contact leaves about .05 radians on the same measure.
+    // Ground-shot trials put the 95th percentile error at .10 radians, or .05 with placed contact.
     const error = timed && options.placeContact ? .05 : .10
     const corner = options.timedRoutes
       ? Math.max(0, field.goalWidth / 2 - RADIUS - error * range / opening)
@@ -328,7 +294,6 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
         10.8 - .6 * range - bias - 5 * (1 - opening), 12)
     }
   }
-  // No recent outlet and no angle to shoot. Get the ball back in play.
   return best ?? { action: 'pass', aim: inside(ball, field, 3), swing: 4,
     reason: 'No clear target. Play infield and offer support.' }
 }
@@ -338,14 +303,11 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
   const facing = angle(ball, kick.aim)
   const turn = wrap(facing - bearing)
   const d = distance(self, ball)
-  // Run around the ball when the straight route would make contact from
-  // the wrong side. Approach the last few centimetres along the swing line.
+  // Circle the ball to avoid touching it from the wrong side.
   const around = Math.abs(turn) > 1 && d < 2
   const across = Math.abs(d * sin(turn))
   const linedUp = Math.abs(turn) < .5 && across < .2
-  // The motor closes on its target over approachTime. Allow for that
-  // much roll even when stepping sideways into the line of the kick.
-  // The swing still needs the current ball and a live, aligned approach.
+  // Lead a moving ball by the time the motor needs to close on its target.
   const mark = movingTouch && !ball.age ? roll(ball, approachTime) : ball
   const finish = movingTouch && kick.action === 'carry' ? OFFSET : finishDistance
   const target = around ? shift(ball, bearing + limit(turn, .9), -.94)
@@ -356,8 +318,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
         : `Get behind the ball to ${kick.action}.` }
   }
   if (needRunUp) {
-    // A dead ball gives us time to back up. Account for momentum while
-    // planting and accelerating the boot, including a run past the spot.
+    // Leave room to plant while still moving towards the dead ball.
     const closing = self.vx * cos(bearing) + self.vy * sin(bearing)
     const prepare = windup(kick.swing)
     if (d < .78 + Math.max(0, closing) * prepare || Math.abs(wrap(self.facing - facing)) > .2 || across > .09) {
@@ -366,9 +327,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
     }
   }
   if (movingTouch && kick.action !== 'carry') {
-    // Aim the centre of the boot just behind the ball along the intended
-    // line. Allow for relative motion halfway through this decision interval.
-    // Only the requested facing changes. The motor still has to turn and plant.
+    // Aim the boot behind the ball using relative motion at mid-tick.
     const dt = .5 / TICK_HZ
     const swing = (line: number) => {
       const centre = shift(ball, line, -contactDistance)
@@ -377,16 +336,12 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
       const correction = limit(wrap(bootHeading - facing), running.turn / TICK_HZ)
       return facing + correction
     }
-    // The ball leaves along the line of contact only off a square swing at
-    // a ball that is not rolling across it. Turn the contact away by the
-    // expected deflection. Moving it changes the swing, so settle in passes.
+    // Iterate because shifting the contact changes the swing and hence the deflection.
     let line = facing
     if (placeContact) for (let pass = 0; pass < 3; pass++)
       line = facing - deflection(ball, line, swing(line), kick.swing)
     return { ...kick, facing: swing(line), target }
   }
-  // Start preparation before reaching the ball. The motor and contact sweep
-  // decide whether the player actually gets a foot through it.
   return { ...kick, facing, target }
 }
 
@@ -411,8 +366,7 @@ export function makeBrain(support: Support, options: Options = {}) {
       const bearing = angle(self, ball)
       if (restart) {
         if (restart.taker !== self.id) return support(belief)
-        // Use the dead ball to look for teammates. A full turn is enough
-        // even if every outlet is hidden. Players can still choose to shoot.
+        // End the restart scan after one full turn even if every outlet is hidden.
         const scan = memory.scan ??= { facing: self.facing, turned: 0 }
         scan.turned += wrap(self.facing - scan.facing)
         scan.facing = self.facing
@@ -430,7 +384,8 @@ export function makeBrain(support: Support, options: Options = {}) {
         for (const p of others) {
           if (p.team !== self.team || !eligible(p)) continue
           const time = race(p).time + .5 * p.age
-          if (time < me.time || (time === me.time && p.id < self.id)) return support(belief)
+          if (time < me.time || (time === me.time && p.id < self.id))
+            return support(belief, options.timedRoutes ? race : undefined)
         }
         const speed = Math.hypot(ball.vx, ball.vy)
         const incoming = -(cos(bearing) * ball.vx + sin(bearing) * ball.vy)
@@ -496,8 +451,7 @@ export function makeBrain(support: Support, options: Options = {}) {
             reason: 'Bring my foot back before another strike.' }
         }
         const kick = replacement ?? choose()
-        // Allow time to circle a dead ball or reach the plant on a live one.
-        // Ball movement can still invalidate either approach before its deadline.
+        // Allow time to reach the plant. Movement of the ball can invalidate the plan sooner.
         let seconds = .35
         if (timed) seconds += arrival(self, shift(ball, angle(ball, kick.aim), -plantDistance), 0)
         else if (restart && !restart.waiting && distance(self, ball) <= approachDistance)
@@ -507,7 +461,6 @@ export function makeBrain(support: Support, options: Options = {}) {
       }
       if (restart?.waiting) {
         commitment.swinging = false
-        // Waiting delays execution, but the taker has already chosen a destination.
         const { aim } = commitment.kick
         const facing = angle(ball, aim)
         return { action: 'hold', aim, facing, target: shift(ball, facing, -plantDistance), swing: 0,
@@ -518,8 +471,7 @@ export function makeBrain(support: Support, options: Options = {}) {
         timed, options.placeContact)
       if (!commitment.swinging && intent.swing > 0 && (restart || options.timedRoutes)) {
         commitment.swinging = true
-        // Reaching the plant can use the entire approach estimate. Allow
-        // this first swing time to finish, once, while the ball stays put.
+        // Protect the first swing when reaching the plant uses the full approach estimate.
         const finish = restart ? .65 : approachTime + windup(intent.swing)
         const end = tick + Math.ceil(finish * TICK_HZ)
         commitment.end = restart ? end : Math.max(commitment.end, end)
@@ -527,20 +479,15 @@ export function makeBrain(support: Support, options: Options = {}) {
       return intent
     }
     return sight => {
-      // Execute the previous request before sampling anything in this scene.
       if (gaze) turn(gaze, sight.self.facing, sight.tick)
       const belief = look(sight)
       if (options.estimateTouches) {
-        // The public restart identifies its taker. A release is only an
-        // estimate. Look for a fresh player within a boot's reach of the
-        // observed ball, or feel a touch as a different player.
+        // Infer release from a felt or visible touch. Only the original taker is public.
         const { restart, self, ball, others, justTouched } = belief
         const taker = memory.restartTaker
         if (restart) memory.restartTaker = { id: restart.taker, away: false }
         else if (taker) {
-          // A taker can miss the other touch. After seeing the ball a
-          // stride away and losing the sensation of the kick, feeling a
-          // fresh touch with play continuing is evidence of a legal return.
+          // After separation, a new felt touch in continuing play can reveal a missed return pass.
           const felt = justTouched && (self.id !== taker.id || taker.away)
           const seen = ball?.age === 0 && others.some(p => p.age === 0 && p.id !== taker.id &&
             distance(p, ball) <= OFFSET + contactDistance)
@@ -551,12 +498,10 @@ export function makeBrain(support: Support, options: Options = {}) {
         belief.restrictedPlayer = restart ? undefined : memory.restartTaker?.id
       }
       let intent = decide(belief, sight.ownBoot)
-      // Keep the decision time even when the approach lasts several
-      // observations. Sightings in the kick rationale belong to that time.
+      // Keep the original decision tick across the approach.
       if (commitment?.chosenAt !== undefined && intent.aim)
         intent.chosenAt = commitment.chosenAt
-      // An unspent, cancelled swing can still power a strike. Its effect
-      // cannot be attributed to a fresh choice between kicking and waiting.
+      // A cancelled swing can still power a strike during recovery.
       if (release && !memory.requesting && !sight.bootSwing && !belief.restart && !belief.recovering && intent.swing > 0) {
         const choice = release(structuredClone(belief), structuredClone(intent))
         if (choice !== 'go') {

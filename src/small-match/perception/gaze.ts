@@ -3,13 +3,11 @@ import { angle, atan2, wrap } from '../angles.ts'
 import { limit, type Action, type Belief } from '../model.ts'
 import { viewCutoff } from './sight.ts'
 
-// A world bearing for the next observation. Undefined returns toward the
-// torso. Keep each policy pure so copied player memories can resume a turn.
+// Return a world bearing for the next observation, or undefined to follow the torso.
 export type Attention = (view: Belief, action: Action) => number | undefined
 export type GazeMemory = { direction?: number, target?: number, tick?: number }
 
-// Combined eye and head bearing, not neck rotation. Same limits as the
-// receiver study. A torso turn can move the reachable arc during a glance.
+// Combined eye and head limits are relative to the moving torso.
 const reach = 105 * Math.PI / 180
 const step = 400 * Math.PI / 180 / TICK_HZ
 
@@ -24,16 +22,10 @@ export function turn(gaze: GazeMemory, facing: number, tick: number) {
   gaze.tick = tick
 }
 
-// A simple reference policy. Even a ball tracker can only aim at its last
-// estimate and must still turn through the intervening angles.
 export const trackBall: Attention = ({ ball, self }) =>
   ball && angle(self, ball)
 
-// A look only has to keep the ball inside the view cone, not at its centre.
-// Turn a look at the ball, or no look, towards the teammate seen longest
-// ago. Stop one gaze step inside the edge of the cone, so that a single
-// observation is enough to look back. A glance away from the ball was asked
-// for its own reason and is kept. The choice reads only this belief.
+// Preserve deliberate glances. Otherwise scan for the stalest teammate with one gaze step to spare.
 export function lookAround(view: Belief, look: number | undefined, peripheral = 0) {
   const { self, ball, others } = view
   if (!ball) return look

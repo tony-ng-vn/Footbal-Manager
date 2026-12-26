@@ -1,8 +1,6 @@
 import type { Point } from './model.ts'
 
-// The last bit of native trig differs between Chrome and Node. Contacts
-// amplify that difference. Use only IEEE arithmetic on bounded match angles.
-// Reduce to [-pi/4, pi/4] and evaluate sine and cosine by their series.
+// Use arithmetic on reduced angles because native trig differs between Chrome and Node.
 const half = Math.PI / 2
 function axis(radians: number, offset: number) {
   const turn = Math.round(radians / half)

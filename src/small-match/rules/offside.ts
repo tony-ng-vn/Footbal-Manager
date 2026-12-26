@@ -34,8 +34,7 @@ export function offsideBounds<T extends Runner>({ players, player, direction, ba
   return { line, limit: Math.max(direction * ball.x, line) }
 }
 
-// IFAB Law 11, involvement by touch only. Supply positions at first contact
-// with the ball, or at release for a goalkeeper's throw.
+// Law 11 by touch only. Sample at first contact or at release for a keeper throw.
 export type OffsideState = Record<Team, Set<string>>
 export function createOffside(pending: OffsideState = { 0: new Set(), 1: new Set() }) {
 

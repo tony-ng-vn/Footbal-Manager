@@ -3,12 +3,9 @@ import { substeps } from '../small-match/engine.ts'
 import type { Action, Belief, Boot, FrameImpact, MatchEvent, MatchFrame, Runner } from '../small-match/model.ts'
 import { match, type Command, type Fixture, type HalfEnd } from './match.ts'
 
-// The stream is authoritative. Float32 poses are only a display copy. Keep
-// exact events and the final frame for cross-runtime comparisons. Decisions
-// include the age of each track at 5 Hz and at key actions between samples.
+// Keep exact events and the final frame. Sample decisions every four ticks and at key actions.
 export const traceStep = 4
-// Keep the achieved line of sight at the same 20 Hz rate as the body.
-// The rig alone interpolates it. Zero is a valid world bearing in radians.
+// Record achieved gaze at the body rate, independent of sparse decision traces.
 const bearing = 8, body = bearing + 1, header = 6
 // One swing offset per tick, then three masks per 32 consecutive boots
 // (plant magnitude, plant sign, swing present). Groups can span ticks.
@@ -56,8 +53,7 @@ function packAges(ages: Uint8Array, start: number, tracks: Uint8Array, n: number
   return end
 }
 
-// Compare exactly what the archive stores, including signed zero. Equal
-// positions alone say nothing about two observers' velocity estimates.
+// Compare stored Float32 values including age, velocity and signed zero.
 function sameSight(a: Float32Array, i: number, ball: NonNullable<Belief['ball']>) {
   return Object.is(a[i], Math.fround(ball.age)) &&
     Object.is(a[i+1], Math.fround(ball.x)) && Object.is(a[i+2], Math.fround(ball.y)) &&
@@ -85,8 +81,6 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
   const n = roster.length, stride = poseStride(n)
   const identities = new Map<string, number>()
   let views: Belief[] = []
-  // One generator, one set of live minds, coaches, motor and referee for the
-  // entire recording. A transfer boundary cannot advance or reset them.
   const turn = new Float32Array(3 * substeps)
   const game = match(config, {
     observe(view) { views.push(view) },
@@ -97,9 +91,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
       turn[i + 2] = z
     },
   })
-  // Read the next interval before transferring this packet. A late touch
-  // identifies the decision that drove it, including the last row in a chunk.
-  // The lookahead only selects what to retain. It never feeds a controller.
+  // Look ahead one interval so even a late contact retains its decision across packet boundaries.
   function advance() {
     views = []
     const sample = game.next()
@@ -108,8 +100,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
   }
   let current = advance()
   let previous: MatchFrame['intents'] = []
-  // Only the trimmed copies leave the generator. Even if every tick has a
-  // trace, one packet's scratch space is enough for the whole recording.
+  // Copy only used storage so transferring a packet leaves the scratch buffers intact.
   const ticks = Math.min(size, last + 1), capacity = ticks * n
   const decisions = new Float32Array(capacity * (decisionStride(ticks, n) + kick + sight))
   const codes = new Uint32Array(decisions.buffer)
@@ -302,7 +293,6 @@ export class Archive {
     }
   }
 
-  // Camera history only needs the ball, without decoding the whole team.
   ballX(tick: number) {
     const { poses, first } = this.packet(tick)
     return poses[(tick - first) * poseStride(this.roster.length)]
@@ -328,8 +318,7 @@ export class Archive {
       const self = { ...id, x, y, facing, vx, vy, speed: Math.hypot(vx, vy) }
       const eyes: Picture['beliefs'][number] = { self, gaze: readBearing(a[i++]) }
       if (id.keeper) {
-        // Gate the ready stance on this keeper's recorded sighting only.
-        // No interpolation through occlusion, a chunk boundary or half-time.
+        // Use only the keeper's last sighting from this half.
         const trace = this.trace(observed, index)
         if (trace.ball && trace.period === period) {
           eyes.ball = trace.ball

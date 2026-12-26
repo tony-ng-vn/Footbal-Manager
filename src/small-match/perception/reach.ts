@@ -3,9 +3,16 @@ import { OFFSET, contactDistance, distance, running, type Belief, type Runner, t
 
 type Seen = Belief['others'][number]
 
-// Estimate time for the incoming ball to close the gap to the front
-// boot at the current relative speed. Used for posture and attention.
-// The half-metre per second floor treats a slow approach as far away.
+// Discount stale tracks by walking distance in space estimates and half their age in races.
+export const observedGap = (p: Seen, point: Point) => distance(p, point) + 2 * p.age
+export const observedArrival = (p: Seen, point: Point) => arrival(p, point) + .5 * p.age
+
+export function spaceNear(others: Seen[], team: Runner['team'], point: Point, radius: number) {
+  for (const p of others) if (p.team === team) radius = Math.min(radius, observedGap(p, point))
+  return radius
+}
+
+// Time to the front boot at the observed closing speed, with a floor for near-parallel motion.
 export function receptionTime(self: Runner, ball: NonNullable<Belief['ball']>, speed: number) {
   const ux = ball.vx / speed, uy = ball.vy / speed
   const gap = (self.x - ball.x) * ux + (self.y - ball.y) * uy - (OFFSET + contactDistance)
@@ -16,16 +23,13 @@ export function receptionTime(self: Runner, ball: NonNullable<Belief['ball']>, s
 // Metres for a controlled touch with a partly extended boot.
 const controlReach = .55
 
-// Even a full sprint from the first instant cannot cover more ground.
-// Leave a nanometre for rounding so arrival decides close calls.
+// Leave a nanometre of rounding margin for the exact arrival check.
 export function beyondReach(p: Point, target: Point, seconds: number) {
   const radius = controlReach + running.speed * seconds + 1e-9
   const dx = target.x - p.x, dy = target.y - p.y
   return dx * dx + dy * dy > radius * radius
 }
 
-// Estimate the earliest reachable point using the motor's speed and acceleration
-// limits. A runner already moving down the passing lane needs less of a head start.
 export function arrival(p: Runner, target: Point, reach = controlReach) {
   // Use zero reach when estimating travel of the body to a plant.
   const d = distance(p, target)
@@ -38,35 +42,23 @@ export function arrival(p: Runner, target: Point, reach = controlReach) {
   return accelerate <= toLimit ? accelerate : toLimit + (run - (limit + speed) * toLimit / 2) / limit
 }
 
-// Requested boot speed (m/s) for a ground pass. Add power with range
-// up to a firm ordinary strike. Receivers use the same expectation.
+// Requested boot speed in m/s for a ground pass.
 export function passSwing(metres: number) {
   return Math.min(11, 3.2 + .43 * metres)
 }
 
-// A player's estimate from square strikes on dry turf, not a ball update.
-// Swing in m/s. Initial travel is about 1.4 times that speed. The second
-// term (2.8 m/s^2) approximates slowing over an ordinary ground pass.
-// A firm 11 m/s swing takes about 1.8 s for 18 m, almost 4 s for 30 m.
+// Dry turf estimate from square strikes. The quadratic term accounts for slowing over distance.
 export function passTime(metres: number, swing: number) {
   return metres / swing * (.7 + 2.8 * metres / (swing * swing))
 }
 
-// A player's estimate of an oblique strike on dry turf, not a ball update.
-// Returns the angle (radians) from the line of contact, boot centre to ball
-// centre, to the departing ball. Square on, the ball leaves along that line
-// at about 1.4 times the swing (m/s). A swing across the line drags the ball
-// with about .37 of its sideways speed. A rolling ball keeps about .63 of
-// its own speed across the line and gives up about .4 of it along.
+// Estimated departure angle from the boot-to-ball normal for an oblique strike on dry turf.
 export function deflection(ball: { vx: number, vy: number }, line: number, direction: number, swing: number) {
   const across = ball.vy * cos(line) - ball.vx * sin(line), along = ball.vx * cos(line) + ball.vy * sin(line)
   return atan2(.37 * swing * sin(direction - line) + .63 * across, 1.4 * swing * cos(direction - line) - .4 * along)
 }
 
-// A receiver can come towards a ground pass. Find the first part of
-// the lane they can meet after a step to recognise the delivery or
-// recover from their own touch. Search the latter half in eighths.
-// Use this only to assess a route. The receiver makes their own decision.
+// Allow a step to react or recover before meeting a pass in the second half of its path.
 export function meetingPoint(from: Point, aim: Point, swing: number, receiver: Runner) {
   const length = distance(from, aim)
   for (let part = .5; part < 1; part += .125) {
@@ -76,8 +68,6 @@ export function meetingPoint(from: Point, aim: Point, swing: number, receiver: R
   return aim
 }
 
-// Project nearby opposition onto each proposed ball path. Allow a player
-// further down the lane more time to step across it.
 export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swing?: number, checkReceiver = false) {
   const dx = to.x - from.x, dy = to.y - from.y
   const length = Math.hypot(dx, dy) || 1
@@ -89,8 +79,7 @@ export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swi
       const lane = passTime(along, swing) - arrival(p, crossing)
       // A defender late at the nearest crossing can still race the receiver.
       const margin = checkReceiver ? Math.max(lane, passTime(length, swing) - arrival(p, to)) : lane
-      // A race within about a stride either way is uncertain. Use the
-      // observed motion once, in arrival, and discount old sightings.
+      // Arrival already accounts for motion. Discount stale sightings separately.
       risk = Math.max(risk, Math.min(1, .5 + 1.6 * margin) / (1 + p.age))
       continue
     }
@@ -103,8 +92,7 @@ export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swi
   return risk
 }
 
-// The equal-alert point from the paired pass experiment. Rescale odds
-// once after taking the strongest race, preserving impossible and certain risks.
+// Calibrate the strongest race once using the paired pass experiment's equal-alert odds.
 export function passDanger(rivals: Seen[], from: Point, to: Point, swing: number) {
   const risk = danger(rivals, from, to, 7, swing, true)
   const anchor = .8006613417516653

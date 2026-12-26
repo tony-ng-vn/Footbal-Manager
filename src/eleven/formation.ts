@@ -13,8 +13,6 @@ export const regulation: Ground = Object.freeze({
 type Slot = { number: number, home: [number, number], duty: string }
 export type Squad = { roles: Slot[], starter: number }
 
-// Role coordinates use the attacking player's axes, as fractions of the half-pitch.
-// Vary only the initial positioning and orientation. The whistle starts live play.
 export function formation(seed: number, pitch: Ground, teams: [Squad, Squad], homeDirection: Direction,
   opening: Team, startTick = 0, score: [number, number] = [0, 0]): Period {
   const random = rng(seed ^ startTick)
@@ -26,7 +24,6 @@ export function formation(seed: number, pitch: Ground, teams: [Squad, Squad], ho
       throw new Error('Each team needs distinct shirt numbers and a starting player.')
     for (const { number, home, duty } of roles) {
       const taker = team === opening && number === starter
-      // A step of variation within the legal half. Clear the circle when defending.
       let x = Math.min(-.5, home[0] * pitch.length / 2 + random() - .5)
       let y = home[1] * pitch.width / 2 + random() - .5
       if (taker) { x = -1.4; y = 0 }

@@ -2,9 +2,7 @@ import { running, type Belief, type Direction } from '../model.ts'
 import { exemptFromOffside, offsideBounds } from '../rules/offside.ts'
 import { lastSeenX } from './sight.ts'
 
-// Use the referee's geometry with a private, incomplete set of positions.
-// A lost runner may still bound the line even when a point prediction
-// becomes unreliable. Neither estimate affects the official call.
+// Apply the referee geometry to private sightings only.
 export function readLine({ others, self, ball, restart }: Belief, direction: Direction) {
   if (!ball || (restart && exemptFromOffside(restart.kind))) return
   const players = others.filter(p => p.team !== self.team)
@@ -13,9 +11,7 @@ export function readLine({ others, self, ball, restart }: Belief, direction: Dir
   const line = offsideBounds({ players: recent, player: self, direction, ball }).limit
   if (players.length === recent.length) return line
 
-  // Allow a full sprint towards halfway (m/s times seconds unseen) from
-  // each last sighting. Losing sight of the deepest opponent alone cannot
-  // bring the whole defence level with the next two in a single tick.
+  // Bound a lost defender by a full sprint towards halfway from the last sighting.
   const earliest = offsideBounds({ players, player: self, direction, ball },
     p => p.age ? lastSeenX(p) - direction * running.speed * p.age : p.x)
   return Math.max(line, earliest.limit)

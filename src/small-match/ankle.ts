@@ -3,8 +3,7 @@ import { DT, MASS, RADIUS, type Ball } from '../physics/types.ts'
 import { OFFSET, bootHeight, bootRadius, contactDistance, type Pitch, type Boot, type Point } from './model.ts'
 import { nearbyPost, postDeflection } from './rules/frame.ts'
 
-// One effective boot per runner. Keep its displacement from the motor target
-// in the physical state, so resuming a replay also resumes a loaded ankle.
+// Preserve boot displacement from the motor target across physics steps.
 export type Ankles = Map<number, Point>
 export const give = .002 // metres of compliance around a sustained contact
 export { bootHeight }
@@ -39,9 +38,7 @@ export function recover(ankles: Ankles, feet: Boot[], ball: Ball, before: Boot[]
 
 function limited(offset: Point, dx: number, dy: number, blocked = false) {
   const x = offset.x + dx, y = offset.y + dy
-  // A runner can share pressure with another runner. A rigid post cannot
-  // give at all, so the foot may have to fold all the way under the hip.
-  // Let a folded ankle recover normally when it leaves the obstruction.
+  // A fixed post cannot share displacement with a yielding foot.
   const folded = offset.x * offset.x + offset.y * offset.y > range * range + 1e-12
   const scale = Math.min(1, (blocked || folded ? OFFSET : range) / Math.hypot(x, y))
   return { x: x * scale, y: y * scale }
@@ -54,8 +51,7 @@ function deflect(ankles: Ankles, feet: Boot[], i: number, dx: number, dy: number
   ankles.set(i, next)
 }
 
-// Keep a segment from the hip or previous boot to the new boot on the
-// near side of the post. A rotating contact plane must not add speed.
+// Keep the boot on the near side of the post from both the hip and the previous boot.
 function clearPost(ankles: Ankles, feet: Boot[], i: number, from: Point, field?: Pitch, start = from) {
   const b = feet[i]
   const correction = postDeflection(from, b, bootRadius, field)
@@ -73,8 +69,7 @@ export function clearPosts(ankles: Ankles, feet: Boot[], before: Boot[], players
   }
 }
 
-// When the commanded path cannot fit, yield the foot. Never move the ball
-// to manufacture separation. The contact solver already applied the impulse.
+// Yield the foot when the requested path cannot fit around the stationary ball.
 export function yieldToBall(ankles: Ankles, feet: Boot[], { position: p }: Ball, field?: Pitch) {
   if (p.z > bootHeight) return
   for (const [i, b] of feet.entries()) {
@@ -89,9 +84,7 @@ export function yieldToBall(ankles: Ankles, feet: Boot[], { position: p }: Ball,
   }
 }
 
-// For a rebound in this same interval, use the equal and opposite impulse
-// on the boot. Pivot the remaining sweep about the instant of impact. A
-// powered swing can absorb recoil before it pushes the leg back.
+// Pivot the remaining sweep at impact. A powered swing can absorb recoil before the leg moves.
 export function recoil(start: Boot[], end: Boot[], offset: Point | undefined, t: number, i: number,
   change: Point, normal: Point, swing?: Point) {
   const h = (1 - t) * DT
