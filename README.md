@@ -155,7 +155,7 @@ python3 tools/compute.py --wait 300 -- npm run test:browser
 
 From this repo root, the scheduler defaults standalone `npm test`, `npm run test`, `npm run check`, `npm run build`, `npm run build:incremental`, `npm run build:match` and `node tools/test-related.mjs [paths...]` to the check slot. Other commands, including shells, npm commands with extra arguments and `--each` series, default to compute. Explicit lanes still win. Use the same lane for builds and concurrent readers of their output, or run them sequentially.
 
-The compute and check slots each have a short queue and a normal queue. Only the front request of each queue competes for that slot. A brief check can run between long jobs, and a burst of brief checks cannot all reserve places ahead of a normal job. This does not guarantee strict ordering. Counts include both queues. No additional jobs run in parallel.
+The compute, batch and check slots each have a short queue and a normal queue. Only the front request of each queue competes for that slot. A brief check can run between long jobs, and a burst of brief checks cannot all reserve places ahead of a normal job. This does not guarantee strict ordering. Counts include both queues. No additional jobs run in parallel.
 
 Standalone builds and the worker-only 11v11 check use the short queue automatically. The worker still needs the compute slot. For a custom smoke check known to finish in a few seconds, use `python3 tools/compute.py --short -- COMMAND`. The flag changes queue placement only within compute or check. Keep longer commands, benchmarks and unknown workloads on their normal queue. Older schedulers still respect the same slots but do not participate in turn taking.
 
@@ -163,7 +163,7 @@ Each slot runs one foreground command at a time. One short check can run alongsi
 
 - Use `npm run check:queued -- src/ball-replay.ts` for related tests and `npm run test:queued` for the isolated suite. Both take the check slot and run one test file at a time.
 - Keep browsers, training and general heavy jobs on the default compute slot. Submit independent steps separately.
-- Use `--lane batch` for bounded single-worker simulations with independent outputs. Never run two writers to the same output directory. Keep memory-heavy jobs and browsers out of this slot.
+- Use `--lane batch` for bounded single-worker simulations with independent outputs. Add `--short` for brief batch probes so they can take a turn between longer batches. Never run two writers to the same output directory. Keep memory-heavy jobs and browsers out of this slot.
 - Use `--lane exclusive` for timing measurements or memory-heavy jobs that need the whole host. Only one exclusive request at a time competes for the heavy slots across updated checkouts. The rest wait outside the heavy gate and count towards the compute queue. The selected request reserves both heavy slots, then waits for the check slot. All waits share one deadline.
 
 ```sh
