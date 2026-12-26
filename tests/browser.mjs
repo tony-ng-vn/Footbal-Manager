@@ -281,7 +281,7 @@ await withBrowser(async page => {
 
   // A changed live file can have the same epoch and byte length while history is unavailable.
   const snapshots = [{...epochs[0],hits:'1'}, {...epochs[1],hits:'0'}]
-  const live = {...epochs[1], id:'test', total:1, rates:snapshots.map(s=>s.reception)}
+  const live = {...epochs[1], id:'test', time:1, total:1, rates:snapshots.map(s=>s.reception)}
   const previous = '"watch-prev"'
   const etag = '"watch-test"'
   const validators = []
@@ -335,6 +335,15 @@ await withBrowser(async page => {
   await toggle()
   await page.locator('#epoch', {hasText:'1/1'}).waitFor()
   assert.equal(downloads, 2)
+
+  // A republished epoch can have the same checkpoints and different batch details.
+  batch.loss = .25
+  await page.route('**/training.json', route => route.fulfill({json:{...live, time:2}}), {times:1})
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.locator('#epoch', {hasText:'1 / 1'}).waitFor()
+  await toggle()
+  await page.locator('#loss', {hasText:'0.25000'}).waitFor()
+  assert.equal(downloads, 3)
   await page.click('#back')
   await page.locator('#grid i', {hasText:'#7 received'}).waitFor()
 

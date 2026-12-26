@@ -378,6 +378,8 @@ async function train(){
             pending=false
             historyTime=data.time
             if(changed){closeBatch();runId=data.id;inspecting=false;group='same'}
+            // A new publication can replace updates even if the final weights are identical.
+            else if(republished) closeBatch()
             totalEpochs=data.total
             rates=data.rates
             snapshots=next
