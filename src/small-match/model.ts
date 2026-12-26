@@ -21,7 +21,27 @@ export const running = Object.freeze({ speed: 6, acceleration: 9, turn: 6 })
 export const approachTime = .25
 // Minimum planted preparation (s) and change in boot speed (m/s per second).
 export const swingLimit = Object.freeze({ prepare: .05, acceleration: 60 })
-export const windup = (swing: number) => swingLimit.prepare + swing / swingLimit.acceleration
+// Physical limits in metres, radians and seconds. Swing speed is boot speed,
+// not outgoing ball speed. A missing profile uses the reference body.
+export type Physical = Readonly<{
+  speed: number, acceleration: number, turn: number
+  swingSpeed: number, prepare: number, swingAcceleration: number
+}>
+export const physicalDefaults: Physical = Object.freeze({
+  ...running, swingSpeed: 12, prepare: swingLimit.prepare, swingAcceleration: swingLimit.acceleration
+})
+
+export function resolvePhysical(overrides: Partial<Physical>): Physical {
+  const body = { ...physicalDefaults, ...overrides }
+  for (const [name, value] of Object.entries(body)) {
+    if (!Number.isFinite(value) || (name === 'prepare' ? value < 0 : value <= 0))
+      throw new RangeError(`Invalid physical limit: ${name}`)
+  }
+  return Object.freeze(body)
+}
+
+export const windup = (swing: number, body = physicalDefaults) =>
+  body.prepare + Math.min(swing, body.swingSpeed) / body.swingAcceleration
 export type Team = Player['team']
 export type Point = { x: number, y: number }
 export const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
@@ -29,7 +49,8 @@ export const limit = (value: number, max: number) => Math.max(-max, Math.min(max
 export const inside = (p: Point, pitch: Pitch, margin = .8) =>
   ({ x: limit(p.x, pitch.length / 2 - margin), y: limit(p.y, pitch.width / 2 - margin) })
 
-export type Runner = Player & { vx: number, vy: number }
+export type Runner = Player & { vx: number, vy: number, physical?: Physical }
+export const limits = (p: Pick<Runner, 'physical'>) => p.physical ?? physicalDefaults
 
 // Control is sustained proximity after a touch, never a constraint on the ball.
 export const bootHeight = .12, controlSeconds = .2, touchSeconds = .35
@@ -38,9 +59,9 @@ export function inControlRange(p: Runner, { position, velocity }: Ball) {
     Math.hypot(p.vx - velocity.x, p.vy - velocity.y) < 1.6
 }
 
-export function accelerate(p: Pick<Runner, 'vx' | 'vy'>, vx: number, vy: number) {
+export function accelerate(p: Pick<Runner, 'vx' | 'vy' | 'physical'>, vx: number, vy: number) {
   const ax = vx - p.vx, ay = vy - p.vy
-  const change = Math.min(1, running.acceleration * DT / (Math.hypot(ax, ay) || 1))
+  const change = Math.min(1, limits(p).acceleration * DT / (Math.hypot(ax, ay) || 1))
   p.vx += ax * change
   p.vy += ay * change
 }
