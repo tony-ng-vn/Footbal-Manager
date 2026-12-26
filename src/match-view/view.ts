@@ -3,13 +3,15 @@ import { watch, watchForView } from '../small-match/index.ts'
 import { TICK_HZ, type Player } from '../types.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import type { Angle } from './camera.ts'
-import { displayRadius, scene } from './scene.ts'
+import { RADIUS as displayRadius } from '../physics/types.ts'
+import type { scene } from './scene.ts'
 import { timeline, type Clip } from './timeline.ts'
 
 // The development getState() hook also exposes the full private observations.
 const recordMatch = import.meta.env.DEV ? watch : watchForView
 type Match = ReturnType<typeof recordMatch>
 type MatchFrame = Match['frames'][number]
+type Scene = Awaited<ReturnType<typeof scene>>
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const select = (id: string) => byId<HTMLSelectElement>(id)
@@ -91,12 +93,12 @@ function inspect(frames: MatchFrame[], tick: number, i: number, event?: MatchEve
     (event.speed === undefined ? '.' : '. Ball speed after contact was ' + pace(event.speed) + '.') : 'No event yet.')
 }
 
-export async function mount() {
+export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | Promise<Scene>) {
   const canvas = byId<HTMLCanvasElement>('pitch')
   const seed = byId<HTMLInputElement>('seed'), seek = byId<HTMLInputElement>('seek')
   const subject = select('subject'), events = select('event'), panel = byId('panel')
   const error = byId('error')
-  let view: Awaited<ReturnType<typeof scene>>, run: ReturnType<typeof timeline<Match>>
+  let view: Scene, run: ReturnType<typeof timeline<Match>>
   const camera = select('camera')
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const highlights = button('highlights'), clips = byId('clips')
@@ -108,7 +110,7 @@ export async function mount() {
   const hits = new Map<string, Point>()
 
   try {
-    view = await scene(canvas)
+    view = await createScene(canvas)
   } catch (cause) {
     error.textContent = cause instanceof Error ? cause.message : 'Unable to draw this match.'
     error.hidden = false

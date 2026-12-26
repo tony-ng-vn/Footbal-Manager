@@ -83,7 +83,8 @@ Scores and event numbers can change with the simulation.
   H offers recent moments or the full highlights reel.
   Escape restores the original match position and pause state.
 - [Ground](../src/match-view/ground.ts) builds the pitch, goals and stands.
-  [Scene](../src/match-view/scene.ts) draws a match pose or a 2D fallback.
+  The 3v3 viewer loads either the [3D scene](../src/match-view/scene.ts) or the [overhead map](../src/match-view/map.ts).
+  Both use the same [pitch dimensions and markings](../src/match-view/pitch.ts).
   [The shared stage](https://github.com/tony-ng-vn/Footbal-Manager/blob/2fa218648317a67827bb862e0c0814df64d9513d/src/match-view/stage.ts) provides lighting, shadows and one display ball.
 
 ## Check character integration
