@@ -15,6 +15,10 @@ export type RecordRequest = {
   gaze?: boolean // add each player's line of sight to every frame, for view cones
 }
 
+function presentation({ label, caption, focus }: RecordRequest) {
+  return { ...(label ? { label } : {}), ...(caption ? { caption } : {}), ...(focus ? { focus } : {}) }
+}
+
 export async function record(request: RecordRequest) {
   const { env, home, away, seed, from = 0, to } = request
   const played = await play(env, home, away, seed, { seconds: to, halfSeconds: request.halfSeconds, frames: [from, to],
@@ -22,12 +26,37 @@ export async function record(request: RecordRequest) {
   return {
     meta: { env, pitch: played.pitch, labels: played.labels, hz: TICK_HZ, experiment: request.experiment,
       ...(request.sample ? { sample: true } : {}), from, to, score: played.score,
-      ...(request.label ? { label: request.label } : {}), ...(request.caption ? { caption: request.caption } : {}),
-      ...(request.focus ? { focus: request.focus } : {}) },
+      ...presentation(request) },
     seed,
     frames: played.frames!,
     events: played.events!.filter(e => e.time >= from - 1e-9),
     ...(played.frameHits ? { frameHits: played.frameHits.filter(h => h.time >= from - 1e-9) } : {}),
+  }
+}
+
+type Output = { file: string, request: RecordRequest }
+
+// Comparisons can share a match but have different text and highlighted players.
+// Write one group at a time so no collection of replays stays in memory.
+export async function recordClips(outputs: Output[], write: typeof save) {
+  // Preserve last-write-wins for manifests that reuse a destination.
+  if (new Set(outputs.map(o => o.file)).size !== outputs.length) {
+    for (const { file, request } of outputs) write(file, await record(request))
+    return
+  }
+  const groups = new Map<string, { match: RecordRequest, clips: Output[] }>()
+  for (const output of outputs) {
+    const { label, caption, focus, ...match } = output.request
+    const key = JSON.stringify(match)
+    const group = groups.get(key)
+    if (group) group.clips.push(output)
+    else groups.set(key, { match, clips: [output] })
+  }
+  for (const { match, clips } of groups.values()) {
+    const replay = await record(match)
+    for (const { file, request } of clips) {
+      write(file, { ...replay, meta: { ...replay.meta, ...presentation(request) } })
+    }
   }
 }
 
