@@ -315,6 +315,26 @@ await withBrowser(async page => {
     return {paints, mutations}
   })
   assert.deepEqual(idle, {paints:0, mutations:0})
+
+  // A partial update must be retried. Only the complete epoch survives a toggle.
+  const zeros = Array(146).fill(0)
+  const batch = {weights:epochs[1].weights, hits:'0', decisions:'1', loss:.5, indices:[0],
+    gradient:zeros, m:zeros, v:zeros}
+  let downloads = 0
+  await page.route('**/updates/1', route => route.fulfill({json:{
+    id:live.id, lr:.01, batches:[{...batch, step:1, gradient:++downloads === 1 ? [] : zeros}],
+  }}))
+  const toggle = () => page.click('#batchView > summary')
+  await toggle()
+  await page.getByText('Update details unavailable').waitFor()
+  await toggle()
+  await toggle()
+  await page.getByText('Update 1 of 1').waitFor()
+  await toggle()
+  await page.locator('#epoch', {hasText:'1 / 1'}).waitFor()
+  await toggle()
+  await page.locator('#epoch', {hasText:'1/1'}).waitFor()
+  assert.equal(downloads, 2)
   await page.click('#back')
   await page.locator('#grid i', {hasText:'#7 received'}).waitFor()
 
