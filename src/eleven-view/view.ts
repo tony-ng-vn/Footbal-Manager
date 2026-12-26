@@ -478,6 +478,7 @@ async function boot() {
   controls()
   worker = new Worker(new URL('../eleven/worker.ts', import.meta.url), { type: 'module' })
   worker.onerror = event => fail(event.message || 'The simulation worker could not load.')
+  worker.onmessageerror = () => fail('Could not read the match recording. Reload to try again.')
   worker.onmessage = ({ data }: MessageEvent<Packet | { error: string }>) => {
     if ('error' in data) return fail(data.error)
     try {
