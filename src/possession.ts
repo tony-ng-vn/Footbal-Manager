@@ -245,8 +245,9 @@ function simulate(start: World, approach: Approach | undefined, { samples, branc
   const world = from?.world ?? structuredClone(start)
   if (!from) world.players.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
   // At a tick boundary every boot is exactly at its runner's last endpoint.
-  const sweep: Sweep = { boots: world.players.map(p => shift(p, p.facing, OFFSET)) }
+  const boots = world.players.map(p => shift(p, p.facing, OFFSET))
   const touches: Touch[] = from?.touches ?? []
+  const sweep: Sweep = { boots }
   let lastContact = from?.lastContact
   let settledSince = from?.settledSince
   for (let tick = from?.tick ?? 0; ; tick++) {
