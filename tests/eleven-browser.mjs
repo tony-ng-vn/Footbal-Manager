@@ -454,7 +454,7 @@ await withBrowser(async page => {
     assert.equal(Number(await seek.inputValue()), linked)
 
     // Isolate the expected console error from the clean viewer checks.
-    const broken = await page.context().newPage()
+    const broken = await page.context().browser().newPage({ baseURL: new URL(page.url()).origin })
     await broken.addInitScript(() => {
       window.Worker = class extends Worker {
         postMessage() { this.dispatchEvent(new MessageEvent('messageerror')) }
