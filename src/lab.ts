@@ -30,9 +30,16 @@ if (webgl) {
 try {
   if (mode === 'drill') await import('./main.ts')
   else {
+    // Keep navigation available while the renderer loads and if it fails.
+    const scenario = document.querySelector<HTMLSelectElement>('#scenario')!
+    scenario.onchange = () => location.assign('/' + scenario.value)
+    window.addEventListener('pageshow', () => { scenario.value = '' })
+
     // Both renderers re-export the controls so Vite can preload the chosen
     // renderer and playback together, alongside any motion download.
-    const { mount, scene } = await (webgl ? import('./match-view/scene.ts') : import('./match-view/map.ts'))
+    const loadView = async () => webgl ? import('./match-view/scene.ts') : import('./match-view/map.ts')
+    // Retry the import and its stylesheet once, before mounting any controls.
+    const { mount, scene } = await loadView().catch(loadView)
     await mount(scene)
   }
 } catch {
