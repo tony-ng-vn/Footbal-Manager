@@ -195,3 +195,10 @@ expiry while the original teammate still offered a lower-risk pass.
 [Replay one risk crossing at a time](risk.md). Skipping the alert produced
 five clean deliveries to the requested teammate by six seconds. The same
 number of plays reached any teammate first, with three gains and three losses.
+
+## C4.1. Should a predictable roll preserve a plan?
+
+[Compare main with a rolling forecast in 24 paired openings](stability.md).
+Repeated carries increased in 16 openings. Players reused a carry plan for
+349 repeat strikes instead of two. Clean deliveries declined. Keep the
+production rule while investigating when a strike should retire a plan.
