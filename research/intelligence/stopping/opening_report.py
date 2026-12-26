@@ -1,10 +1,36 @@
 """Render paired opening comparisons from each study's saved measurements."""
+import argparse
+import json
 import sys
 from math import ceil
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from experiments.report import interval, table
+from experiments.report import interval, simulate, table
+
+
+def report_command(here, description, render, plays_help, *, sidecar=None):
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("summary", type=Path, nargs="?", default=here / "results/summary.json")
+    if sidecar == "sensors.json":
+        parser.add_argument("--sensors", type=Path, help="Defaults to sensors.json beside the summary")
+    parser.add_argument("--with-plays", action="store_true", help=plays_help)
+    parser.add_argument("--out", type=Path, default=Path("artifacts/stopping") / here.name / "report.html")
+    args = parser.parse_args()
+    if args.out.suffix.lower() != ".html":
+        parser.error("Choose an .html output path")
+    raw = args.summary.read_bytes()
+    if sidecar:
+        source = getattr(args, "sensors", None) or args.summary.with_name(sidecar)
+        data = json.loads(source.read_bytes())
+        plays = simulate(here / "plays.ts", raw=raw) if args.with_plays else ""
+        page = render(json.loads(raw), data, plays)
+    else:
+        drawings = json.loads(simulate(here / "plays.ts", raw=raw)) if args.with_plays else {}
+        page = render(json.loads(raw), drawings)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(page, encoding="utf-8")
+    print(args.out)
 
 
 def panels(groups, labels, policies, candidate, reference, origin):

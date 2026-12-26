@@ -1,14 +1,12 @@
 """Show how much the passer gains or loses by allowing for no habit."""
-import argparse
-import json
 import sys
 from math import ceil
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from opening_report import CSS
-from experiments.report import document, interval, points, simulate, table
+from opening_report import report_command, CSS
+from experiments.report import document, interval, points, table
 
 PANELS = {"intermediate": "Primary", "odd": "Second"}
 CHECKS = {"independent": "before", "persistent": "neutral"}
@@ -199,16 +197,4 @@ def render(result, drawings):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("summary", nargs="?", type=Path, default=HERE / "results/summary.json")
-    parser.add_argument("--with-plays", action="store_true", help="Verify and draw the first rescues and losses")
-    parser.add_argument("--out", type=Path, default=Path("artifacts/stopping/uncertain-habits/report.html"))
-    args = parser.parse_args()
-    if args.out.suffix.lower() != ".html":
-        parser.error("Choose an .html output path")
-    raw = args.summary.read_bytes()
-    drawings = json.loads(simulate(HERE / "plays.ts", raw=raw)) if args.with_plays else {}
-    page = render(json.loads(raw), drawings)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(page, encoding="utf-8")
-    print(args.out)
+    report_command(HERE, __doc__, render, "Verify and draw the first rescues and losses")
