@@ -15,6 +15,7 @@ This applies to every part of the project, including AI, physics, UI, data and t
 - Start with `npm run check` for headless tests related to local changes. In a shared checkout, pass only your paths, for example `npm run check -- src/ball-replay.ts`.
 - For repeated type checks, use `npm run typecheck:watch` and confirm a fresh result after each save. Stop it when done.
 - For 11v11 simulation parity, use `npm run test:eleven -- --worker-only`. Run the rendered check for viewer changes. Use `npm run test:shared` for broad feedback when CPU is shared.
+- When sharing a Mac or Linux host, use `npm run compute -- --status`, then `npm run test:queued` for isolated tests or `npm run compute -- --wait 60 -- COMMAND` for short heavy jobs. Keep explicit worker counts at one. A queue timeout leaves the job unrun.
 - Reuse matching research checkpoints and simulation caches. See [shared machine guidance](README.md#working-on-a-shared-machine).
 - Before publishing code, run `npm test`, `npm run build` and the relevant browser or research checks. Report the commands and any failures or skipped coverage.
 
