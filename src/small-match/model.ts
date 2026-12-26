@@ -23,7 +23,7 @@ export const approachTime = .25
 // not outgoing ball speed. A missing profile uses the reference body.
 export type Physical = Readonly<{
   speed: number, acceleration: number, turn: number, tapered?: boolean
-  swingSpeed: number, passSpeed?: number, prepare: number, swingAcceleration: number
+  swingSpeed: number, passSpeed?: number, shotSpeed?: number, prepare: number, swingAcceleration: number
 }>
 export const physicalDefaults: Physical = Object.freeze({
   ...running, swingSpeed: 12, prepare: .05, swingAcceleration: 60
@@ -31,7 +31,7 @@ export const physicalDefaults: Physical = Object.freeze({
 
 export type Running = Pick<Physical, 'speed' | 'acceleration'>
 export const outfieldRun: Running = Object.freeze({ speed: 8.91, acceleration: running.acceleration })
-export const outfield = Object.freeze({ ...physicalDefaults, ...outfieldRun, tapered: true, passSpeed: 16.335 })
+export const outfield = Object.freeze({ ...physicalDefaults, ...outfieldRun, tapered: true, passSpeed: 16.335, shotSpeed: 19 })
 
 // The flight fraction saturates at the original running pace. A faster
 // sprinter can keep accelerating without spending longer off the ground.
@@ -52,6 +52,7 @@ export function resolvePhysical(overrides: Partial<Physical>): Physical {
 
 // Requests, preparation and impact must agree on the limit for the current action.
 export function swingLimit(body: Physical, action: Action) {
+  if (action === 'shoot') return body.shotSpeed ?? body.swingSpeed
   if (action === 'pass') return body.passSpeed ?? body.swingSpeed
   return body.swingSpeed
 }

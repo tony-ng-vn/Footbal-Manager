@@ -214,6 +214,8 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
     // make contact before the requested speed is reached.
     kick.swing = Math.min(kick.swing, swingLimit(limits(self), kick.action))
     const release = timed ? forecastRelease(self, ball, kick, options, boot, estimate) : undefined
+    const shot = timed && kick.action === 'shoot' && !self.keeper && self.physical?.shotSpeed !== undefined
+    if (shot && !release) return
     if (kick.action === 'shoot' && release && stopsShort(release.launch, goal.x)) return
     // An unresolved approach pays the forecast horizon, without inventing a strike.
     const delay = timed ? release?.delay ?? horizon : 0
@@ -225,8 +227,17 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
     const delivery = receiver ? release?.swing ?? kick.swing : kick.swing
     const clock = receiver && release && self.physical?.passSpeed ? passClock(release.launch, delivery) : undefined
     const end = runner ? meetingPoint(start, kick.aim, delivery, runner, clock) : kick.aim
-    const risk = timed && receiver ? passDanger(defenders, start, end, delivery, clock)
+    let risk = timed && receiver ? passDanger(defenders, start, end, delivery, clock)
       : danger(defenders, start, end, pace, runner ? delivery : undefined)
+    // A defender can reach the launch point before the shot leaves. Use the
+    // stronger threat so a single defender is not counted twice.
+    if (shot) {
+      for (const p of rivals) {
+        if (p.keeper) continue
+        const margin = delay - arrival(p, start)
+        risk = Math.max(risk, Math.min(1, .5 + 1.6 * margin) / (1 + p.age))
+      }
+    }
     if (receiver && timed) kick.route = { id: receiver.id, x: receiver.x, y: receiver.y, risk }
     const metres = distance(ball, kick.aim)
     const length = distance(start, end)
@@ -294,7 +305,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
       const aim = { x: goal.x, y }
       // The margin already accounts for accuracy in the full match.
       const bias = options.timedRoutes ? 0 : .25 * Math.abs(y)
-      consider({ action: 'shoot', aim, swing: limits(self).swingSpeed, reason: `Shoot through the gap from ${range.toFixed(1)} m.` },
+      consider({ action: 'shoot', aim, swing: swingLimit(limits(self), 'shoot'), reason: `Shoot through the gap from ${range.toFixed(1)} m.` },
         10.8 - .6 * range - bias - 5 * (1 - opening), 12)
     }
   }

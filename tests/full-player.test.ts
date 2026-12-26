@@ -4,7 +4,7 @@ import { intercept, makeBrain, pursuitSeconds } from '../src/small-match/player.
 import { roll } from '../src/small-match/perception/sight.ts'
 import { arrival } from '../src/small-match/perception/reach.ts'
 import { DT } from '../src/physics/types.ts'
-import type { Belief, Runner, Sight } from '../src/small-match/model.ts'
+import { outfield, type Belief, type Runner, type Sight } from '../src/small-match/model.ts'
 
 const pitch = { length: 105, width: 68, goalWidth: 7.32, goalHeight: 2.44 }
 const runner: Runner = { id: 'a', number: 8, team: 0, keeper: false, x: -33, y: 0, vx: 0, vy: 0, facing: Math.PI }
@@ -87,4 +87,20 @@ test('the same opening can expose a marginal outlet to only one peripheral profi
     decide({ ...sight, others: [{ ...runner, id: 'b', x: -29, y: 10 }] })
   }
   assert.deepEqual(receivers, [['b'], []])
+})
+
+test('an outfielder needs a forecast strike and prices a challenge before release', () => {
+  const ball = { ...sight.ball, x: 41 }
+  const rival = { ...runner, id: 'defender', team: 1 as const, x: 40.5, y: 1.25 }
+  function choose(others: Runner[], prepare = outfield.prepare) {
+    const self = { ...runner, x: 40, facing: 0, physical: { ...outfield, prepare, shotSpeed: 21 } }
+    const decide = makeBrain(unexpected, {
+      pitch, timedRoutes: true, value: (_, kick) => kick.action === 'shoot' ? 2 : 0
+    })()
+    return decide({ ...sight, self, ball, others })
+  }
+  assert.equal(choose([]).swing, 21)
+  assert.equal(choose([{ ...rival, y: 3 }]).action, 'shoot')
+  assert.equal(choose([rival]).action, 'carry')
+  assert.notEqual(choose([], 2).action, 'shoot')
 })
