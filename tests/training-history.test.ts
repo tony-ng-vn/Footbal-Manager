@@ -1,6 +1,66 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { setImmediate } from 'node:timers/promises'
 import { readHistory } from '../src/training-history.ts'
+
+test('history can take more than five seconds while headers and bytes keep arriving', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  // Node's native AbortSignal.timeout otherwise ignores the test clock.
+  t.mock.method(AbortSignal, 'timeout', (ms: number) => {
+    const request = new AbortController()
+    setTimeout(() => request.abort(), ms)
+    return request.signal
+  })
+  let body: ReadableStreamDefaultController<Uint8Array>
+  let signal: AbortSignal
+  t.mock.method(globalThis, 'fetch', async (_: string, options: RequestInit) => {
+    signal = options.signal!
+    t.mock.timers.tick(4000)
+    return new Response(new ReadableStream({ start(controller) { body = controller } }))
+  })
+  const result = readHistory('/steps.json', { id: 'run', epoch: 0 }, [])
+  for (const part of ['{"id":"run",', '"snapshots":[{"epoch":0}]}']) {
+    await setImmediate()
+    t.mock.timers.tick(4000)
+    assert.equal(signal!.aborted, false)
+    body!.enqueue(new TextEncoder().encode(part))
+  }
+  body!.close()
+  assert.deepEqual(await result, [{ epoch: 0 }])
+  t.mock.timers.tick(5000)
+  assert.equal(signal!.aborted, false)
+})
+
+test('a stall before or after headers aborts the request and retries the same missing epoch', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const previous = [{ epoch: 0 }]
+  const poll = () => readHistory('/stopping/steps.json', { id: 'run', epoch: 1 }, previous)
+  let attempt = 0
+  let signal: AbortSignal
+  t.mock.method(globalThis, 'fetch', async (_: string, options: RequestInit) => {
+    assert.equal(new Headers(options.headers).get('X-Training-Epochs'), '1-1')
+    signal = options.signal!
+    if (++attempt === 1) return new Promise((_, reject) => {
+      signal.onabort = () => reject(signal.reason)
+    })
+    if (attempt === 2) return new Response(new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"id":'))
+        signal.onabort = () => controller.error(signal.reason)
+      },
+    }))
+    return Response.json({ id: 'run', from: 1, snapshots: [{ epoch: 1 }] })
+  })
+  for (let i = 0; i < 2; i++) {
+    const rejected = assert.rejects(poll(), { name: 'TimeoutError' })
+    await setImmediate()
+    t.mock.timers.tick(5000)
+    assert.equal(signal!.aborted, true)
+    await rejected
+  }
+  assert.deepEqual(await poll(), [{ epoch: 0 }, { epoch: 1 }])
+  assert.deepEqual(previous, [{ epoch: 0 }])
+})
 
 test('only contiguous checkpoints from the advertised run extend a review', async t => {
   const live = { id: 'run', epoch: 3 }
