@@ -33,9 +33,18 @@ export function parseMovements(buffer: ArrayBuffer): Movements {
 
 export async function loadMotion(name: 'actions' | 'recordings', error: string) {
   const suffix = import.meta.env?.MOTION_SUFFIX
-  const response = await fetch('/motion/' + name + (suffix ?? '.bin'))
-  if (!response.ok) throw new Error(error)
-  const buffer = await response.arrayBuffer()
+  const url = '/motion/' + name + (suffix ?? '.bin')
+  async function download(options?: RequestInit) {
+    const response = await fetch(url, options)
+    if (!response.ok) throw new Error(error)
+    return response.arrayBuffer()
+  }
+  // A connection can fail after the headers arrive. Retry the transfer once,
+  // bypassing a failed preload, and only decode a complete response.
+  const buffer = await download().catch(cause => {
+    if (!(cause instanceof TypeError)) throw cause
+    return download({ cache: 'reload' })
+  })
   return suffix ? unpackMotion(new Uint8Array(buffer)) : buffer
 }
 

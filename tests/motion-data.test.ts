@@ -2,7 +2,39 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { unpackMotion } from '../src/body/motion-data.ts'
+import { loadMotion, loadMovements } from '../src/body/movement.ts'
 import { packMotion } from '../tools/pack-motion.ts'
+
+test('a broken motion body gets one fresh download from the same URL', async t => {
+  const requests: [string, RequestCache?][] = []
+  t.mock.method(globalThis, 'fetch', async (url: string, options?: RequestInit) => {
+    requests.push([url, options?.cache])
+    if (requests.length === 1) return new Response(new ReadableStream({
+      start(controller) { controller.enqueue(Uint8Array.of(1)) },
+      pull(controller) { controller.error(new TypeError('Connection reset')) },
+    }))
+    return new Response(Uint8Array.of(2, 3))
+  })
+  const buffer = await loadMotion('recordings', 'Missing recordings')
+  assert.deepEqual(new Uint8Array(buffer), Uint8Array.of(2, 3))
+  assert.deepEqual(requests, [['/motion/recordings.bin', undefined], ['/motion/recordings.bin', 'reload']])
+})
+
+test('motion download stops after the second network failure', async t => {
+  const request = t.mock.method(globalThis, 'fetch', async () => { throw new TypeError('Offline') })
+  await assert.rejects(loadMovements(), /Offline/)
+  assert.equal(request.mock.callCount(), 2)
+})
+
+test('motion HTTP errors, cancellation and malformed files are final', async t => {
+  const request = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 404 }))
+  await assert.rejects(loadMovements(), /Could not load player movement/)
+  request.mock.mockImplementation(async () => { throw new DOMException('Cancelled', 'AbortError') })
+  await assert.rejects(loadMovements(), { name: 'AbortError' })
+  request.mock.mockImplementation(async () => new Response(Uint8Array.of(0)))
+  await assert.rejects(loadMovements(), RangeError)
+  assert.equal(request.mock.callCount(), 3)
+})
 
 for (const name of ['actions', 'recordings']) {
   test(`packed ${name} restore the full generator output`, () => {
