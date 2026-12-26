@@ -9,7 +9,7 @@ import { delivery } from './deliveries.mjs'
 
 export function trigger(reset) {
   if (!reset) return 'no active check'
-  if (reset.pressure) return 'defensive pressure'
+  if (reset.pressure) return 'closeDown override'
   if (reset.expired) return reset.error > .7 ? 'expiry and deviation' : 'expiry'
   if (reset.error > .7) return 'deviation'
   if (reset.offside) return 'offside'

@@ -183,3 +183,9 @@ aim before the player ranked options again.
 [Compare the same receiver before and after a carry](timing.md). Of 12
 unused forward requests after carrying, only one produced a strike to that
 receiver before another player intervened. That pass hit a different teammate.
+
+## C3.2C. Why did the player switch?
+
+[Compare normal changes of mind with keeping an offered receiver](switches.md).
+Of 27 departures, 22 followed a change in interception risk. Four followed
+expiry while the original teammate still offered a lower-risk pass.
