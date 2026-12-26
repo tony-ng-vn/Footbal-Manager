@@ -138,13 +138,14 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
     pending = true
   }
 
-  function refresh() {
+  function refresh(change: 'frame' | 'player' = 'frame') {
     if (manualLink.value && (panel.hidden || !run.clock.paused || manualLink.value !== frameLink())) {
       manualLink.value = ''
       manualLink.hidden = true
       text('copy-result', 'Copy frame link')
     }
-    painted = -1
+    // A player change can reuse a paused pitch, but never cancel a pending redraw.
+    if (change === 'frame' || panel.hidden || !run.clock.paused) painted = -1
     last = performance.now()
     schedule()
   }
@@ -176,7 +177,8 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
       }
     }
     subject.value = id
-    open(true)
+    if (panel.hidden || !run.clock.paused) open(true)
+    else refresh('player')
   }
 
   function shirts(players: Player[]) {
@@ -335,16 +337,19 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
       if (clip !== run.reel?.index) painted = -1
       const frame = replay.frames[clock.tick], pose = run.pose()
       const i = Math.max(0, frame.players.findIndex(p => p.id === subject.value))
-      view.draw(pose, elapsed, clock.paused)
-      shirts(pose.players)
-      if (!view.flat) {
-        // Keep the outline centred at the ball even through a cluster of legs.
-        const h = pose.ball.z + displayRadius
-        const c = view.project(pose.ball, h)
-        const r = view.project({ x: pose.ball.x + displayRadius, y: pose.ball.y + displayRadius }, h)
-        const radius = Math.max(4.5, Math.abs(r.x - c.x))
-        byId('locator').setAttribute('r', String(radius))
-        dot('locator', pose.ball, h)
+      const playerOnly = clock.paused && painted === clock.tick
+      if (!playerOnly) {
+        view.draw(pose, elapsed, clock.paused)
+        shirts(pose.players)
+        if (!view.flat) {
+          // Keep the outline centred at the ball even through a cluster of legs.
+          const h = pose.ball.z + displayRadius
+          const c = view.project(pose.ball, h)
+          const r = view.project({ x: pose.ball.x + displayRadius, y: pose.ball.y + displayRadius }, h)
+          const radius = Math.max(4.5, Math.abs(r.x - c.x))
+          byId('locator').setAttribute('r', String(radius))
+          dot('locator', pose.ball, h)
+        }
       }
       byId('plan').toggleAttribute('hidden', panel.hidden)
       if (!panel.hidden) {
@@ -355,7 +360,7 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
         dot('aim', intent.aim)
         dot('foot', pose.boots[i])
       }
-      if (painted !== clock.tick) update(frame, i)
+      if (playerOnly || painted !== clock.tick) update(frame, i)
       // The ball may already be at centre when the screen refreshes. Mark
       // the recorded crossing briefly, even if no refresh landed on it.
       const age = goal ? (pose.tick / TICK_HZ - goal.time) / .45 : 1
@@ -518,7 +523,7 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
   button('next').onclick = () => jump(run.eventIndex() + 1)
   button('inspect').onclick = () => open(panel.hidden)
   button('close').onclick = () => { open(false); button('inspect').focus() }
-  subject.onchange = refresh
+  subject.onchange = () => refresh('player')
   camera.onchange = fit
   const full = button('fullscreen')
   full.hidden = !document.fullscreenEnabled
