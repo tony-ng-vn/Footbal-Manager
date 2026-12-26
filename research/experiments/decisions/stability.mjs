@@ -7,9 +7,11 @@ import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 
 const revision = 'fffb848a24746b03745b3b153a26024e5aefe2d6'
-const [out, previous] = process.argv.slice(2)
-assert(out && process.argv.length <= 4)
-if (out !== '--keeper') mkdirSync(out)
+const [out, previous, phase] = process.argv.slice(2)
+const pursuit = phase === '--pursuit'
+const recovery = ['coast', 'pursue', 'together']
+assert(out && process.argv.length <= 5 && (!phase || pursuit))
+if (out !== '--keeper' && out !== '--probe') mkdirSync(out)
 const archive = execFileSync('git', ['archive', revision, 'src', 'package.json',
   'research/contact/drills.ts', 'tests/eleven-keeper.test.ts'], { maxBuffer: 16 * 1024 * 1024 })
 
@@ -19,7 +21,7 @@ function instrument(source, mode) {
     source = source.replace(anchor, text)
   }
   const path = mode === 'path' || mode === 'both'
-  if (mode === 'clear' || mode === 'both') {
+  if (mode === 'clear' || mode === 'both' || recovery.includes(mode)) {
     // The motor keeps recovering. A passive touch or an unspent swing
     // does not signal completion of the requested kick.
     const decide = 'let intent = decide(belief, sight.ownBoot)'
@@ -30,6 +32,28 @@ function instrument(source, mode) {
         commitment = undefined
       }
       ${decide}`)
+  }
+  if (mode === 'coast' || mode === 'together') {
+    edit('if (belief.recovering) {', `if (belief.recovering) {
+          if (!restart && belief.justTouched && !ball.age && !ball.vx && !ball.vy) {
+            globalThis.trace.push({ kind: 'steer', rule: 'coast', tick, player: self.id })
+            return { action: 'hold', facing: bearing, swing: 0,
+              target: { x: self.x + self.vx * approachTime, y: self.y + self.vy * approachTime },
+              reason: 'Keep moving while recovering my foot.' }
+          }`)
+  }
+  if (mode === 'pursue' || mode === 'together') {
+    edit("commitment?.kick.action === 'carry' &&", "(!commitment || commitment.kick.action === 'carry') &&")
+    edit('> .5 * speed)\n            return', `> .5 * speed) {
+            if (!commitment) {
+              globalThis.trace.push({ kind: 'steer', rule: 'pursue', tick, player: self.id })
+              return { action: 'chase', facing: bearing, swing: 0,
+                target: shift(roll(ball, approachTime), bearing, -finishDistance),
+                reason: 'Follow the observed short touch.' }
+            }
+            return`)
+    const end = "reason: 'Follow the short touch while recovering my foot.' }"
+    edit(end, end + '\n          }')
   }
   // A plan's origin survives a change of lead. Do not reset it on a recheck.
   edit('if (options.timedRoutes) commitment.chosenAt = tick', `
@@ -117,12 +141,42 @@ async function outlet(root, mode) {
 }
 
 if (out === '--keeper') {
-  for (const mode of ['live', 'path', 'clear', 'both']) await engine(mode)
-} else await capture()
+  for (const mode of ['live', 'path', 'clear', 'both', ...recovery]) await engine(mode)
+} else if (out === '--probe') await probe()
+else await capture()
+
+async function probe() {
+  for (const seed of [2519401, 2519404]) {
+    let prefix
+    for (const mode of ['clear', ...recovery]) {
+      const api = await engine(mode)
+      globalThis.trace = []
+      const samples = [...api.match(api.reference(seed), { seconds: 10 })]
+      const events = samples.flatMap(s => s.events)
+      const index = events.findIndex(e => e.kind === 'strike' && e.action === 'carry')
+      assert(index >= 0)
+      prefix ??= events.slice(0, index + 1)
+      assert.deepEqual(events.slice(0, index + 1), prefix)
+      const { player, decisionTick: tick } = events[index]
+      const changes = globalThis.trace.filter(r => r.kind === 'steer')
+      assert(changes.every(r => r.tick > tick))
+      const next = events.slice(index + 1).find(e => e.kind !== 'touch')
+      console.log(seed, mode, player, tick, next?.kind, next?.player, next?.time)
+      for (const { frame } of samples.slice(tick + 1, tick + 8)) {
+        const i = frame.players.findIndex(p => p.id === player)
+        const p = frame.players[i]
+        console.log(frame.tick, Math.hypot(p.vx, p.vy).toFixed(3),
+          Math.hypot(frame.ball.x - p.x, frame.ball.y - p.y).toFixed(3), frame.intents[i].reason)
+      }
+      delete globalThis.trace
+    }
+  }
+}
 
 async function capture() {
   const original = previous ? undefined : await engine('original')
-  const arms = previous ? { clear: await engine('clear'), both: await engine('both') }
+  const arms = pursuit ? Object.fromEntries(await Promise.all(recovery.map(async m => [m, await engine(m)])))
+    : previous ? { clear: await engine('clear'), both: await engine('both') }
     : { live: await engine('live'), path: await engine('path') }
   function opening(api, seed, reverse) {
     const fixture = api.reference(seed)
@@ -148,11 +202,11 @@ async function capture() {
         if (mode === 'live') assert(control.next().done)
         const name = [seed, Number(reverse), mode].join('-')
         if (previous) {
-          const prior = mode === 'clear' ? 'live' : 'path'
+          const prior = pursuit ? 'clear' : mode === 'clear' ? 'live' : 'path'
           const file = join(previous, [seed, Number(reverse), prior].join('-') + '.json')
           const ref = JSON.parse(readFileSync(file))
           assert.deepEqual([ref.revision, ref.seed, ref.reverse, ref.mode], [revision, seed, reverse, prior])
-          const first = trace.findIndex(r => r.kind === 'clear')
+          const first = trace.findIndex(r => r.kind === (pursuit ? 'steer' : 'clear'))
           assert(first >= 0)
           assert.deepEqual(JSON.parse(JSON.stringify(trace.slice(0, first))), ref.trace.slice(0, first))
           const prefix = list => list.filter(e => e.time < trace[first].tick / 20)

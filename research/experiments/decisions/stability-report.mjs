@@ -182,19 +182,50 @@ export function verifyClears({ trace, events }) {
   return cleared.size
 }
 
+// Count decisions separately from distinct carry impacts. A passive touch
+// starts a different context even if it was the same player's boot.
+export function steering({ trace, events }) {
+  const stats = { coast: 0, pursue: 0, coastAfterCarry: 0, pursueAfterCarry: 0 }
+  const carries = new Set()
+  let i = 0, impact
+  for (const r of trace) {
+    if (r.kind !== 'steer') continue
+    assert(r.rule === 'coast' || r.rule === 'pursue')
+    stats[r.rule]++
+    while (i < events.length) {
+      const e = events[i]
+      if (e.kind === 'strike' || e.kind === 'touch') {
+        assert(Number.isInteger(e.decisionTick))
+        if (e.decisionTick >= r.tick) break
+        impact = e
+      } else {
+        if (e.time > r.tick / 20) break
+        if (!live(e)) impact = undefined
+      }
+      i++
+    }
+    if (impact?.player === r.player && impact.kind === 'strike' && impact.action === 'carry') {
+      stats[r.rule + 'AfterCarry']++
+      carries.add(impact)
+    }
+  }
+  return { ...stats, affectedCarries: carries.size }
+}
+
 if (import.meta.main) {
   const rows = []
-  const [control, extra] = process.argv.slice(2)
-  const modes = extra ? ['live', 'path', 'clear', 'both'] : ['live', 'path']
+  const [control, extra, pursuit] = process.argv.slice(2)
+  const modes = pursuit ? ['coast', 'pursue', 'together'] : extra ? ['live', 'path', 'clear', 'both'] : ['live', 'path']
   for (let seed = 2519401; seed <= 2519412; seed++) {
     for (const reverse of [0, 1]) for (const mode of modes) {
       const name = [seed, reverse, mode].join('-')
-      const retired = mode === 'clear' || mode === 'both'
-      const input = JSON.parse(readFileSync(join(retired ? extra : control, name + '.json')))
+      const retired = !!pursuit || mode === 'clear' || mode === 'both'
+      const input = JSON.parse(readFileSync(join(pursuit ?? (retired ? extra : control), name + '.json')))
       assert.equal(input.revision, 'fffb848a24746b03745b3b153a26024e5aefe2d6')
       const row = summarize(input, !!extra)
       assert.deepEqual([row.seed, row.reverse, row.mode], [seed, reverse, mode])
       if (extra) row.cleared = retired ? verifyClears(input) : 0
+      if (pursuit) Object.assign(row, steering(input))
       rows.push(row)
     }
   }
