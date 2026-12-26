@@ -125,17 +125,22 @@ For a headless pass while other jobs are running, use `npm run test:shared`.
 It runs the same files in one Node process, so the files share imports and global state.
 Keep `npm test` for isolated verification. To preserve isolation on one available slot, use `node --test --test-concurrency=1 tests/*.test.ts`.
 
-On a shared Mac or Linux machine with Python 3, use one cooperative slot across this user's worktrees and clones.
-Check it with `npm run compute -- --status`. Run isolated tests with `npm run test:queued`.
-For other foreground jobs, put the command after the second `--`.
+On a shared Mac or Linux host with Python 3, run `npm run compute -- --status` to see this user's slots across clones and worktrees.
+One short headless check can run alongside one compute job. Each slot runs one foreground command at a time.
+
+- Use `npm run check:queued -- src/ball-replay.ts` for related tests and `npm run test:queued` for the isolated suite. Both take the check slot and run one test file at a time.
+- Use the default compute slot for builds, browsers, training and simulations. Submit independent steps separately so other sessions can run between them.
+- Use `--lane exclusive` for timing measurements or memory-heavy jobs that need both slots. It reserves compute first, then waits for any active check to finish. The two waits share one deadline.
 
 ```sh
+npm run compute -- --lane check -- node --test --test-concurrency=1 tests/eleven-recording.test.ts
 npm run compute -- --wait 45 -- npm run build
-npm run compute -- --wait 0 -- node simulation-engine/run.ts --pilot --workers 1
+npm run compute -- --lane exclusive --wait 0 -- node simulation-engine/run.ts --pilot --workers 1
 ```
 
-The slot uses an OS file lock in `~/.cache/football-match-lab`. Leave the lock file in place.
-Status reports approximate wall time since admission, including laptop sleep. It cannot predict when a job will finish.
+The scheduler does not measure resource pressure. Set `FM_COMPUTE_SERIAL=1` on a command to reserve both slots, for example `FM_COMPUTE_SERIAL=1 npm run test:queued`.
+Keep both lock files in `~/.cache/football-match-lab`. Older checkouts use the compute slot only. Their status command cannot see new checks.
+Status reports approximate wall time since slot acquisition, including laptop sleep. It cannot predict when a job will finish.
 The default wait is 60 seconds. For a longer queue, use `FM_COMPUTE_WAIT=300 npm run test:queued` to wait up to five minutes in one submission.
 An explicit `--wait` takes priority over the environment. Use `FM_COMPUTE_WAIT=0` to skip a busy slot immediately.
 Exit 75 with a "not started" message means the queue limit expired before launch.

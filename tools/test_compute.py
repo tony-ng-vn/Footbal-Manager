@@ -15,6 +15,7 @@ class Admission(unittest.TestCase):
         self.env = dict(os.environ, HOME=home.name, RL_WORKERS="4", OMP_NUM_THREADS="8")
         self.env.pop("FM_COMPUTE_SLOT", None)
         self.env.pop("FM_COMPUTE_WAIT", None)
+        self.env.pop("FM_COMPUTE_SERIAL", None)
         self.a, self.b = (Path(home.name) / name for name in ("checkout-a", "checkout-b"))
         self.a.mkdir()
         self.b.mkdir()
@@ -23,9 +24,9 @@ class Admission(unittest.TestCase):
         return subprocess.run([sys.executable, SCRIPT, *args], cwd=self.b, env=self.env,
                               capture_output=True, text=True, timeout=5)
 
-    def holder(self):
+    def holder(self, *options):
         code = "console.log('ready'); process.stdin.resume()"
-        proc = subprocess.Popen([sys.executable, SCRIPT, "--", "node", "-e", code], cwd=self.a,
+        proc = subprocess.Popen([sys.executable, SCRIPT, *options, "--", "node", "-e", code], cwd=self.a,
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=self.env, text=True)
         self.addCleanup(proc.__exit__, None, None, None)
         self.assertEqual(proc.stdout.readline().strip(), "ready")
@@ -68,6 +69,37 @@ class Admission(unittest.TestCase):
         owner.stdin.close()
         owner.wait(timeout=5)
         self.assertEqual(self.run_slot("--wait", "1", "--", "true").returncode, 0)
+
+    def test_checks_can_run_beside_compute_but_not_beside_another_check(self):
+        compute = self.holder()
+        check = self.holder("--lane", "check")
+        status = self.run_slot("--status").stdout
+        self.assertIn(f"compute: busy (PID {compute.pid}", status)
+        self.assertIn(f"check: busy (PID {check.pid}", status)
+        for lane in ("compute", "check", "exclusive"):
+            self.assertEqual(self.run_slot("--lane", lane, "--wait", "0", "--", "true").returncode, 75)
+        check.kill()
+        check.wait(timeout=5)
+        self.assertEqual(self.run_slot("--status", "--lane", "check").stdout.strip(), "idle")
+        result = self.run_slot("--lane", "check", "--wait", "0", "--", sys.executable, "-c",
+                               "import os; print(os.environ['FM_COMPUTE_LANE'], os.environ['RL_WORKERS'])")
+        self.assertEqual(result.stdout.strip(), "check 1")
+        self.env["FM_COMPUTE_SERIAL"] = "1"
+        self.assertEqual(self.run_slot("--lane", "check", "--wait", "0", "--", "true").returncode, 75)
+
+    def test_exclusive_blocks_both_and_releases_partial_reservations(self):
+        check = self.holder("--lane", "check")
+        blocked = self.run_slot("--lane", "exclusive", "--wait", ".05", "--", "true")
+        self.assertEqual(blocked.returncode, 75)
+        self.assertEqual(self.run_slot("--wait", "0", "--", "true").returncode, 0)
+        check.stdin.close()
+        check.wait(timeout=5)
+        owner = self.holder("--lane", "exclusive")
+        for lane in ("compute", "check"):
+            self.assertEqual(self.run_slot("--lane", lane, "--wait", "0", "--", "true").returncode, 75)
+        owner.kill()
+        owner.wait(timeout=5)
+        self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
 
     def test_launch_failure_and_nested_invocation(self):
         self.assertEqual(self.run_slot("--", "missing-fm-program").returncode, 127)
