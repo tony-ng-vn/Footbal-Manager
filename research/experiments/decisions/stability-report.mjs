@@ -6,8 +6,8 @@ const live = e => ['touch', 'strike', 'control'].includes(e.kind)
 const key = (player, tick) => player + '@' + tick
 
 // A deflection can spoil delivery without determining who plays next.
-function delivery(events, index, target) {
-  const pass = events[index]
+function nextPlay(events, index, target) {
+  const strike = events[index]
   let deflected = false
   for (let i = index + 1; i < events.length; i++) {
     const next = events[i]
@@ -16,15 +16,15 @@ function delivery(events, index, target) {
       if (next.player !== target) deflected = true
       continue
     }
-    if (next.time === pass.time || events[i + 1]?.time === next.time) return 'review'
-    if (next.team !== pass.team) return 'opponent'
-    if (next.player === pass.player) return 'self'
+    if (next.time === strike.time || events[i + 1]?.time === next.time) return 'review'
+    if (next.team !== strike.team) return 'opponent'
+    if (next.player === strike.player) return 'self'
     return next.player === target && !deflected ? 'clean' : 'otherTeamPlay'
   }
   return 'pending'
 }
 
-export function summarize({ seed, reverse, mode, events, trace }) {
+export function summarize({ seed, reverse, mode, events, trace }, completion = false) {
   const stats = {
     seed, reverse: Number(reverse), mode, plans: 0, passPlans: 0, carryPlans: 0,
     expiry: 0, predictable: 0, both: 0, errorOnly: 0, retained: 0,
@@ -36,6 +36,10 @@ export function summarize({ seed, reverse, mode, events, trace }) {
     chains: 0, longest: 0, repeats: 0, noGain: 0, reused: 0, reusedNoGain: 0,
     keptBetween: 0, keptBetweenNoGain: 0, postStrikeTravel: 0, postStrikePassTravel: 0
   }
+  if (completion) Object.assign(stats, {
+    expireSameTarget: 0, expireToCarry: 0, afterCarry_self: 0, afterCarry_opponent: 0,
+    afterCarry_otherTeamPlay: 0, afterCarry_stopped: 0, afterCarry_pending: 0, afterCarry_review: 0
+  })
   const kept = new Map(), resets = [], firstStrike = new Map()
   const commands = new Map(), plans = new Map(), struck = new Set()
   for (const row of trace) {
@@ -104,9 +108,10 @@ export function summarize({ seed, reverse, mode, events, trace }) {
       assert.equal(command.target, plan.target)
       struck.add(id)
       stats.passes++
-      stats[delivery(events, i, command.target)]++
+      stats[nextPlay(events, i, command.target)]++
     } else if (e.action === 'carry') {
       stats.carries++
+      if (completion) stats['afterCarry_' + nextPlay(events, i)]++
       prev = { ...e, id }
       length = last ? length + 1 : 1
       stats.longest = Math.max(stats.longest, length)
@@ -134,10 +139,13 @@ export function summarize({ seed, reverse, mode, events, trace }) {
         if (r.action === 'pass') stats.postStrikePassTravel++
       }
     } else if (r.action === 'pass') {
-      if (r.cause === 'expiry') stats.beforeStrikeExpiry++
-      else if (r.cause === 'switch') stats.beforeStrikeSwitch++
+      const next = plans.get(key(r.player, r.tick))
+      if (r.cause === 'expiry') {
+        stats.beforeStrikeExpiry++
+        if (completion && r.target && next?.target === r.target) stats.expireSameTarget++
+        if (completion && next?.action === 'carry') stats.expireToCarry++
+      } else if (r.cause === 'switch') stats.beforeStrikeSwitch++
       else if (r.cause === 'predictable') {
-        const next = plans.get(key(r.player, r.tick))
         if (r.target && next?.target === r.target) stats.travelSameTarget++
         if (next?.action === 'carry') stats.travelToCarry++
       } else stats.beforeStrikeError++
@@ -176,16 +184,17 @@ export function verifyClears({ trace, events }) {
 
 if (import.meta.main) {
   const rows = []
-  const completion = process.argv[3] === '--completion'
-  const modes = completion ? ['clear', 'both'] : ['live', 'path']
+  const [control, extra] = process.argv.slice(2)
+  const modes = extra ? ['live', 'path', 'clear', 'both'] : ['live', 'path']
   for (let seed = 2519401; seed <= 2519412; seed++) {
     for (const reverse of [0, 1]) for (const mode of modes) {
       const name = [seed, reverse, mode].join('-')
-      const input = JSON.parse(readFileSync(join(process.argv[2], name + '.json')))
+      const retired = mode === 'clear' || mode === 'both'
+      const input = JSON.parse(readFileSync(join(retired ? extra : control, name + '.json')))
       assert.equal(input.revision, 'fffb848a24746b03745b3b153a26024e5aefe2d6')
-      const row = summarize(input)
+      const row = summarize(input, !!extra)
       assert.deepEqual([row.seed, row.reverse, row.mode], [seed, reverse, mode])
-      if (completion) row.cleared = verifyClears(input)
+      if (extra) row.cleared = retired ? verifyClears(input) : 0
       rows.push(row)
     }
   }

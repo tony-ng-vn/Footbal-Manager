@@ -91,6 +91,9 @@ async function outlet(root, mode) {
   writeFileSync(file, source.slice(0, setup) + `
     export function check(sign, flank) {
       ${source.slice(start, checks)}
+      const first = events.find(e => e.player === id && e.kind === 'strike')
+      if (first) console.log('after contact', trace.filter(r =>
+        r.view.tick > first.decisionTick && r.view.tick <= first.decisionTick + 2).map(r => r.intent.reason))
       const turns = trace.filter((r, i) => !i || trace[i - 1].intent.action !== r.intent.action)
       console.log('keeper', turns.map(r => r.view.tick + '-' + r.intent.action).join(' '),
         events.filter(e => e.player === id && e.kind === 'strike').map(e => e.action + '@' + e.time.toFixed(3)))

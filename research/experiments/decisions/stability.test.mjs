@@ -56,3 +56,13 @@ test('only the requested powered contact can retire the plan on the following ti
   assert.throws(() => verifyClears({ trace: [command], events }))
   assert.throws(() => verifyClears({ trace: [command, { ...clear, tick: 8 }], events }))
 })
+
+test('own deflection preserves a carry sequence but does not count as recovery', () => {
+  const plan = { player: 'a', action: 'carry', tick: 3 }
+  const trace = [{ ...plan, kind: 'plan' }, { ...plan, kind: 'command', start: 3 }]
+  const events = [{ ...plan, kind: 'strike', team: 0, decisionTick: 3, time: .16 },
+    { player: 'a', kind: 'touch', time: .23 },
+    { player: 'b', team: 1, kind: 'control', time: .8 }]
+  const r = summarize({ trace, events }, true)
+  assert.deepEqual([r.afterCarry_opponent, r.afterCarry_self], [1, 0])
+})
