@@ -7,6 +7,8 @@ import type { Belief, Boot, Intent } from '../small-match/model.ts'
 import { contacts, leftFooted, type Impacts, type MatchPose } from './contacts.ts'
 import { Animator, makeClips } from './animation.ts'
 import { gait, initialWorld, sampleBoots, wrap } from './controller.ts'
+import { loadAthlete } from './athlete.ts'
+import { performances } from './techniques.ts'
 import { ready } from './detail.ts'
 import { Wardrobe, kits, type Colours, type Look } from './footballer.ts'
 import { actions, loadMovements, type Movements } from './movement.ts'
@@ -93,16 +95,20 @@ function look(p: Player, colours?: MatchKits): Look {
 }
 
 export async function matchPlayers(colours?: MatchKits) {
-  const [motion] = await Promise.all([loadMovements(),ready])
+  const [motion,athlete] = await Promise.all([loadMovements(),loadAthlete().catch(error=>{
+    console.warn('Using the procedural footballer',error)
+    return undefined
+  }),ready])
   const clips = makeClips(motion)
   const mirrored = leftFooted(motion)
   const [leftKick] = makeClips(mirrored,['Kick'])
-  const wardrobe = new Wardrobe()
+  const wardrobe = new Wardrobe(athlete?.geometry)
   const group = new Group()
   let firstTick = 0
   const eye = new Vector3()
   const pool = new Map<string,Animator>()
-  const players = new Map<string,{actor:Animator,track:ReturnType<typeof strip>,state:MatchPose,hair:Look['hair'],reach?:ReturnType<typeof contacts>}>()
+  const players = new Map<string,{actor:Animator,track:ReturnType<typeof strip>,state:MatchPose,hair:Look['hair'],
+    perform?:ReturnType<typeof performances>,reach?:ReturnType<typeof contacts>}>()
 
   function prepare(frames: Frame[], loop: boolean, impacts?: Impacts) {
     group.clear()
@@ -115,14 +121,22 @@ export async function matchPlayers(colours?: MatchKits) {
       wardrobe.dress(actor.mesh,appearance,'tactical')
       group.add(actor.mesh)
       const reach = impacts && contacts(p.id,frames,impacts)
-      players.set(p.id,{actor,hair:appearance.hair,track:strip(motion,frames,slot,loop),state:initialWorld(motion).player,reach})
+      // Ask the same presentation sampler which side is actually reaching.
+      // A missing boot or rejected observation must not trigger a gesture.
+      const perform = athlete && impacts && reach && performances(athlete.library,p.id,frames,impacts.events,(time,player)=>{
+        const sample: MatchPose = initialWorld(motion).player
+        Object.assign(sample,{x:player.x,y:player.y,facing:player.facing})
+        reach(time,sample,motion,mirrored)
+        return sample.contact?.foot
+      })
+      players.set(p.id,{actor,perform,hair:appearance.hair,track:strip(motion,frames,slot,loop),state:initialWorld(motion).player,reach})
     }
   }
 
   function update(frame: Frame & {boots?: Boot[]}, camera: Camera, height: number, fullDetail = false,
     inView?: (p: Player, bounds: Sphere) => boolean) {
     for (const [i,p] of frame.players.entries()) {
-      const {actor,track,state,hair,reach} = players.get(p.id)!
+      const {actor,track,state,hair,reach,perform} = players.get(p.id)!
       const mesh = actor.mesh
       if (inView && mesh.boundingSphere && !inView(p,mesh.boundingSphere)) {
         // Keep the roster at this tick. All joint and contact sampling below
@@ -162,7 +176,7 @@ export async function matchPlayers(colours?: MatchKits) {
       actor.mesh.geometry = wardrobe.shape(hair,detail)
       // Only the scripted preview has no perception layer. A match uses
       // the player's own recorded bearing or their last fresh observation.
-      actor.pose(state,reach ? k.seen : frame.ball,left)
+      actor.pose(state,reach ? k.seen : frame.ball,left,perform?.(time/TICK_HZ))
     }
   }
   return {group,prepare,update}
