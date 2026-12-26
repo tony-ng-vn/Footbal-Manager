@@ -180,10 +180,8 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
               if (restartPlay.separated || posts?.some(h =>
                 h.fraction < fraction && !h.touching.includes(index))) infringement = 'second-touch'
             } else if (offside && pitch) {
-              // The motor integrates a constant velocity over this short step.
-              // Use that actual displacement to judge positions at the touch.
+              // Rewind along the pitch to the touch within this constant-velocity step.
               const back = (1 - fraction) * DT
-              const at = players.map(q => ({ ...q, x: q.x - q.vx * back, y: q.y - q.vy * back }))
               const direction = attacks(p.team, home)
               // A controlled clearance can glance off a loaded foot. Neither
               // proximity nor a request by itself makes a deflection deliberate.
@@ -191,8 +189,8 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
                 (control === p.id && contact.prepared && intents[index].swing > 0)
               const save = deliberate && offside.pending[p.team ? 0 : 1].size > 0 &&
                 goalThreat(contact.incident, direction, pitch, fraction)
-              if (offside.touch({ players: at, player: at[index], ball: position, direction,
-                deliberate, save, restart: restart?.kind })) infringement = 'offside'
+              if (offside.touch({ players, player: p, ball: position, direction, deliberate, save,
+                restart: restart?.kind }, q => q.x - q.vx * back)) infringement = 'offside'
             }
             if (infringement && period) {
               whistle = { time: event.time, kind: infringement, team: p.team, player: p.id, position }
