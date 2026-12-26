@@ -341,6 +341,28 @@ test('transfers preserve boot poses, contact decisions and earlier aims', () => 
   assert.deepEqual(plants, new Set([-1, 0, 1]))
 })
 
+test('simultaneous boot swings keep roster order across replay masks', () => {
+  const config = reference(42)
+  const [packet] = record(config, 3)
+  // With 22 players, slots 9 and 10 on tick 1 are samples 31 and 32.
+  // Give them distinct swings without relying on two kicks coinciding in a match.
+  const high = 1 << 31
+  packet.bootIndex.set([
+    0, 1, 3, // Swing offsets for the three ticks.
+    high, high | 1, high | 1, // Plant, sign and swing masks for samples 0-31.
+    1, 0, 1, // Samples 32-63.
+    0, 0, 2, // Samples 64-65.
+  ])
+  packet.swings = Float32Array.of(-0, 2.7, 6.5, 4)
+  const archive = new Archive()
+  archive.append(structuredClone(packet, { transfer: packetArrays(packet).map(a => a.buffer) }))
+  const { reel } = strip(archive, config, 1)
+  const boots = (at: number) => reel.pose(at).boots.map(b => [b.plant, b.swing])
+  assert.deepEqual(boots(2)[21], [0, 4])
+  assert.deepEqual(boots(1.5).slice(8, 12), [[0, 0], [-1, Math.fround(2.7)], [1, 6.5], [0, 0]])
+  assert.deepEqual(boots(0)[0], [-0, -0])
+})
+
 test('a live strip expires before a later packet can change the shot on a repeat seek', () => {
   const config = reference(83167)
   const archive = new Archive()
