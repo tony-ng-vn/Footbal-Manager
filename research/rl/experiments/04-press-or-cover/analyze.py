@@ -27,22 +27,32 @@ def load(paths):
     return rows
 
 
-def clustered(per_seed_net, per_seed_n, resamples=2000, rng=None):
-    """Ratio estimate sum(net)/sum(n) with the protocol's seed-clustered interval and a seed bootstrap."""
-    net, n = np.asarray(per_seed_net, float), np.asarray(per_seed_n, float)
+def clustered_columns(columns, per_seed_n, *, bootstrap=True, resamples=2000, rng=None):
+    """All measures share a denominator and the same seed draws."""
+    n = np.asarray(per_seed_n, float)
     g, total = len(n), n.sum()
     if not total:
-        return None
-    delta = net.sum() / total
-    half = 1.96 * np.sqrt(g / (g - 1) * ((net - delta * n) ** 2).sum()) / total if g > 1 else 0.0
-    rng = rng or np.random.default_rng(4)
-    gains, counts = bootstrap_sums(rng, resamples, net, n)
-    boots = gains / np.maximum(1, counts)
-    lo, hi = np.percentile(boots, [2.5, 97.5])
-    return {"delta": 100 * delta, "ci95": [100 * (delta - half), 100 * (delta + half)], "boot95": [100 * lo, 100 * hi]}
+        return [None] * len(columns)
+    nets = [np.asarray(column, float) for column in columns]
+    result = []
+    for net in nets:
+        delta = net.sum() / total
+        half = 1.96 * np.sqrt(g / (g - 1) * ((net - delta * n) ** 2).sum()) / total if g > 1 else 0.0
+        result.append({"delta": 100 * delta, "ci95": [100 * (delta - half), 100 * (delta + half)]})
+    if bootstrap:
+        counts, *gains = bootstrap_sums(rng or np.random.default_rng(4), resamples, n, *nets)
+        denominator = np.maximum(1, counts)
+        for entry, gain in zip(result, gains, strict=True):
+            lo, hi = np.percentile(gain / denominator, [2.5, 97.5])
+            entry["boot95"] = [100 * lo, 100 * hi]
+    return result
 
 
-def summarize(rows, arm, where=None):
+def clustered(per_seed_net, per_seed_n, resamples=2000, rng=None):
+    return clustered_columns([per_seed_net], per_seed_n, resamples=resamples, rng=rng)[0]
+
+
+def summarize(rows, arm, where=None, *, bootstrap=True):
     seeds = {}
     totals = {"windows": 0, "changed": 0, "src": np.zeros(7), "arm": np.zeros(7), "gained": np.zeros(7), "lost": np.zeros(7)}
     for row in rows:
@@ -52,8 +62,9 @@ def summarize(rows, arm, where=None):
                 continue
             a, b = np.array(w["arms"][arm]), np.array(w["src"])
             s["n"] += 1
-            s["net"] += a - b
-            s["reward"] += float(WEIGHTS @ (a - b))
+            diff = a - b
+            s["net"] += diff
+            s["reward"] += float(WEIGHTS @ diff)
             totals["windows"] += 1
             totals["changed"] += int((a != b).any())
             totals["src"] += b
@@ -62,11 +73,14 @@ def summarize(rows, arm, where=None):
             totals["lost"] += (a < b)
     ns = [s["n"] for s in seeds.values()]
     out = {"arm": arm, "seeds": len(seeds), "windows": totals["windows"], "outcomeChanged": totals["changed"], "measures": {}}
+    columns = [[s["net"][i] for s in seeds.values()] for i in range(len(KEYS))]
+    columns.append([s["reward"] for s in seeds.values()])
+    intervals = clustered_columns(columns, ns, bootstrap=bootstrap)
     for i, key in enumerate(KEYS):
-        c = clustered([s["net"][i] for s in seeds.values()], ns)
+        c = intervals[i]
         out["measures"][key] = {"source": int(totals["src"][i]), "arm": int(totals["arm"][i]),
                                 "added": int(totals["gained"][i]), "removed": int(totals["lost"][i]), **(c or {})}
-    out["reward"] = clustered([s["reward"] for s in seeds.values()], ns)
+    out["reward"] = intervals[-1]
     return out
 
 
