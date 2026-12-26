@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
-import { localImporters } from './local-imports.ts'
+import { fileURLToPath } from 'node:url'
 
 function changedFiles() {
   function git(...args) {
@@ -25,20 +25,15 @@ const all = process.argv[2] === '--all'
 const paths = process.argv.slice(all ? 3 : 2)
 const inputs = all ? [] : paths.length ? paths : changedFiles()
 const tests = readdirSync('tests').filter(name => name.endsWith('.test.ts')).map(name => resolve('tests', name))
-const importers = inputs.length ? localImporters(tests) : new Map()
 if (!all && !inputs.length) console.warn('No changes detected or no Git baseline. Running the full suite.')
 
-// Walk in reverse so cycles and shared imports only need one visit.
-const affected = new Set(inputs.map(path => resolve(path)))
-for (const file of affected) {
-  if (!importers.has(file)) {
-    console.warn('No test import path for %s. Running the full suite.', relative('.', file))
-    for (const test of tests) affected.add(test)
-    break
-  }
-  for (const parent of importers.get(file)) affected.add(parent)
-}
-const selected = tests.filter(test => !inputs.length || affected.has(test)).map(test => relative('.', test))
+// Drop TypeScript and the import graph before starting isolated test processes.
+// Keep this launcher alive so the scheduler's inherited file locks stay held.
+const selector = fileURLToPath(new URL('./related-files.mjs', import.meta.url))
+const files = inputs.length ? JSON.parse(execFileSync(process.execPath, [selector], {
+  input: JSON.stringify({ tests, inputs }), encoding: 'utf8', stdio: ['pipe', 'pipe', 'inherit'],
+})) : tests
+const selected = files.map(test => relative('.', test))
 if (!selected.length) throw new Error('No headless tests found.')
 if (!all) console.log('Running %d of %d headless files:', selected.length, tests.length, selected.join(' '))
 const limits = process.env.FM_COMPUTE_SLOT ? ['--test-concurrency=1'] : []
