@@ -7,6 +7,7 @@ const DIAMETER = 2 * bodyRadius
 const MAX_PASSES = 80
 const byId = (a: Runner, b: Runner) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 type Gait = Pick<Boot, 'phase' | 'plant' | 'swing'> & { preparationSteps: number }
+type Step = { gait: Gait, facingX: number, facingY: number }
 
 export type Legs = Map<string, Gait>
 
@@ -20,13 +21,17 @@ function capSpeed(p: Runner) {
   return scale < 1 - 1e-10
 }
 
-function steer(p: Runner, intent: Intent, plant: Gait['plant']) {
+function steer(p: Runner, intent: Intent, step: Step) {
   const body = limits(p)
-  p.facing += limit(wrap(intent.facing - p.facing), body.turn * DT)
-  if (plant) {
+  const turn = intent.facing - p.facing
+  // wrap returns +0 for either zero. Keep the addition even when facing is -0.
+  p.facing += turn === 0 ? 0 : limit(wrap(turn), body.turn * DT)
+  step.facingX = cos(p.facing)
+  step.facingY = sin(p.facing)
+  if (step.gait.plant) {
     const dx = intent.target.x - p.x, dy = intent.target.y - p.y
     const d = Math.hypot(dx, dy)
-    const forward = (dx * cos(p.facing) + dy * sin(p.facing)) / (d || 1)
+    const forward = (dx * step.facingX + dy * step.facingY) / (d || 1)
     // Leave braking room for the airborne part of a stride.
     const pace = body.speed * (.5 + .5 * Math.max(0, forward))
     const rate = d ? Math.min(pace / d, Math.sqrt(2 * .8 * body.acceleration / d), 1 / approachTime) : 0
@@ -87,7 +92,7 @@ function collide(players: Runner[], fastest: number, pitch?: Pitch) {
   }
 }
 
-function advance(p: Runner, intent: Intent, gait: Gait): Boot {
+function advance(p: Runner, intent: Intent, { gait, facingX, facingY }: Step): Boot {
   p.x += p.vx * DT
   p.y += p.vy * DT
   const speed = Math.hypot(p.vx, p.vy)
@@ -104,27 +109,36 @@ function advance(p: Runner, intent: Intent, gait: Gait): Boot {
   gait.preparationSteps = preparing ? gait.preparationSteps + 1 : 0
   const target = gait.preparationSteps > Math.round(body.prepare / DT) ? Math.min(body.swingSpeed, intent.swing) : 0
   gait.swing += limit(target - gait.swing, body.swingAcceleration * DT)
-  return bootAt(p, gait)
+  return placeBoot(p, gait, facingX, facingY)
 }
 
 export function bootAt(p: Runner, gait: Omit<Boot, 'x' | 'y'> = { swing: 0, phase: 0, plant: -1 }): Boot {
-  return { x: p.x + OFFSET * cos(p.facing), y: p.y + OFFSET * sin(p.facing), ...gait }
+  return placeBoot(p, gait, cos(p.facing), sin(p.facing))
+}
+
+function placeBoot(p: Runner, gait: Omit<Boot, 'x' | 'y'>, facingX: number, facingY: number): Boot {
+  return { x: p.x + OFFSET * facingX, y: p.y + OFFSET * facingY, ...gait }
 }
 
 export function motor(legs: Legs = new Map()): ReturnType<Motor> {
+  // Collisions change velocity but not facing. Refill each slot from the current roster before every pass.
+  const steps: Step[] = []
   return (players, intents, pitch) => {
     // Bound the collision search even when a fast player is pushed by another.
     let fastest = 0
-    for (const [i, p] of players.entries()) {
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i]
       fastest = Math.max(fastest, limits(p).speed)
       let gait = legs.get(p.id)
       if (!gait) {
         gait = { phase: 0, plant: -1, preparationSteps: 0, swing: 0 }
         legs.set(p.id, gait)
       }
-      steer(p, intents[i], gait.plant)
+      const step = steps[i] ??= { gait, facingX: 0, facingY: 0 }
+      step.gait = gait
+      steer(p, intents[i], step)
     }
     collide(players, fastest, pitch)
-    return players.map((p, i) => advance(p, intents[i], legs.get(p.id)!))
+    return players.map((p, i) => advance(p, intents[i], steps[i]))
   }
 }
