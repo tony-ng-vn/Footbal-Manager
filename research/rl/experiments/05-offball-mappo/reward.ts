@@ -10,6 +10,7 @@
 // `state` is the true match state at each decision: clock, ball and all
 // players. Only the critic reads it, and only during training. The actor
 // never does.
+import type { Runner } from '../../../../src/small-match/model.ts'
 import { byPlayer } from '../../core/decisions.ts'
 import type { RewardContext } from '../../core/jobs.ts'
 
@@ -48,7 +49,8 @@ export function reward({ steps, events, frames, seconds, hz, params, result }: R
     if (!f || f.tick !== s.tick) throw new Error('No frame for decision tick ' + s.tick)
     const sign = s.team === 0 ? 1 : -1
     const before = frames![s.tick - 1] ?? f
-    const me = f.players.find(p => p.id === s.agent)!
+    const players: readonly Runner[] = f.players
+    const me = players.find(p => p.id === s.agent)!
     const holder = f.control === undefined ? undefined : f.players.find(p => p.id === f.control)
     const out = [
       1 - s.tick / total,
@@ -60,10 +62,10 @@ export function reward({ steps, events, frames, seconds, hz, params, result }: R
       Math.hypot(f.ball.x - me.x, f.ball.y - me.y) / 10,
     ]
     // Me first, then my teammates, then the opponents, each by shirt number.
-    const append = (p: typeof me) => out.push(sign * p.x / hl, sign * p.y / hw, sign * p.vx / 6, sign * p.vy / 6)
+    const append = (p: Runner) => out.push(sign * p.x / hl, sign * p.y / hw, sign * p.vx / 6, sign * p.vy / 6)
     append(me)
-    for (const p of f.players) if (p.team === s.team && p !== me) append(p)
-    for (const p of f.players) if (p.team !== s.team) append(p)
+    for (const p of players) if (p.team === s.team && p !== me) append(p)
+    for (const p of players) if (p.team !== s.team) append(p)
     while (out.length < STATE) out.push(0)
     if (out.length > STATE) out.length = STATE
     return out
