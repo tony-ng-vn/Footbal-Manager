@@ -17,7 +17,7 @@ import { departureFrames } from './departure.ts'
 import { play } from '../../core/arena.ts'
 import { seeds, type Split } from '../../core/seeds.ts'
 import type { Env, TeamSpec } from '../../core/spec.ts'
-import { summarize, verdict } from '../../core/stats.ts'
+import { summarizeColumns, verdict } from '../../core/stats.ts'
 
 const wrap = (a: number) => atan2(sin(a), cos(a))
 const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
@@ -113,11 +113,16 @@ if (command === 'play') {
     for await (const row of readRows<GameRow>(file)) rows.set(row.key, row)
   }
   const names = [...new Set([...rows.keys()].map(k => k.split(':')[0]))]
-  const quantile = (xs: number[], q: number) => xs.length ? round([...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(q * xs.length))]) : null
-  const spread = (xs: number[]) => ({ n: xs.length, median: quantile(xs.map(Math.abs), .5), p90: quantile(xs.map(Math.abs), .9), p95: quantile(xs.map(Math.abs), .95) })
-  const out: Record<string, unknown> = { env, label: v.label, seconds: [...rows.values()][0].seconds, games: rows.size,
-    simulatedMinutes: round([...rows.values()].reduce((n, r) => n + r.seconds, 0) / 60), decisions: [...rows.values()].reduce((n, r) => n + r.decisions, 0),
-    cpuSeconds: round([...rows.values()].reduce((n, r) => n + r.ms, 0) / 1000), opponents: {} }
+  const spread = (xs: number[]) => {
+    const sorted = xs.map(Math.abs).sort((a, b) => a - b)
+    const quantile = (q: number) => sorted.length ? round(sorted[Math.floor(q * sorted.length)]) : null
+    return { n: xs.length, median: quantile(.5), p90: quantile(.9), p95: quantile(.95) }
+  }
+  const games = [...rows.values()]
+  const opponents: Record<string, unknown> = {}
+  const out = { env, label: v.label, seconds: games[0].seconds, games: rows.size,
+    simulatedMinutes: round(games.reduce((n, r) => n + r.seconds, 0) / 60), decisions: games.reduce((n, r) => n + r.decisions, 0),
+    cpuSeconds: round(games.reduce((n, r) => n + r.ms, 0) / 1000), opponents }
   for (const name of names) {
     const list = [...new Set([...rows.keys()].filter(k => k.startsWith(name + ':')).map(k => Number(k.split(':')[1])))].sort((a, b) => a - b)
     // One row per arm, seed and side: the team under test in that game.
@@ -126,22 +131,25 @@ if (command === 'play') {
       if (!r) throw new Error(`Missing game ${name}:${seed}:${arm}:${side}`)
       return r.teams[side]
     }
-    const total = (arm: 'on' | 'off') => {
-      const all = list.flatMap(seed => [view(seed, arm, 0), view(seed, arm, 1)])
+    const on = list.flatMap(seed => [view(seed, 'on', 0), view(seed, 'on', 1)])
+    const off = list.flatMap(seed => [view(seed, 'off', 0), view(seed, 'off', 1)])
+    const total = (all: TeamRow[]) => {
       return { ...Object.fromEntries(counts.map(c => [c, all.reduce((n, t) => n + t[c], 0)])), outside: round(Math.max(...all.map(t => t.outside))),
         concentrated: all.reduce((n, t) => n + t.concentrated, 0), passAimError: spread(all.flatMap(t => t.passError)), shotAimError: spread(all.flatMap(t => t.shotError)) }
     }
     // Per seed: the mean over sides of (option on minus option off). One seed is one independent unit.
-    const diff = Object.fromEntries(counts.map(c => {
-      const s = summarize(list.map(seed => ([0, 1] as const).reduce((n, side) => n + (view(seed, 'on', side)[c] - view(seed, 'off', side)[c]) / 2, 0)))
+    const paired = (delta: (a: TeamRow, b: TeamRow) => number) => list.map((_, i) =>
+      delta(on[2 * i], off[2 * i]) / 2 + delta(on[2 * i + 1], off[2 * i + 1]) / 2)
+    const [gd, ...stats] = summarizeColumns([
+      paired((a, b) => a.goals - a.conceded - b.goals + b.conceded),
+      ...counts.map(c => paired((a, b) => a[c] - b[c])),
+    ])
+    const diff = Object.fromEntries(counts.map((c, i) => {
+      const s = stats[i]
       return [c, { mean: round(s.mean), ci95: s.ci95.map(round), boot95: s.boot95.map(round), gained: s.gained, equal: s.equal, lost: s.lost, verdict: verdict(s) }]
     }))
-    const gd = summarize(list.map(seed => ([0, 1] as const).reduce((n, side) => {
-      const on = view(seed, 'on', side), off = view(seed, 'off', side)
-      return n + (on.goals - on.conceded - off.goals + off.conceded) / 2
-    }, 0)));
-    (out.opponents as Record<string, unknown>)[name] = { seeds: { first: list[0], last: list.at(-1), count: list.length }, perTeamGames: 2 * list.length,
-      on: total('on'), off: total('off'), diffPerTeamGame: { goalDifference: { mean: round(gd.mean), ci95: gd.ci95.map(round), boot95: gd.boot95.map(round), verdict: verdict(gd) }, ...diff } }
+    opponents[name] = { seeds: { first: list[0], last: list.at(-1), count: list.length }, perTeamGames: 2 * list.length,
+      on: total(on), off: total(off), diffPerTeamGame: { goalDifference: { mean: round(gd.mean), ci95: gd.ci95.map(round), boot95: gd.boot95.map(round), verdict: verdict(gd) }, ...diff } }
   }
   const text = JSON.stringify(out, null, 1) + '\n'
   if (v.out) writeFileSync(v.out, text)
