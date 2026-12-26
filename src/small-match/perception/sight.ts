@@ -29,8 +29,15 @@ export function roll(ball: Motion, seconds: number, speed = Math.hypot(ball.vx, 
 const runTime = (seconds: number, age: number) => Math.min(seconds, Math.max(0, .5 - age))
 
 export function projectRun<T extends Runner>(p: T, seconds: number, age = 0): T {
+  return advanceRun({ ...p }, seconds, age)
+}
+
+// Advance only a fresh copy. Sightings remain at their measured positions.
+function advanceRun<T extends Runner>(p: T, seconds: number, age: number): T {
   const t = runTime(seconds, age)
-  return { ...p, x: p.x + p.vx * t, y: p.y + p.vy * t }
+  p.x += p.vx * t
+  p.y += p.vy * t
+  return p
 }
 
 // Recover the sighting rather than treating a forecast as an observation.
@@ -51,8 +58,9 @@ export const viewCutoff = (peripheral: number, speed: number) => -.35 + peripher
 export function makeSensor(memory: SensorMemory = { runners: new Map() }, peripheral = 0,
     gaze?: { direction?: number }): (sight: Sight) => Belief {
   if (!Number.isFinite(peripheral)) throw new RangeError('Invalid peripheral offset')
-  const { runners } = memory
+  let sortedIds: string[] = []
   return ({ tick, self, others, ball: raw, ballHeight, restart, contactAt, justTouched, recovering, restrictedPlayer }) => {
+    const { runners } = memory
     // A displacement spanning our own impact mixes incoming and outgoing
     // motion. Start as for a first sighting, even if the ball is now hidden.
     if (contactAt !== undefined && contactAt !== memory.contactAt) {
@@ -86,12 +94,21 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
     }
     const belief: Belief = { tick, self: { ...self }, justTouched, recovering, restrictedPlayer, others: [] }
     if (gaze) belief.gaze = direction
-    for (const [id, { tick: then, seen }] of runners) {
+    // The caller can edit or restore tracks between ticks, even at the same size.
+    // Reuse only the order, never a previous belief or its runner objects.
+    const ordered = sortedIds.length === runners.size && sortedIds.every(id => runners.get(id)?.seen.id === id)
+    let cacheable = true
+    for (const id of ordered ? sortedIds : runners.keys()) {
+      const { tick: then, seen } = runners.get(id)!
       const age = (tick - then) / TICK_HZ
       if (age > 1.5) { runners.delete(id); continue }
-      belief.others.push({ ...projectRun(seen, age), age })
+      if (seen.id !== id) cacheable = false
+      belief.others.push(advanceRun({ ...seen, age }, age, 0))
     }
-    belief.others.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+    if (!ordered) {
+      belief.others.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+      sortedIds = cacheable ? belief.others.map(p => p.id) : []
+    }
 
     if (restart) {
       // The referee announces the spot. Only its public position is known.

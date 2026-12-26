@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { OFFSET } from '../src/possession.ts'
 import { TICK_HZ } from '../src/types.ts'
-import { makeSensor } from '../src/small-match/perception/sight.ts'
+import { makeSensor, type SensorMemory } from '../src/small-match/perception/sight.ts'
 import { makeBrain } from '../src/small-match/player.ts'
 import type { Runner, Sight, Support } from '../src/small-match/model.ts'
 
@@ -39,6 +39,40 @@ test('motion comes only from successive sightings and hidden truth cannot refres
   const lost = look({ ...blocked, tick: 2 * TICK_HZ })
   assert.equal(lost.ball, undefined)
   assert.deepEqual(lost.others.map(p => p.id), ['screen'])
+})
+
+test('private runner order survives edited tracks and a consumer changing its view', () => {
+  const me = player('me', 0)
+  const track = (id: string, x: number) => ({ tick: 0, seen: player(id, x) })
+  const memory: SensorMemory = { runners: new Map([['b', track('b', 2)], ['a', track('a', 1)]]) }
+  const look = makeSensor(memory)
+  const view = (tick: number) => look(scene(me, -4, [], tick)).others
+  const first = view(0)
+  assert.deepEqual(first.map(p => p.id), ['a', 'b'])
+  first.reverse()[0].id = 'changed'
+  first[1].x = 99
+  assert.deepEqual(view(1).map(p => [p.id, p.x]), [['a', 1], ['b', 2]])
+
+  memory.runners.delete('a')
+  memory.runners.set('c', track('c', 3))
+  assert.deepEqual(view(2).map(p => p.id), ['b', 'c'])
+  memory.runners.get('b')!.seen.id = 'z'
+  assert.deepEqual(view(3).map(p => p.id), ['c', 'z'])
+  memory.runners = new Map([['d', track('d', 4)], ['a', track('a', 5)]])
+  assert.deepEqual(view(4).map(p => p.id), ['a', 'd'])
+  assert.deepEqual(view(2 * TICK_HZ), [])
+  assert.equal(memory.runners.size, 0)
+})
+
+test('a fresh restart clears previous sightings even with the same number of visible players', () => {
+  const look = makeSensor()
+  const me = player('me', 0)
+  look(scene(me, 0, [player('a', 1), player('b', 1, 1)]))
+  const restart = { kind: 'kickoff', team: 0, taker: 'me', spot: { x: 0, y: 0 } } as const
+  const next = look({ ...scene(me, 0, [player('d', 2), player('c', 2, 2)], 1), restart })
+  assert.deepEqual(next.others.map(p => p.id), ['c', 'd'])
+  const waiting = look({ ...scene(me, 0, [], 2), restart })
+  assert.deepEqual(waiting.others.map(p => p.id), ['c', 'd'])
 })
 
 test('players scan with their body, pursue a rolling ball and leave a closer teammate space', () => {
