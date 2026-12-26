@@ -1,6 +1,6 @@
 type Feed = { epoch: number, total: number, time: number }
 
-const staleAfter = 15000
+export const staleAfter = 15000
 
 export function feedDelayed(feed: Feed) {
   return Date.now() - feed.time > staleAfter

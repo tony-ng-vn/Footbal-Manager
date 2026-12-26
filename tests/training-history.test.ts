@@ -4,6 +4,50 @@ import { setImmediate } from 'node:timers/promises'
 import { createHistoryRange } from '../tools/history-range.ts'
 import { readHistory } from '../src/training-history.ts'
 
+test('a long visible download rechecks on progress without overlapping or rejecting an append', async t => {
+  const page = Object.assign(new EventTarget(), { hidden: false })
+  const live = { id: 'run', epoch: 0, time: 1 }
+  let now = 0, checks = 0
+  let release!: () => void
+  let body: ReadableStreamDefaultController<Uint8Array>
+  t.mock.method(performance, 'now', () => now)
+  t.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+    if (url === '/live') {
+      checks++
+      if (checks === 1) await new Promise<void>(resolve => { release = resolve })
+      return Response.json(checks === 1 ? { ...live, epoch: 1, time: 2 } : { ...live, id: 'new' })
+    }
+    return new Response(new ReadableStream({
+      start(controller) {
+        body = controller
+        options.signal!.onabort = () => controller.error(options.signal!.reason)
+      },
+    }))
+  })
+  const pending = readHistory('/steps', live, [], { url: '/live', page })
+  const chunk = async (ms: number) => {
+    now = ms
+    body.enqueue(new TextEncoder().encode(' '))
+    await setImmediate()
+  }
+  await chunk(14999)
+  assert.equal(checks, 0)
+  await chunk(15000)
+  assert.equal(checks, 1)
+  page.dispatchEvent(new Event('visibilitychange'))
+  assert.equal(checks, 1)
+  release()
+  await chunk(29999)
+  assert.equal(checks, 1)
+  page.hidden = true
+  await chunk(30000)
+  assert.equal(checks, 1)
+  page.hidden = false
+  await chunk(30001)
+  assert.equal(checks, 2)
+  assert.equal(await pending, undefined)
+})
+
 test('returning to a tab interrupts only a confirmed replacement of the pending history', async t => {
   const page = Object.assign(new EventTarget(), { hidden: true })
   const live = { id: 'run', epoch: 1, time: 10 }
