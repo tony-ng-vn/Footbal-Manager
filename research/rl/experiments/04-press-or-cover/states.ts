@@ -13,7 +13,7 @@ import { parseArgs } from 'node:util'
 import { seeds, type Split } from '../../core/seeds.ts'
 import type { Team } from '../../../../src/small-match/model.ts'
 import { chooser, type Chooser, type Params } from './choice.ts'
-import { branch, forceChase, forceCover, nearBall, original, outcome, source, turnovers, TICK_HZ, horizon, type Side } from './lab.ts'
+import { forcedOutcome, forceChase, forceCover, nearBall, original, outcome, source, turnovers, TICK_HZ, horizon, type Side } from './lab.ts'
 import { bits, experiment } from './windows.ts'
 
 const gap = 10 // ticks without an eligible decision that separate two episodes
@@ -43,16 +43,17 @@ export function collect(seed: number, choose: Chooser | undefined, holds: number
     const loss = { tick: p.tick, team: p.team, position: { x: game.replay.frames[p.tick].ball.x, y: game.replay.frames[p.tick].ball.y } }
     const made = (ticks: number) => game.log.filter(d => d.team === p.team && d.tick >= p.tick && d.tick < p.tick + ticks)
     const same = original(game, p.tick)
+    const src = outcome(game, loss, same)
     const arms: Record<string, number[]> = {}
     for (const hold of holds) {
       const here = made(hold)
       // Forcing what the source already chose is the source path itself.
-      arms['cover@' + hold] = bits(outcome(game, loss, here.every(d => d.cover) ? same : branch(game, p.tick, forceCover(p.team, p.tick, hold))))
-      arms['chase@' + hold] = bits(outcome(game, loss, here.every(d => !d.cover) ? same : branch(game, p.tick, forceChase(p.team, p.tick, hold))))
+      arms['cover@' + hold] = bits(here.every(d => d.cover) ? src : forcedOutcome(game, loss, forceCover(p.team, p.tick, hold)))
+      arms['chase@' + hold] = bits(here.every(d => !d.cover) ? src : forcedOutcome(game, loss, forceChase(p.team, p.tick, hold)))
     }
     const before = lost.filter(l => l.team === p.team && l.tick <= p.tick).at(-1)
     return { tick: p.tick, team: p.team, player: p.player, step: p.step, took: +p.cover, sinceLoss: before ? p.tick - before.tick : -1,
-      obs: p.obs.map(x => +x.toFixed(4)), src: bits(outcome(game, loss, same)), arms }
+      obs: p.obs.map(x => +x.toFixed(4)), src: bits(src), arms }
   })
   return { seed, learners, replayed, eligible: game.log.filter(d => learners.includes(d.team)).length, rows }
 }

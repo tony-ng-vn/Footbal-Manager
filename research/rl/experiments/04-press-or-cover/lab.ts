@@ -7,8 +7,8 @@
 // `closeDown` hook, so a learned module in a TeamSpec plays exactly what was
 // measured here.
 import assert from 'node:assert/strict'
-import { simulate, type MatchState } from '../../../../src/small-match/engine.ts'
-import { field, type Belief, type Brain, type MatchEvent, type MatchFrame, type Replay, type Team } from '../../../../src/small-match/model.ts'
+import { simulate, stream, type MatchState } from '../../../../src/small-match/engine.ts'
+import { field, type Belief, type Brain, type MatchEvent, type MatchFrame, type MatchOptions, type Replay, type Team } from '../../../../src/small-match/model.ts'
 import { motor, type Legs } from '../../../../src/small-match/movement.ts'
 import { makeBrain, playerMemory } from '../../../../src/small-match/player.ts'
 import { makeSupport, type SupportProfile } from '../../../../src/small-match/team.ts'
@@ -43,12 +43,17 @@ function brain(side: Side, team: Team, memory: () => ReturnType<typeof playerMem
   }
 }
 
-function resume(snapshot: Snapshot, sides: [Side, Side], seconds: number, force?: Force, log?: Decision[]): Replay {
+function continuation(game: Source, tick: number, seconds: number, force?: Force, log?: Decision[]) {
+  const snapshot = game.snapshots.get(tick)
+  assert(snapshot, 'No copy of the match at tick ' + tick)
   const { state, minds, legs } = structuredClone(snapshot)
   let index = 0
   const next = () => minds[index++]
-  return simulate({ seed: state.seed, seconds: Math.min(60, state.tick / TICK_HZ + seconds), motor: () => motor(legs),
-    brains: [brain(sides[0], 0, next, log, force), brain(sides[1], 1, next, log, force)] }, { from: state })
+  const options: MatchOptions = {
+    seed: state.seed, seconds: Math.min(60, tick / TICK_HZ + seconds), motor: () => motor(legs),
+    brains: [brain(game.sides[0], 0, next, log, force), brain(game.sides[1], 1, next, log, force)],
+  }
+  return { options, state }
 }
 
 // Play one minute and keep a copy of the match wherever `want` says so, plus
@@ -102,9 +107,21 @@ export function original(game: Source, tick: number, seconds = horizon): Pick<Re
 }
 
 export function branch(game: Source, tick: number, force?: Force, seconds = horizon, log?: Decision[]) {
-  const snapshot = game.snapshots.get(tick)
-  assert(snapshot, 'No copy of the match at tick ' + tick)
-  return resume(snapshot, game.sides, seconds, force, log)
+  const { options, state } = continuation(game, tick, seconds, force, log)
+  return simulate(options, { from: state })
+}
+
+// The registered score ignores everything after the first terminal event.
+// Keep that entire sample, including substep contacts. Clips still use branch().
+export function forcedOutcome(game: Source, loss: Loss, force: Force): Outcome {
+  const { options, state } = continuation(game, loss.tick, horizon, force)
+  const frames: MatchFrame[] = [], events: MatchEvent[] = []
+  for (const sample of stream(options, { from: state })) {
+    frames.push(sample.frame)
+    events.push(...sample.events)
+    if (sample.events.some(e => terminal(e, loss.team))) break
+  }
+  return outcome(game, loss, { frames, events })
 }
 
 export function turnovers(game: Source, only?: Team) {
