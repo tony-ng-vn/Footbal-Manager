@@ -42,6 +42,23 @@ test('decisions alone cannot move the ball and replay is independent of roster o
   assert(free.ball.position.x > start.players[1].x)
 })
 
+test('a falling ball keeps independent vectors and a strike replaces them for later frames', () => {
+  const start = startingWorld(42)
+  start.ball.position.z = .17
+  const zero = { x: 0, y: 0, z: 0, data: new Float32Array([7]) }
+  start.ball.velocity = start.ball.spin = zero
+  const original = structuredClone(start)
+  const samples = recordPossession(start)
+  assert.deepEqual(start, original)
+  assert.deepEqual(samples[0].ball, original.ball)
+  assert(samples[1].ball.velocity.z < 0)
+  assert.deepEqual(samples[1].ball.spin, zero)
+  assert(samples.some(s => s.ball.velocity.z > 0))
+  const struck = samples.filter(s => s.touches.length)
+  assert(struck.length > 0)
+  assert(struck.every(s => !('data' in s.ball.velocity) && !('data' in s.ball.spin)))
+})
+
 test('headless labels match replay when a later approach saves or costs a pass', () => {
   for (const seed of [12690, 12387]) {
     const start = passStart(seed)

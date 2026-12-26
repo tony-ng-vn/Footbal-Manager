@@ -1,7 +1,7 @@
 import { advance } from './physics/motion.ts'
 import { bootCrossing, impact, passive } from './physics/strike.ts'
 import { magnitude, presets } from './physics/shot.ts'
-import { copyBall, dryPitch, DT, stationary, type Ball } from './physics/types.ts'
+import { copyBall, dryPitch, DT, stationary, type Ball, type Vec } from './physics/types.ts'
 import { rng } from './random.ts'
 import { TICK_HZ, type Frame, type Scenario } from './types.ts'
 import { OFFSET, accelerate, bootHeight, bodyRadius, contactDistance, controlSeconds, distance, inControlRange,
@@ -131,9 +131,23 @@ function separate(a: Runner, b: Runner) {
   b.vy += ny * closing
 }
 
-function step(world: World, decisions: Decision[], boots: Point[], time: number): Touch | undefined {
+type Sweep = { boots: Point[], spare?: Ball }
+
+function copyVector(to: Vec, from: Vec) {
+  to.x = from.x
+  to.y = from.y
+  to.z = from.z
+}
+
+function step(world: World, decisions: Decision[], sweep: Sweep, time: number): Touch | undefined {
   const { ball, players } = world
-  const next = copyBall(ball)
+  const { boots, spare } = sweep
+  const next = spare ?? copyBall(ball)
+  if (spare) {
+    copyVector(spare.position, ball.position)
+    copyVector(spare.velocity, ball.velocity)
+    copyVector(spare.spin, ball.spin)
+  }
   advance(next, dryPitch)
   for (let i = 0; i < players.length; i++) move(players[i], decisions[i].intent)
   for (let i = 0; i < players.length; i++) {
@@ -154,7 +168,13 @@ function step(world: World, decisions: Decision[], boots: Point[], time: number)
     first = u
     hit = { p, intent, dx, dy, foot: { x: foot.x + u*dx, y: foot.y + u*dy } }
   }
-  if (!hit) { world.ball = next; return }
+  if (!hit) {
+    // Only recycle balls created for this sweep. A start can share vectors
+    // between fields, so the first free step needs two independent copies.
+    sweep.spare = spare ? ball : copyBall(ball)
+    world.ball = next
+    return
+  }
   const { p, intent, foot, dx, dy } = hit
   advance(ball, dryPitch, first * DT)
   const position = { x: ball.position.x, y: ball.position.y }
@@ -170,8 +190,12 @@ function step(world: World, decisions: Decision[], boots: Point[], time: number)
   const touched = pass ? impact(ball, velocity, normal) : impact(ball, velocity, normal, passive.rebound, passive.friction)
   const after = magnitude(ball.velocity)
   advance(ball, dryPitch, (1 - first) * DT)
-  if (touched) return { time: time + first * DT, player: p.id, action: pass ? 'pass' : 'cushion',
-    position, foot, before, after }
+  if (touched) {
+    // Impact replaces velocity and spin. Do not revive fields from the old vectors.
+    sweep.spare = undefined
+    return { time: time + first * DT, player: p.id, action: pass ? 'pass' : 'cushion',
+      position, foot, before, after }
+  }
 }
 
 // Record a short trial for the same random-access player used by Match Lab.
@@ -233,6 +257,7 @@ function simulate(start: World, approach: Approach | undefined, { samples, branc
   // unrecorded decisions can borrow these lists, never a retained snapshot.
   const others = samples ? undefined : world.players.map(p => otherPlayers(world, p))
   const touches: Touch[] = from?.touches ?? []
+  const sweep: Sweep = { boots }
   let lastContact = from?.lastContact
   let settledSince = from?.settledSince
   for (let tick = from?.tick ?? 0; ; tick++) {
@@ -283,7 +308,7 @@ function simulate(start: World, approach: Approach | undefined, { samples, branc
       if (done) return sample
     }
     for (let s = 0; s < substeps; s++) {
-      const contact = step(world, decisions, boots, tick / TICK_HZ + s * DT)
+      const contact = step(world, decisions, sweep, tick / TICK_HZ + s * DT)
       if (contact) {
         if (contact.player !== lastContact?.player) settledSince = undefined
         // Group sustained contact in the log only. Every impulse still acts.
