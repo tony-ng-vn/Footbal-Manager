@@ -146,7 +146,7 @@ Each slot runs one foreground command at a time. One short check can run alongsi
 - Use `npm run check:queued -- src/ball-replay.ts` for related tests and `npm run test:queued` for the isolated suite. Both take the check slot and run one test file at a time.
 - Keep browsers, training and general heavy jobs on the default compute slot. Submit independent steps separately.
 - Use `--lane batch` for bounded single-worker simulations with independent outputs. Never run two writers to the same output directory. Keep memory-heavy jobs and browsers out of this slot.
-- Use `--lane exclusive` for timing measurements or memory-heavy jobs that need the whole host. It blocks both heavy slots first, then waits for any active check to finish. The two waits share one deadline.
+- Use `--lane exclusive` for timing measurements or memory-heavy jobs that need the whole host. Only one exclusive request at a time competes for the heavy slots across updated checkouts. The rest wait outside the heavy gate and count towards the compute queue. The selected request reserves both heavy slots, then waits for the check slot. All waits share one deadline.
 
 ```sh
 npm run compute -- --lane check -- node --test --test-concurrency=1 tests/eleven-recording.test.ts
