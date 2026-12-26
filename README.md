@@ -130,6 +130,8 @@ For a headless pass while other jobs are running, use `npm run test:shared`.
 It runs the same files in one Node process, so the files share imports and global state.
 Keep `npm test` for isolated verification. It runs one file at a time inside a scheduled command and keeps the Node runner's default parallelism outside it. To preserve isolation on one available slot, use `node --test --test-concurrency=1 tests/*.test.ts`.
 
+`npm test` and `npm run check` use Node's compile cache in `artifacts/node-compile-cache` to reuse compiled modules across isolated processes in this checkout. Tests still execute on every run. Set `NODE_DISABLE_COMPILE_CACHE=1` to opt out. Coverage runs skip the automatic cache.
+
 On a shared Mac or Linux host with Python 3, run `python3 tools/compute.py --status` to see this user's slots across clones and worktrees.
 When several sessions queue work, start the scheduler directly from the repository root. This keeps an extra npm process out of memory during the wait. Put any npm command after the scheduler's `--` so it starts only when admitted. The npm shortcuts below use the same locks.
 

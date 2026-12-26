@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -64,4 +64,26 @@ test('the full fallback skips TypeScript and runs scheduled test files serially'
   assert.match(full, /a\.test\.ts/)
   assert.match(full, /b\.test\.ts/)
   assert.doesNotMatch(full, /Running 2 of 2/)
+})
+
+test('isolated runs load edits and respect coverage and cache overrides', t => {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'related-cache-')))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  mkdirSync(join(cwd, 'tests'))
+  const script = join(import.meta.dirname, 'test-related.mjs')
+  const run = options => execFileSync(process.execPath, [script, '--all'], {
+    cwd, encoding: 'utf8', stdio: 'pipe',
+    env: { ...process.env, NODE_TEST_CONTEXT: undefined, NODE_COMPILE_CACHE: undefined,
+      NODE_DISABLE_COMPILE_CACHE: undefined, NODE_OPTIONS: undefined, NODE_V8_COVERAGE: undefined, ...options },
+  })
+  const save = value => writeFileSync(join(cwd, 'tests/cache.test.ts'),
+    `console.log('value-${value}', process.env.NODE_COMPILE_CACHE ?? 'off')`)
+  save(1)
+  assert(run().includes('value-1 ' + join(cwd, 'artifacts/node-compile-cache')))
+  save(2)
+  assert.match(run(), /value-2/)
+  assert.match(run({ NODE_V8_COVERAGE: join(cwd, 'coverage') }), /value-2 off/)
+  assert.match(run({ NODE_DISABLE_COMPILE_CACHE: '1' }), /value-2 off/)
+  const custom = join(cwd, 'custom')
+  assert(run({ NODE_COMPILE_CACHE: custom }).includes('value-2 ' + custom))
 })
