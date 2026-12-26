@@ -12,6 +12,7 @@ import { RADIUS } from '../../../../src/physics/types.ts'
 import { TICK_HZ } from '../../../../src/types.ts'
 import { atan2, cos, sin } from '../../../../src/small-match/angles.ts'
 import type { MatchEvent, MatchFrame, Pitch, Point } from '../../../../src/small-match/model.ts'
+import { departureFrames } from './departure.ts'
 import { play } from '../../core/arena.ts'
 import { seeds, type Split } from '../../core/seeds.ts'
 import type { Env, TeamSpec } from '../../core/spec.ts'
@@ -40,8 +41,9 @@ function departure(frames: readonly MatchFrame[], events: readonly MatchEvent[],
 
 async function played(env: Env, home: TeamSpec, away: TeamSpec, seed: number, seconds: number, key: string): Promise<GameRow> {
   const started = process.cpuUsage()
-  const r = await play(env, home, away, seed, { seconds, frames: true })
-  const frames = r.frames!, events = r.events!, pitch: Pitch = r.pitch
+  const tape = departureFrames()
+  const r = await play(env, home, away, seed, { seconds, events: true, onSample: tape.observe })
+  const frames = tape.frames, events = r.events!, pitch: Pitch = r.pitch
   const teams = [0, 1].map(t => {
     const m = r.metrics[t], f = r.flags[t], other = r.metrics[1 - t]
     return { goals: r.score[t], conceded: r.score[1 - t], shots: m.shots, onTarget: 0, shotsAgainst: other.shots, onTargetAgainst: 0, passes: m.passes,
@@ -62,7 +64,7 @@ async function played(env: Env, home: TeamSpec, away: TeamSpec, seed: number, se
     } else if (d?.aim && !e.restart) teams[e.team].passError.push(round(wrap(d.direction - angle(e.position, d.aim))))
   }
   const used = process.cpuUsage(started)
-  return { key, seed, labels: r.labels, score: r.score, seconds: r.seconds, decisions: frames.length * frames[0].players.length,
+  return { key, seed, labels: r.labels, score: r.score, seconds: r.seconds, decisions: tape.count * frames[0].players.length,
     ms: (used.user + used.system) / 1000, teams }
 }
 
