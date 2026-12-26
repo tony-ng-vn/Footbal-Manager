@@ -35,7 +35,8 @@ export async function loadEngine() {
     writeFileSync(engine, source.replace(marker, 'globalThis.passProbe?.before(tick, events)\n    ' + marker))
     const { match, reference } = await import(pathToFileURL(join(cwd, 'src/eleven/match.ts')))
     const { TICK_HZ } = await import(pathToFileURL(join(cwd, 'src/types.ts')))
-    return { match, reference, hz: TICK_HZ }
+    const { passPath } = await import(pathToFileURL(race))
+    return { match, reference, hz: TICK_HZ, passPath }
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }
@@ -70,6 +71,8 @@ function instrument(source) {
         }`)
   replace('if (pressure) {\n          commitment = undefined',
     'if (pressure) {\n          globalThis.passProbe?.reset(belief, { pressure: true })\n          commitment = undefined')
+  const crossing = 'route.risk < .5 && revised.route.risk >= .5'
+  replace(crossing, crossing + ' && !globalThis.passProbe?.skip?.(belief, route, revised.route)')
   replace('const best = chooseKick(belief, ball, options, boot, memory.sensor.samples, runs)',
     `globalThis.passProbe?.reset(belief, { offside, shifted, priorRisk: route.risk, risk: revised.route?.risk })
             const best = chooseKick(belief, ball, options, boot, memory.sensor.samples, runs)`)

@@ -9,13 +9,14 @@ import { inventory } from './inventory.mjs'
 import { probe } from './switch-probe.mjs'
 
 const persisted = x => JSON.parse(JSON.stringify(x))
-const [source, timings, out] = process.argv.slice(2)
+const [source, timings, out, previous] = process.argv.slice(2)
 const { primary } = load(source)
 mkdirSync(out)
 for (const control of controls) {
   const { opening } = control
   const file = opening + '.json'
   const saved = JSON.parse(readFileSync(join(timings, file)))
+  const prior = previous && JSON.parse(readFileSync(join(previous, file)))
   const base = baseline(control)
   const rows = []
   for (const { d } of inventory(base).selected) {
@@ -35,9 +36,20 @@ for (const control of controls) {
       const original = menu.candidates[index].kick
       assert.equal(original.route.id, target)
       const ordinary = probe(carry.self.id, route, original)
+      const checks = []
+      if (prior) ordinary.sample = x => checks.push(structuredClone(x))
       const replay = fork(held, menu, index, undefined, ordinary)
       assert.deepEqual(persisted(replay), later)
       const change = ordinary.rankings.find(r => r.winner !== target)
+      if (prior) {
+        const saved = prior[rows.length]
+        assert.deepEqual([id, tick, target], [saved.id, saved.tick, saved.target])
+        assert.deepEqual(persisted(ordinary.rankings), saved.rankings)
+        const { riskReplay } = await import('./risk-replay.mjs')
+        const result = riskReplay({ carry, held, menu, index, ordinary, change, checks })
+        rows.push({ id, tick, target, selected, forward, ...result })
+        continue
+      }
       const test = probe(carry.self.id, route, original, ordinary.frames)
       const retained = change && change.prior === target && change.risk !== undefined
         ? fork(held, menu, index, undefined, test) : undefined
@@ -49,6 +61,7 @@ for (const control of controls) {
         delay: ordinary.delay, rankings: ordinary.rankings, retried: test.rankings, retained })
     }
   }
+  if (prior) assert.equal(rows.length, prior.length)
   writeFileSync(join(out, file), JSON.stringify(rows))
-  console.log(opening, rows.length, 'reproduced', rows.filter(r => r.retained).length, 'retained')
+  console.log(opening, rows.length, 'reproduced', rows.filter(r => r.retained || r.skipped).length, 'paired')
 }
