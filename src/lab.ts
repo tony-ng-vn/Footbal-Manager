@@ -28,8 +28,13 @@ if (webgl) {
 }
 
 try {
-  if (mode === 'drill') await import('./main.ts')
-  else {
+  if (mode === 'drill') {
+    // A failed context request can be transient. Retry after loading just the
+    // drill styles so the alert needs neither the renderer nor the simulation.
+    if (!webgl) await import('./style.css')
+    if (webgl || hasWebGL()) await import('./main.ts')
+    else document.getElementById('error')!.hidden = false
+  } else {
     // Keep navigation available while the renderer loads and if it fails.
     const scenario = document.querySelector<HTMLSelectElement>('#scenario')!
     scenario.onchange = () => location.assign('/' + scenario.value)
@@ -46,6 +51,8 @@ try {
   const error = document.getElementById('error')!
   // Drill startup may already have explained a WebGL or player motion failure.
   if (error.hidden) {
+    // Keep the reload message legible on the dark page even if drill CSS failed.
+    if (mode === 'drill') document.documentElement.style.colorScheme = 'dark'
     error.textContent = `Unable to load this ${mode}. Reload to try again.`
     error.hidden = false
   }
