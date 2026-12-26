@@ -345,7 +345,7 @@ function animate(now: number) {
           hold = hold.goal && at === half && !review ? halfTime() : undefined
           changed = true
         }
-      } else if (!paused && ready) {
+      } else if (!paused && ready && at < buffered) {
         const next = Math.min(buffered, at + Math.min(125, elapsed) * TICK_HZ * Number(speed.value) / 1000)
         // The simulation can place the kickoff on the very next sample. Show
         // the crossing even if one fast display frame spans the whole play.

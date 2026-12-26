@@ -405,15 +405,18 @@ await withBrowser(async page => {
     await page.waitForSelector('#play')
     await page.selectOption('#speed', '32')
     await page.click('#play')
-    await page.waitForFunction(() => document.querySelector('#seek').valueAsNumber > 100)
-    await page.evaluate(async () => {
-      const clock = document.querySelector('#seek')
-      let before
-      do {
-        before = clock.value
-        await new Promise(requestAnimationFrame)
-      } while (clock.value !== before)
+    await page.waitForFunction(tick => document.querySelector('#seek').valueAsNumber === tick, stripTicks)
+    const renders = await page.evaluate(async () => {
+      let count = 0
+      window.world.onAfterRender = () => count++
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      const stalled = count
+      window.dispatchEvent(new Event('resize'))
+      await new Promise(requestAnimationFrame)
+      return { stalled, resized: count - stalled }
     })
+    assert.deepEqual(renders, { stalled: 0, resized: 1 })
     assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering', 'Hidden wait at live edge')
     assert.equal(Number(await seek.inputValue()), stripTicks, 'First packet must cover one padded strip')
     assert.equal(await page.textContent('#announcement'), 'Preparing match')
