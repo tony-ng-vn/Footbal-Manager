@@ -1,13 +1,12 @@
 import { TICK_HZ } from '../types.ts'
-import { streamWithViews, type MatchState, type ReadTurn, type Sample } from '../small-match/engine.ts'
+import { streamWithRoles, type MatchState, type ReadTurn, type Sample } from '../small-match/engine.ts'
 import { attacks } from '../small-match/rules/boundary.ts'
 import { offsideBounds } from '../small-match/rules/offside.ts'
 import { arrival, danger, passSwing, passTime } from '../small-match/perception/reach.ts'
-import { motor } from '../small-match/movement.ts'
 import { approachTime, distance, resolvePhysical, type Physical, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
 import { lineDrop, makeCoach, possession, intensity, type Adjustment, type CoachView, type Plan } from './coaching.ts'
 import { formation, regulation, type Ground } from './formation.ts'
-import { squadBrain, type Ability, type Observe, type Tune } from './decisions.ts'
+import { squadPolicy, type Ability, type Observe, type Tune } from './decisions.ts'
 
 export type Side = {
   name: string, short: string, starter: number, plan: Plan
@@ -88,14 +87,6 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
   return { tick: state.tick, possession, pressure, behind, progress: sign * ball.x / (pitch.length / 2) }
 }
 
-// The motor moves these same runners in place for one half. Only squadBrain's
-// sensor reads this list. It builds fresh private tracks before any policy,
-// tuning hook or observer can see them.
-function squadViews(players: readonly Runner[]) {
-  const others = players.map(p => players.filter(q => q !== p))
-  return (_self: Runner, index: number) => others[index]
-}
-
 export function* match(fixture: Fixture, options: { observe?: Observe, seconds?: number, turn?: ReadTurn,
   tune?: [Tune | undefined, Tune | undefined] } = {}): Generator<MatchSample> {
   const { seed, pitch, teams, halfSeconds } = fixture
@@ -125,18 +116,17 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
     const report = options.observe
     const observe: Observe | undefined = !second && report
       ? (view, intent) => { if (view.tick < cut) report(view, intent) } : report
-    const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside,
+    const policy = (team: Team) => squadPolicy(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside,
       options.tune?.[team])
-    for (const sample of streamWithViews({ seed, period, seconds: duration, motor, brains: [brain(0), brain(1)] }, {
+    for (const sample of streamWithRoles({ seed, period, seconds: duration, policies: [policy(0), policy(1)],
       turn: options.turn,
-      before(state) {
-        if (state.tick % TICK_HZ !== 0 || state.pending || state.restart) return
+      coach(state) {
         for (const team of [0, 1] as const) {
           const change = coaches[team].observe(sideline(state, team, attacks(team, home), pitch, fixture.offside))
           if (change) changes.push({ team, ...change })
         }
       }
-    }, squadViews)) {
+    })) {
       if (!second && sample.frame.tick === cut) {
         tail = sample
         break
