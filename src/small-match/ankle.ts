@@ -1,6 +1,5 @@
 import { DT, MASS, RADIUS, type Ball } from '../physics/types.ts'
-import { OFFSET } from '../possession.ts'
-import { bootRadius, contactDistance, type Pitch, type Boot, type Point } from './model.ts'
+import { OFFSET, bootRadius, contactDistance, type Pitch, type Boot, type Point } from './model.ts'
 import { nearbyPost, postDeflection } from './rules/frame.ts'
 
 // One effective boot per runner. Keep its displacement from the motor target

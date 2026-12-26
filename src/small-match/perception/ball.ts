@@ -1,4 +1,4 @@
-import { GRAVITY, RADIUS, type Ball } from '../../physics/types.ts'
+import { dryPitch, GRAVITY, RADIUS, type Ball } from '../../physics/types.ts'
 import { TICK_HZ } from '../../types.ts'
 import { substeps } from '../engine.ts'
 import { advance } from '../turf.ts'
@@ -24,7 +24,7 @@ export function estimateBall(ball: NonNullable<Belief['ball']>, samples: Sample[
     const trial = { position: { ...position }, velocity: { x: u, y: v, z: 0 },
       spin: rolling ? spin(u, v) : spin(0, 0) }
     for (let i = 0; i < substeps; i++)
-      advance(trial, { surface: 'dry', wind: { x: 0, y: 0, z: 0 } })
+      advance(trial, dryPitch)
     return { ...trial, error: Math.hypot(trial.velocity.x - x, trial.velocity.y - y) }
   }
   const roll = predict(true), skid = predict(false)

@@ -1,9 +1,8 @@
 import { sin, cos } from './angles.ts'
-import { DT, type Ball } from '../physics/types.ts'
-import { OFFSET } from '../possession.ts'
+import { copyBall, DT, type Ball } from '../physics/types.ts'
 import { rng } from '../random.ts'
 import { TICK_HZ } from '../types.ts'
-import { copyIntent, distance } from './model.ts'
+import { OFFSET, copyIntent, distance } from './model.ts'
 import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, MatchOptions, Team, Replay, Period, FrameImpact } from './model.ts'
 import { createOffside, type OffsideState } from './rules/offside.ts'
 import { attacks, directExit, indirect, kickoff, waitForRestart, type Placement } from './rules/boundary.ts'
@@ -244,7 +243,7 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
       // The drill's diagnostic needs both a prior touch and sustained proximity.
       // Neither a control event nor losing control changes the ball's motion.
       if (!last) continue
-      branch?.inspect?.(step + 1, { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } },
+      branch?.inspect?.(step + 1, copyBall(ball),
         boots.map(b => ({ ...b })), players.map(p => ({ ...p })))
       const p = players.find(q => q.id === last!.player)!
       const close = ball.position.z < bootHeight && distance(p, ball.position) < .85 &&

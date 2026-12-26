@@ -1,17 +1,17 @@
 import { advance } from './physics/motion.ts'
-import { impact } from './physics/strike.ts'
+import { bootCrossing, impact, passive } from './physics/strike.ts'
 import { magnitude, presets } from './physics/shot.ts'
-import { DT, RADIUS, type Ball, type Environment } from './physics/types.ts'
+import { copyBall, dryPitch, DT, type Ball } from './physics/types.ts'
 import { rng } from './random.ts'
-import { TICK_HZ, type Frame, type Player, type Scenario } from './types.ts'
+import { TICK_HZ, type Frame, type Scenario } from './types.ts'
+import { OFFSET, accelerate, bodyRadius, contactDistance, distance, limit, running, type Point, type Runner } from './small-match/model.ts'
 
+export { OFFSET }
 export const possession: Scenario = {
   id: 'possession', name: '2v1', viewWidth: 30,
   description: 'Move the defender and replay the same start. A touch alone doesn’t guarantee control.'
 }
 
-type Point = { x: number, y: number }
-type Runner = Player & { vx: number, vy: number }
 export type World = { players: Runner[], ball: Ball }
 export type Observation = { self: Runner, others: Runner[], position: Point, velocity: Point, justTouched: boolean }
 // One second to reconsider the approach at 100 ms intervals. A callback may
@@ -32,15 +32,9 @@ export type Sample = {
   frame: Frame, ball: Ball, decisions: Decision[], touches: Touch[], control?: string
 }
 
-const pitch: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
-const DIAMETER = .64
-export const OFFSET = .4 // single effective boot in front of the pelvis
-const CONTACT = .10 + RADIUS
-const REACH = OFFSET + CONTACT
-const MAX_SPEED = 6
-const ACCEL = 9
-const TURN = 6
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+const DIAMETER = 2 * bodyRadius
+const REACH = OFFSET + contactDistance
+const { speed: MAX_SPEED, acceleration: ACCEL, turn: TURN } = running
 const angle = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x)
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 const shift = (p: Point, facing: number, d: number) =>
@@ -104,13 +98,10 @@ function move(p: Runner, intent: Intent) {
   const dy = intent.action === 'run' ? intent.vy : intent.target.y - p.y
   const d = Math.hypot(dx, dy)
   const rate = d ? Math.min(MAX_SPEED / d, intent.action === 'run' ? 1 : Math.min(4, Math.sqrt(2 * ACCEL / d))) : 0
-  const ax = dx * rate - p.vx, ay = dy * rate - p.vy
-  const change = Math.min(1, ACCEL * DT / (Math.hypot(ax, ay) || 1))
-  p.vx += ax * change
-  p.vy += ay * change
+  accelerate(p, dx * rate, dy * rate)
   p.x += p.vx * DT
   p.y += p.vy * DT
-  p.facing += Math.max(-TURN * DT, Math.min(TURN * DT, wrap(intent.facing - p.facing)))
+  p.facing += limit(wrap(intent.facing - p.facing), TURN * DT)
 }
 
 // Equal-mass body discs share the closing velocity. Keep the tangential
@@ -132,25 +123,10 @@ function separate(a: Runner, b: Runner) {
   b.vy += ny * closing
 }
 
-// First crossing of the boot and ball discs in relative space. Interpolate
-// their short paths within a physics step, including a grazing contact.
-function crossing(x: number, y: number, dx: number, dy: number) {
-  const c = x*x + y*y - CONTACT*CONTACT
-  const b = x*dx + y*dy
-  if (b >= 0) return Infinity
-  if (c <= 0) return 0
-  const disc = b*b - (dx*dx + dy*dy)*c
-  return disc < 0 ? Infinity : c / (-b + Math.sqrt(disc))
-}
-
-function copyBall(ball: Ball): Ball {
-  return { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
-}
-
 function step(world: World, decisions: Decision[], boots: Point[], time: number): Touch | undefined {
   const { ball, players } = world
   const next = copyBall(ball)
-  advance(next, pitch)
+  advance(next, dryPitch)
   for (let i = 0; i < players.length; i++) move(players[i], decisions[i].intent)
   for (let i = 0; i < players.length; i++) {
     for (let j = 0; j < i; j++) separate(players[i], players[j])
@@ -164,7 +140,7 @@ function step(world: World, decisions: Decision[], boots: Point[], time: number)
     const end = shift(p, p.facing, OFFSET)
     boots[i] = end // Next substep begins at this same endpoint.
     const dx = end.x - foot.x, dy = end.y - foot.y
-    const u = crossing(ball.position.x - foot.x, ball.position.y - foot.y,
+    const u = bootCrossing(contactDistance, ball.position.x - foot.x, ball.position.y - foot.y,
       next.position.x - ball.position.x - dx, next.position.y - ball.position.y - dy)
     if (u > 1 || u >= first || ball.position.z > .12) continue
     first = u
@@ -172,7 +148,7 @@ function step(world: World, decisions: Decision[], boots: Point[], time: number)
   }
   if (!hit) { world.ball = next; return }
   const { p, intent, foot, dx, dy } = hit
-  advance(ball, pitch, first * DT)
+  advance(ball, dryPitch, first * DT)
   const position = { x: ball.position.x, y: ball.position.y }
   const direction = angle(foot, position)
   const normal = { x: Math.cos(direction), y: Math.sin(direction), z: 0 }
@@ -183,9 +159,9 @@ function step(world: World, decisions: Decision[], boots: Point[], time: number)
     : { x: dx / DT, y: dy / DT, z: 0 }
   const before = magnitude(ball.velocity)
   // A compliant boot absorbs more normal speed and grips less than a strike.
-  const touched = pass ? impact(ball, velocity, normal) : impact(ball, velocity, normal, .31, .08)
+  const touched = pass ? impact(ball, velocity, normal) : impact(ball, velocity, normal, passive.rebound, passive.friction)
   const after = magnitude(ball.velocity)
-  advance(ball, pitch, (1 - first) * DT)
+  advance(ball, dryPitch, (1 - first) * DT)
   if (touched) return { time: time + first * DT, player: p.id, action: pass ? 'pass' : 'cushion',
     position, foot, before, after }
 }

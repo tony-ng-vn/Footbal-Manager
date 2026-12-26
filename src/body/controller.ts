@@ -1,7 +1,8 @@
-import { DT, RADIUS, type Ball, type Environment, type Vec } from '../physics/types.ts'
+import { copyBall, dryPitch, DT, RADIUS, type Ball, type Vec } from '../physics/types.ts'
 import { advance } from '../physics/motion.ts'
-import { impact } from '../physics/strike.ts'
-import { atan2, cos, sin } from '../small-match/angles.ts'
+import { bootCrossing, impact } from '../physics/strike.ts'
+import { atan2, cos, sin, wrap } from '../small-match/angles.ts'
+import { accelerate, limit, running } from '../small-match/model.ts'
 import { actions, footWidth, type Movements, type Weights } from './movement.ts'
 
 export type Point = { x: number, y: number }
@@ -29,13 +30,12 @@ export type World = {
   touch?: { tick: number, side: 'Left' | 'Right', position: Vec, speed: number }
 }
 
-const pitch: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
 const zero = (): Vec => ({ x:0, y:0, z:0 })
 const boot = (): Boot => ({ ankle:zero(), heel:zero(), toe:zero(), clearance:0, yaw:0 })
 const clamp = (t: number) => Math.min(1,Math.max(0,t))
 const ease = (t: number) => clamp(t)**2 * (3 - 2*clamp(t))
-const ACCEL = 9, TURN = 5.5
-export const wrap = (a: number) => atan2(sin(a), cos(a))
+const TURN = 5.5
+export { wrap }
 
 // World XY uses pitch coordinates, +Z is height. At heading zero, left is -Y.
 function offset(p: Athlete, left: number, up: number, forward: number): Vec {
@@ -163,7 +163,7 @@ function move(m: Movements, p: Athlete, input: Input) {
   if (d && distance > .008) {
     if (!input.strafe) heading = atan2(d.y,d.x)
     const speed = Math.min(input.strafe?2.25:7.5, Math.max(0,input.speed ?? 3),
-      target ? Math.min(6*distance,Math.sqrt(2*ACCEL*distance)) : Infinity)
+      target ? Math.min(6*distance,Math.sqrt(2*running.acceleration*distance)) : Infinity)
     const rate = speed * Math.max(0,cos(heading-old)) / distance
     vx = d.x * rate
     vy = d.y * rate
@@ -173,13 +173,10 @@ function move(m: Movements, p: Athlete, input: Input) {
       heading = travel + wrap(heading-travel)*(1-.85*ease((p.speed-1)/2))
     }
   }
-  const ax = vx-p.vx, ay = vy-p.vy
-  const change = Math.min(1,ACCEL*DT/(Math.hypot(ax,ay)||1))
-  p.vx += ax*change
-  p.vy += ay*change
+  accelerate(p,vx,vy)
   p.x += p.vx*DT
   p.y += p.vy*DT
-  p.facing += Math.max(-TURN*DT,Math.min(TURN*DT,wrap(heading-p.facing)))
+  p.facing += limit(wrap(heading-p.facing),TURN*DT)
   const speed = Math.hypot(p.vx,p.vy)
   p.acceleration += ((speed-p.speed)/DT-p.acceleration)*.1
   p.turnRate += (wrap(p.facing-old)/DT-p.turnRate)*.18
@@ -193,22 +190,11 @@ function move(m: Movements, p: Athlete, input: Input) {
   p.boots = sampleBoots(m,p)
 }
 
-// Like the drill's swept disc, but include height and relative vertical
-// travel. A boot can pass over the ball or meet it in the air.
-function crossing(x: number, y: number, z: number, dx: number, dy: number, dz: number) {
-  const c = x*x + y*y + z*z - (RADIUS+.055)**2
-  const b = x*dx + y*dy + z*dz
-  if (b >= 0) return Infinity
-  if (c <= 0) return 0
-  const disc = b*b - (dx*dx + dy*dy + dz*dz)*c
-  return disc < 0 ? Infinity : c / (-b + Math.sqrt(disc))
-}
-
 function ballStep(world: World, before: [Boot,Boot]) {
   const { ball, player } = world
   const p = ball.position
-  const next = { position:{...p}, velocity:{...ball.velocity}, spin:{...ball.spin} }
-  advance(next,pitch)
+  const next = copyBall(ball)
+  advance(next,dryPitch)
   let first = Infinity
   let hit: { side: 'Left'|'Right', velocity: Vec, normal: Vec } | undefined
   for (let i=0;i<2;i++) {
@@ -217,7 +203,7 @@ function ballStep(world: World, before: [Boot,Boot]) {
       const x = p.x-start.x, y = p.y-start.y, z = p.z+RADIUS-start.z
       const bx = end.x-start.x, by = end.y-start.y, bz = end.z-start.z
       const dx = next.position.x-p.x-bx, dy = next.position.y-p.y-by, dz = next.position.z-p.z-bz
-      const t = crossing(x,y,z,dx,dy,dz)
+      const t = bootCrossing(RADIUS+.055,x,y,dx,dy,z,dz)
       if (t > 1 || t >= first) continue
       const length = Math.hypot(x+t*dx,y+t*dy,z+t*dz)
       if (length < 1e-8) continue
@@ -227,12 +213,12 @@ function ballStep(world: World, before: [Boot,Boot]) {
     }
   }
   if (!hit) { world.ball = next; return }
-  advance(ball,pitch,first*DT)
+  advance(ball,dryPitch,first*DT)
   if (impact(ball,hit.velocity,hit.normal)) {
     const v = ball.velocity
     world.touch = { tick:world.tick+first, side:hit.side, position:{...p}, speed:Math.hypot(v.x,v.y,v.z) }
   }
-  advance(ball,pitch,(1-first)*DT)
+  advance(ball,dryPitch,(1-first)*DT)
 }
 
 // Store the panel rotation in pitch coordinates, so replay does not depend on

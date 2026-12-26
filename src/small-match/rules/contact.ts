@@ -1,15 +1,14 @@
 import { sin, cos } from '../angles.ts'
 import { advance } from '../turf.ts'
 import { magnitude } from '../../physics/shot.ts'
-import { impact } from '../../physics/strike.ts'
-import { DT, RADIUS, type Ball, type Environment, type Vec } from '../../physics/types.ts'
+import { bootCrossing, impact, passive } from '../../physics/strike.ts'
+import { copyBall, dryPitch, DT, RADIUS, type Ball, type Vec } from '../../physics/types.ts'
 import { contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
 import { bootHeight, give, recoil, separated, type Ankles } from '../ankle.ts'
-import { coupled, passive, type Constraint } from './compression.ts'
+import { coupled, type Constraint } from './compression.ts'
 import { frameImpact, supportFaces, type FrameHit } from './frame.ts'
 import { firstExit, type Exit } from './boundary.ts'
 
-const turf: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
 type Contact = {
   // Pre-impact state shared by simultaneous impulses. Never use the
   // velocity at the start of the step to judge a later collision.
@@ -25,8 +24,8 @@ type Step = { ball: Ball, contacts: Contact[], exit?: Exit, stoppedAt?: number, 
 type Feet = { start: Boot[], end: Boot[], spent: Set<number>, ankles?: Ankles }
 
 function travel(ball: Ball, duration: number) {
-  const next = { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
-  advance(next, turf, duration)
+  const next = copyBall(ball)
+  advance(next, dryPitch, duration)
   // Keep vertical spin at the same precision between contact substeps.
   next.spin.z = Math.fround(next.spin.z)
   return next
@@ -67,17 +66,6 @@ export function goalThreat(incident: Ball, defending: Direction, pitch: Pitch, f
     duration = DT
   }
   return false
-}
-
-// Relative disc sweep as in the possession drill. A boot already in range can
-// start a swing from rest. The impulse still requires positive closing speed.
-function approach(x: number, y: number, dx: number, dy: number) {
-  const c = x*x + y*y - contactDistance*contactDistance
-  if (c <= 0) return 0
-  const b = x*dx + y*dy
-  if (b >= 0) return Infinity
-  const disc = b*b - (dx*dx + dy*dy)*c
-  return disc < 0 ? Infinity : c / (Math.sqrt(disc) - b)
 }
 
 function inward(spot: Point, velocity: Point, field: Pitch) {
@@ -176,7 +164,10 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       if (contacts.some(c => c.index === i && c.fraction >= elapsed - 1e-10)) continue
       const dx = boot.x - start[i].x, dy = boot.y - start[i].y
       const x = a.x - start[i].x - elapsed * dx, y = a.y - start[i].y - elapsed * dy
-      const u = approach(x, y, b.x - a.x - remaining * dx, b.y - a.y - remaining * dy)
+      // A boot already in range can start a swing from rest. Its impulse
+      // still requires positive closing speed along the contact normal.
+      const u = x*x + y*y <= contactDistance*contactDistance ? 0
+        : bootCrossing(contactDistance, x, y, b.x - a.x - remaining * dx, b.y - a.y - remaining * dy)
       if (u > 1 || u >= limit || u > first + 1e-9) continue
       const at = travel(ball, u * remaining * DT)
       if (at.position.z > bootHeight) continue

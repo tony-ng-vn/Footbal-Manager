@@ -1,6 +1,5 @@
-import { OFFSET } from '../../possession.ts'
 import { atan2, cos, sin } from '../angles.ts'
-import { contactDistance, distance, running, type Belief, type Runner, type Point } from '../model.ts'
+import { OFFSET, contactDistance, distance, running, type Belief, type Runner, type Point } from '../model.ts'
 
 type Seen = Belief['others'][number]
 

@@ -1,12 +1,23 @@
-import { MASS, RADIUS, type Ball, type Swing, type Vec } from './types.ts'
+import { inertiaFactor, MASS, RADIUS, type Ball, type Swing, type Vec } from './types.ts'
 
 // Provisional rig parameters. Effective striking mass translates without rotating.
 // Spin is angular velocity in rad/s. The ball is a thin spherical shell.
 const FOOT_MASS = 2.5
-const RESTITUTION = 0.65
-const FRICTION = 0.45
-const INERTIA = 2 / 3 * MASS * RADIUS ** 2
+export const powered = Object.freeze({ rebound: .65, friction: .45 })
+export const passive = Object.freeze({ rebound: .31, friction: .08 })
+const INERTIA = inertiaFactor * MASS * RADIUS ** 2
 const INV_MASS = 1 / FOOT_MASS + 1 / MASS
+
+// Sweep the ball relative to a closing boot. Ground contacts omit height.
+// The smaller root includes a grazing touch and avoids cancellation near zero.
+export function bootCrossing(radius: number, x: number, y: number, dx: number, dy: number, z = 0, dz = 0) {
+  const b = x*dx + y*dy + z*dz
+  if (b >= 0) return Infinity
+  const c = x*x + y*y + z*z - radius*radius
+  if (c <= 0) return 0
+  const disc = b*b - (dx*dx + dy*dy + dz*dz)*c
+  return disc < 0 ? Infinity : c / (Math.sqrt(disc) - b)
+}
 
 function scaled(v: Vec, s: number): Vec {
   return { x: s * v.x, y: s * v.y, z: s * v.z }
@@ -48,7 +59,7 @@ export function strike(ball: Ball, swing: Swing): boolean {
 }
 
 /** Unit normal points from the boot into the ball at the instant of contact. */
-export function impact(ball: Ball, footVelocity: Vec, normal: Vec, restitution = RESTITUTION, friction = FRICTION) {
+export function impact(ball: Ball, footVelocity: Vec, normal: Vec, restitution: number = powered.rebound, friction: number = powered.friction) {
   const arm = scaled(normal, -RADIUS)
   const surface = plus(ball.velocity, cross(ball.spin, arm))
   const relative = plus(footVelocity, scaled(surface, -1))
