@@ -8,7 +8,7 @@ export const hash = text => createHash('sha256').update(text).digest('hex')
 export const key = d => d.belief.self.id + '@' + d.belief.tick
 export const horizon = 6
 
-function simulate(control, seconds, decide, plan) {
+function simulate(control, seconds, decide, plan, probe) {
   const fixture = reference(control.seed)
   if (control.reverse) fixture.teams.reverse()
   const tune = (support, options, { role, plan }) => ({
@@ -16,11 +16,13 @@ function simulate(control, seconds, decide, plan) {
   })
   globalThis.recordDecision = decide
   globalThis.recordPlan = plan
+  globalThis.passProbe = probe
   try {
     return Array.from(match(fixture, { seconds, tune: [tune, tune] }))
   } finally {
     delete globalThis.recordDecision
     delete globalThis.recordPlan
+    delete globalThis.passProbe
   }
 }
 
@@ -46,7 +48,7 @@ export function replay(base, d, index, observe) {
 }
 
 // A second choice must reproduce the first intervention and use its deadline.
-export function fork(base, d, index, observe) {
+export function fork(base, d, index, observe, probe) {
   const { tick, self } = d.belief
   const first = base.first
   if (first) {
@@ -69,10 +71,12 @@ export function fork(base, d, index, observe) {
       hits++
       return index
     }
-    reranks.push({ tick: row.belief.tick, kick: row.candidates[row.win].kick })
+    const pick = probe?.choose(row, facts) ?? row.win
+    reranks.push({ tick: row.belief.tick, kick: row.candidates[pick].kick })
+    return pick
   }, (belief, commitment) => {
     if (belief.tick === tick && belief.self.id === self.id) plan = structuredClone(commitment)
-  })
+  }, probe)
   assert.equal(hits, 1)
   assert.equal(restored, first ? 1 : 0)
   assert.equal(frames.length, end + 1)
@@ -84,7 +88,14 @@ export function fork(base, d, index, observe) {
     return copy
   }
   assert.deepEqual(mask(frames[tick]), mask(base.frames[tick]))
-  const count = index === d.win ? frames.length : tick
+  const count = index === d.win ? probe?.changedAt ?? frames.length : tick
+  if (probe) {
+    if (probe.reference) {
+      const limit = probe.changedAt ?? frames.length
+      for (let i = tick; i < limit; i++) assert.deepEqual(frames[i], probe.reference[i], 'held prefix ' + i)
+      if (probe.changedAt) assert.deepEqual(mask(frames[limit]), mask(probe.reference[limit]))
+    } else probe.frames = frames
+  }
   for (let i = 0; i < count; i++) assert.deepEqual(frames[i], base.frames[i], 'frame ' + i)
 
   const branch = trace(frames, d, index, plan, reranks)
