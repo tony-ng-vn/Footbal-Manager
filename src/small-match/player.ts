@@ -3,10 +3,10 @@ import { motor } from './movement.ts'
 import { stepBall, stopsShort } from './rules/contact.ts'
 import { substeps } from './engine.ts'
 import { OFFSET } from '../possession.ts'
-import { sin, cos, atan2 } from './angles.ts'
+import { sin, cos, atan2, angle, wrap } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS, type Ball as PhysicalBall } from '../physics/types.ts'
-import { approachTime, copyIntent, contactDistance, running, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { distance, inside, limit, approachTime, copyIntent, contactDistance, running, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { arrival, beyondReach, danger, deflection, meetingPoint, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
@@ -63,14 +63,8 @@ const shortTouch = 2.7, openTouch = 4
 const finishDistance = .48 // metres from the ball when stepping into a strike
 const plantDistance = .96
 const approachDistance = 2.2 // metres to the ball when the final approach can begin
-const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
-const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
-const wrap = (a: number) => atan2(sin(a), cos(a))
 const shift = (a: Point, direction: number, metres: number) =>
   ({ x: a.x + metres * cos(direction), y: a.y + metres * sin(direction) })
-const clamp = (x: number, limit: number) => Math.max(-limit, Math.min(limit, x))
-const inside = (p: Point, field: Pitch, margin = .8) =>
-  ({ x: clamp(p.x, field.length / 2 - margin), y: clamp(p.y, field.width / 2 - margin) })
 
 // Face a rolling ball early. Close to contact, rotate to put the boot
 // on its path, accounting for the last fraction of a step sideways.
@@ -85,7 +79,7 @@ function receiveFacing(self: Runner, ball: Ball, speed: number, course: number) 
   const turn = atan2(lateral, Math.sqrt(Math.max(0, OFFSET * OFFSET - lateral * lateral)))
   // Blend from half a second out. This is a request, still subject to
   // the same turn limit and physical contact test as any other movement.
-  return course + Math.PI + clamp(turn, 1.2) * Math.min(1, 1.5 - remaining * 3)
+  return course + Math.PI + limit(turn, 1.2) * Math.min(1, 1.5 - remaining * 3)
 }
 
 // Fraction of a sighted path still in play on one field axis.
@@ -361,7 +355,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
   // The swing still needs the current ball and a live, aligned approach.
   const mark = movingTouch && !ball.age ? roll(ball, approachTime) : ball
   const finish = movingTouch && kick.action === 'carry' ? OFFSET : finishDistance
-  const target = around ? shift(ball, bearing + clamp(turn, .9), -.94)
+  const target = around ? shift(ball, bearing + limit(turn, .9), -.94)
     : shift(mark, facing, linedUp ? -finish : -.84)
   if (ball.age || !linedUp || d > approachDistance) {
     return { action: 'chase', target, swing: 0, aim: kick.aim, facing: around || ball.age ? bearing : facing,
@@ -387,7 +381,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
       const centre = shift(ball, line, -contactDistance)
       const bootHeading = atan2(centre.y - self.y + (ball.vy - self.vy) * dt,
         centre.x - self.x + (ball.vx - self.vx) * dt)
-      const correction = clamp(wrap(bootHeading - facing), running.turn / TICK_HZ)
+      const correction = limit(wrap(bootHeading - facing), running.turn / TICK_HZ)
       return facing + correction
     }
     // The ball leaves along the line of contact only off a square swing at
@@ -410,7 +404,7 @@ export function makeBrain(support: Support, options: Options = {}) {
     const gaze = attention || options.lookAround ? (memory.gaze ??= {}) : undefined
     const look = makeSensor(memory.sensor, options.peripheral, gaze)
     const readRuns = adapt ? makeRunReader(memory.runs) : undefined
-    let { scan, commitment, requesting } = memory
+    let { commitment } = memory
     function decide(belief: Belief, boot?: Boot): Intent {
       const { self, others, ball, restart, tick } = belief
       const runs = readRuns?.(belief)
@@ -422,12 +416,11 @@ export function makeBrain(support: Support, options: Options = {}) {
           reason: 'Turn and step clear to find the ball.' }
       }
       const bearing = angle(self, ball)
-      if (!restart) scan = undefined
       if (restart) {
         if (restart.taker !== self.id) return support(belief)
         // Use the dead ball to look for teammates. A full turn is enough
         // even if every outlet is hidden. Players can still choose to shoot.
-        scan ??= { facing: self.facing, turned: 0 }
+        const scan = memory.scan ??= { facing: self.facing, turned: 0 }
         scan.turned += wrap(self.facing - scan.facing)
         scan.facing = self.facing
         if (!commitment && scan.turned < 2 * Math.PI &&
@@ -436,6 +429,7 @@ export function makeBrain(support: Support, options: Options = {}) {
             reason: 'Check over my shoulder for a teammate before restarting.' }
         }
       } else {
+        memory.scan = undefined
         // A restart taker must make space until somebody else plays the ball.
         if (self.id === belief.restrictedPlayer) return support(belief)
         if (contest && !contest(belief, self)) return support(belief)
@@ -480,9 +474,9 @@ export function makeBrain(support: Support, options: Options = {}) {
         commitment = undefined
       // Recheck the same receiver with the same projected meeting point and
       // risk model as a new pass. A change of aim alone keeps the old deadline.
+      const choose = (id?: string) => chooseKick(belief, ball, options, boot, memory.sensor.samples, runs, id)
       let replacement: Kick | undefined
       const route = commitment?.kick.route
-      const original = commitment?.kick
       if (commitment && route && !restart && !ball.age && !belief.recovering) {
         const mate = others.find(p => p.id === route.id)
         const shifted = mate && !mate.age && distance(mate, route) > contactDistance
@@ -491,19 +485,16 @@ export function makeBrain(support: Support, options: Options = {}) {
         const line = options.offside && mate && !mate.age ? readLine(belief, sign) : undefined
         const offside = mate && line !== undefined && sign * mate.x > line
         if (shifted || screen || offside) {
-          const revised = chooseKick(belief, ball, options, boot, memory.sensor.samples, runs, route.id)
-          if (offside || (shifted && !revised.route) || (revised.route && route.risk < .5 && revised.route.risk >= .5)) {
-            const best = chooseKick(belief, ball, options, boot, memory.sensor.samples, runs)
-            if (best.route?.id === route.id) commitment.kick = best
-            else {
-              replacement = best
-              commitment = undefined
-            }
-          } else if (shifted) commitment.kick = revised
+          const revised = choose(route.id)
+          const blocked = revised.route && route.risk < .5 && revised.route.risk >= .5
+          if (offside || blocked || (shifted && !revised.route)) replacement = choose()
+          else if (shifted) replacement = revised
+          if (replacement?.route?.id === route.id) {
+            commitment.kick = replacement
+            commitment.chosenAt = tick
+          } else if (replacement) commitment = undefined
         }
       }
-      // Replay must point to the observation that supplied the current aim.
-      if (commitment && original !== commitment.kick) commitment.chosenAt = tick
       if (!commitment) {
         // The previous contact spent this swing. A new request cannot
         // push through it. Make room and release the leg until it is ready.
@@ -511,7 +502,7 @@ export function makeBrain(support: Support, options: Options = {}) {
           return { action: 'hold', facing: bearing, target: shift(ball, bearing, -plantDistance), swing: 0,
             reason: 'Bring my foot back before another strike.' }
         }
-        const kick = replacement ?? chooseKick(belief, ball, options, boot, memory.sensor.samples, runs)
+        const kick = replacement ?? choose()
         // Reconsider while waiting or walking up. Once close enough to
         // circle the stationary ball, allow time to plant on the chosen
         // side. This expires even if positioning or contact fails.
@@ -519,8 +510,8 @@ export function makeBrain(support: Support, options: Options = {}) {
         // A turn to the other side of a live ball can take longer than a
         // swing. Allow the body to reach the chosen plant before comparing
         // routes again. A moving ball still invalidates this approach.
-        const plant = shift(ball, angle(ball, kick.aim), -plantDistance)
-        const setup = timedApproach(options, belief) ? arrival(self, plant, 0) : 0
+        const setup = timedApproach(options, belief)
+          ? arrival(self, shift(ball, angle(ball, kick.aim), -plantDistance), 0) : 0
         const seconds = preparing ? options.restartSetup ?? .35 : .35 + setup
         commitment = { kick, from: { x: ball.x, y: ball.y }, end: tick + Math.ceil(seconds * TICK_HZ), restart: !!restart, swinging: false }
         if (options.timedRoutes) commitment.chosenAt = tick
@@ -577,7 +568,7 @@ export function makeBrain(support: Support, options: Options = {}) {
         intent.chosenAt = commitment.chosenAt
       // An unspent, cancelled swing can still power a strike. Its effect
       // cannot be attributed to a fresh choice between kicking and waiting.
-      if (release && !requesting && !sight.bootSwing && !belief.restart && !belief.recovering && intent.swing > 0) {
+      if (release && !memory.requesting && !sight.bootSwing && !belief.restart && !belief.recovering && intent.swing > 0) {
         const choice = release(structuredClone(belief), structuredClone(intent))
         if (choice !== 'go') {
           if (choice === 'reconsider') commitment = undefined
@@ -585,10 +576,8 @@ export function makeBrain(support: Support, options: Options = {}) {
             ? 'Keep moving and look again before choosing a kick.' : 'Approach without starting the swing yet.' }
         }
       }
-      requesting = intent.swing > 0
-      memory.scan = scan
+      memory.requesting = intent.swing > 0
       memory.commitment = commitment
-      memory.requesting = requesting
       if (gaze) {
         const asked = attention?.(belief, intent.action)
         const target = options.lookAround ? lookAround(belief, asked, options.peripheral) : asked

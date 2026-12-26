@@ -3,7 +3,7 @@ import { DT, type Ball } from '../physics/types.ts'
 import { OFFSET } from '../possession.ts'
 import { rng } from '../random.ts'
 import { TICK_HZ } from '../types.ts'
-import { copyIntent } from './model.ts'
+import { copyIntent, distance } from './model.ts'
 import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, MatchOptions, Team, Replay, Period, FrameImpact } from './model.ts'
 import { createOffside, type OffsideState } from './rules/offside.ts'
 import { attacks, directExit, indirect, kickoff, waitForRestart, type Placement } from './rules/boundary.ts'
@@ -14,7 +14,6 @@ export const substeps = Math.round(1 / (TICK_HZ * DT))
 // Divide once, as for observation ticks. Multiplying by the rounded DT can
 // put a contact at the start of a tick just before the command that caused it.
 const secondsAt = (step: number) => step / (TICK_HZ * substeps)
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 const copyRestart = (r?: Restart) => r && { ...r, spot: { ...r.spot } }
 
 // Seed only the opening geometry. No roles, recipients or future actions are assigned.
@@ -199,9 +198,6 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
             if (infringement && period) {
               whistle = { time: event.time, kind: infringement, team: p.team, player: p.id, position }
               pending = indirect(p.team ? 0 : 1, position, period.pitch, period.homeDirection)
-              last = undefined
-              settled = undefined
-              control = undefined
               continue
             }
             if (restart) {
@@ -223,13 +219,14 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
         const hits = frameHits ??= []
         hits.push({ time: secondsAt(step + fraction), part, position })
       }
-      if (pending) continue
-      if (result.exit) {
+      if (!pending && result.exit) {
         const { kind, team, position, fraction, next } = restartPlay && marked && last
           ? directExit(result.exit, restartPlay.kind, last.team, marked) : result.exit
         events.push({ time: secondsAt(step + fraction), kind, team, position, player: last?.player })
         if (kind === 'goal') score[team]++
         pending = next
+      }
+      if (pending) {
         last = undefined
         settled = undefined
         control = undefined

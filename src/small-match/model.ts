@@ -25,6 +25,11 @@ export const swingLimit = Object.freeze({ prepare: .05, acceleration: 60 })
 export const windup = (swing: number) => swingLimit.prepare + swing / swingLimit.acceleration
 export type Team = Player['team']
 export type Point = { x: number, y: number }
+export const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
+export const limit = (value: number, max: number) => Math.max(-max, Math.min(max, value))
+export const inside = (p: Point, pitch: Pitch, margin = .8) =>
+  ({ x: limit(p.x, pitch.length / 2 - margin), y: limit(p.y, pitch.width / 2 - margin) })
+
 export type Runner = Player & { vx: number, vy: number }
 export type Restart = {
   kind: 'kickoff' | 'kick-in' | 'corner' | 'goal-kick' | 'indirect'

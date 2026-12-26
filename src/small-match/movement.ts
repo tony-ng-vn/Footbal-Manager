@@ -1,8 +1,8 @@
 import { nearbyPost } from './rules/frame.ts'
-import { sin, cos, atan2 } from './angles.ts'
+import { sin, cos, wrap } from './angles.ts'
 import { DT } from '../physics/types.ts'
 import { OFFSET } from '../possession.ts'
-import { approachTime, bodyRadius, running, swingLimit, type Boot, type Intent, type Motor, type Pitch, type Runner } from './model.ts'
+import { limit, approachTime, bodyRadius, running, swingLimit, type Boot, type Intent, type Motor, type Pitch, type Runner } from './model.ts'
 
 // Match the possession drill's ground limits. Contact uses a single effective
 // boot, with a separate prepared striking speed along the achieved heading.
@@ -12,8 +12,6 @@ const PREPARE = Math.round(swingLimit.prepare / DT), SLEW = swingLimit.accelerat
 // Within a chain of touching bodies, exit early once
 // closing speeds settle, with a finite budget even for coincident starts.
 const MAX_PASSES = 80
-const limit = (value: number, max: number) => Math.max(-max, Math.min(max, value))
-const wrap = (angle: number) => atan2(sin(angle), cos(angle))
 const byId = (a: Runner, b: Runner) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 type Gait = Pick<Boot, 'phase' | 'plant' | 'swing'> & { preparationSteps: number }
 

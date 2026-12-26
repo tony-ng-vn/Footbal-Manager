@@ -1,6 +1,6 @@
 import { sin, cos, atan2 } from './angles.ts'
 import { mustReturn } from './rules/boundary.ts'
-import { field, type Point, type Restart, type Support } from './model.ts'
+import { field, inside, limit, type Point, type Restart, type Support } from './model.ts'
 
 export type SupportProfile = {
   range: number // preferred passing distance in metres
@@ -9,13 +9,11 @@ export type SupportProfile = {
 export const defaultProfile = Object.freeze({ range: 7, depth: .42 })
 
 const half = field.length / 2
-const clamp = (x: number, limit: number) => Math.max(-limit, Math.min(x, limit))
 function distance(a: Point, b: Point) {
   const dx = a.x - b.x, dy = a.y - b.y
   return Math.sqrt(dx * dx + dy * dy)
 }
 const between = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
-const inside = (p: Point) => ({ x: clamp(p.x, half - 1), y: clamp(p.y, field.width / 2 - 1) })
 const ahead = (p: Point & { vx: number, vy: number }) => ({ x: p.x + .25 * p.vx, y: p.y + .25 * p.vy })
 const directions = Array.from({ length: 16 }, (_, i) => ({
   x: cos(i * Math.PI / 8), y: sin(i * Math.PI / 8)
@@ -41,12 +39,12 @@ type Situation = {
 function destination(here: Estimate, focus: Point, situation: Situation) {
   const { origin, runners, attack, sign, range, lead, restart } = situation
   const peer = runners.find(p => p.ally && p !== here && p !== lead)
-  const progress = .3 + .28 * (peer ? clamp((here.x - peer.x) * sign / 4, 1) : 0)
+  const progress = .3 + .28 * (peer ? limit((here.x - peer.x) * sign / 4, 1) : 0)
   const nearby = runners.filter(p => p !== here && distance(here, p) < 3)
   let best = -Infinity
-  let target = inside(here)
+  let target = inside(here, field, 1)
   function consider(point: Point) {
-    const to = inside(point)
+    const to = inside(point, field, 1)
     if (restart?.kind === 'kickoff' && sign * to.x > -.5) to.x = -sign * .5
     const pass = distance(origin, to)
     if (pass < (restart ? (attack ? 2 : 3) : 1.5) || (attack && pass > 13)) return
@@ -82,7 +80,7 @@ export function makeSupport(profile: SupportProfile = defaultProfile): Support {
   return ({ self, others, ball, restart, restrictedPlayer }) => {
     const seen = restart?.spot ?? (ball && ball.age < 1 ? ball : undefined)
     if (!seen) {
-      return { action: 'scan', target: inside(self), facing: self.facing + Math.PI / 2, swing: 0,
+      return { action: 'scan', target: inside(self, field, 1), facing: self.facing + Math.PI / 2, swing: 0,
         reason: 'Look for the ball before committing to a run.' }
     }
     const sign = self.team === 0 ? 1 : -1
@@ -117,7 +115,7 @@ export function makeSupport(profile: SupportProfile = defaultProfile): Support {
       // Cover the reachable side of the shooting angle even if a teammate
       // standing on the other side has gone out of sight.
       if (focus === screen) {
-        focus = { x: screen.x, y: screen.y + clamp(next.y - screen.y, depth * field.goalWidth / 2) }
+        focus = { x: screen.x, y: screen.y + limit(next.y - screen.y, depth * field.goalWidth / 2) }
       }
       const target = destination(next, focus, situation)
       if (next.id === self.id) {

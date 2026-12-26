@@ -4,7 +4,7 @@ import { attacks } from '../small-match/rules/boundary.ts'
 import { offsideBounds } from '../small-match/rules/offside.ts'
 import { arrival, danger, passSwing, passTime } from '../small-match/perception/reach.ts'
 import { motor } from '../small-match/movement.ts'
-import { approachTime, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
+import { approachTime, distance, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
 import { lineDrop, makeCoach, possession, intensity, type Adjustment, type CoachView, type Plan } from './coaching.ts'
 import { formation, regulation, type Ground } from './formation.ts'
 import { squadBrain, type Ability, type Observe, type Tune } from './decisions.ts'
@@ -52,7 +52,7 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
   let nearest = 2, pressure = 0
   let carrier: Runner | undefined
   for (const p of state.players) {
-    const d = Math.hypot(ball.x - p.x, ball.y - p.y)
+    const d = distance(ball, p)
     if (d < nearest) {
       nearest = d
       carrier = p
@@ -84,7 +84,7 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
         // Could this run beat us to the space a drop would protect?
         // Compare a normal ground pass with the same races players use.
         const target = { x: direction * depth, y: p.y }
-        const length = Math.hypot(ball.x - target.x, ball.y - target.y)
+        const length = distance(ball, target)
         const swing = passSwing(length)
         if (arrival(p, target) <= passTime(length, swing) &&
             danger(defenders, ball, target, 7, swing) < .5) behind++
@@ -104,19 +104,17 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
     throw new RangeError('Invalid period or match duration.')
   const coaches = teams.map(t => makeCoach(t.plan))
   const abilities = teams.map(t => new Map(t.roster.map(p => [p.number, p])))
-  let score: [number, number] = [0, 0]
-  const cut = halfSeconds * TICK_HZ, stop = Math.round(duration * TICK_HZ)
-  let tail: Sample | undefined, halfEnd: HalfEnd | undefined
+  const cut = halfSeconds * TICK_HZ
+  let tail: Sample | undefined
   let changes: Command[] = []
   for (const part of [1, 2] as const) {
     const second = part === 2
     const home = attacks(second ? 1 : 0, fixture.homeDirection)
     const opening: Team = second ? (fixture.opening ? 0 : 1) : fixture.opening
-    const start = second ? halfSeconds * TICK_HZ : 0
     const period = formation(seed, pitch, [
       { roles: teams[0].plan.roles, starter: teams[0].starter },
       { roles: teams[1].plan.roles, starter: teams[1].starter },
-    ], home, opening, start, score)
+    ], home, opening, second ? cut : 0, tail?.frame.score)
     period.offside = fixture.offside
     period.endTick = part * cut
     const report = options.observe
@@ -137,21 +135,20 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
       if (!second && sample.frame.tick === cut) {
         // Preserve the last substep of the half. The break is a cut, never
         // a 50 ms sprint to the opposite goal. Keep a single clock sample.
-        const { players, boots, ball, score: result } = sample.frame
-        halfEnd = { players, boots, ball, score: result }
-        score = result
         tail = sample
         break
       }
+      let halfEnd: HalfEnd | undefined
       if (tail) {
+        const { players, boots, ball, score } = tail.frame
+        halfEnd = { players, boots, ball, score }
         sample.events.unshift(...tail.events)
         if (tail.frameHits) sample.frameHits = [...tail.frameHits, ...sample.frameHits ?? []]
         tail = undefined
       }
       yield { ...sample, changes, period: part, halfEnd }
-      halfEnd = undefined
       changes = []
     }
-    if (stop < cut) break
+    if (!tail) break
   }
 }

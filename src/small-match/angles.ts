@@ -1,3 +1,5 @@
+import type { Point } from './model.ts'
+
 // The last bit of native trig differs between Chrome and Node. Contacts
 // amplify that difference. Use only IEEE arithmetic on bounded match angles.
 // Reduce to [-pi/4, pi/4] and evaluate sine and cosine by their series.
@@ -32,3 +34,6 @@ export function atan2(y: number, x: number) {
   if (x < 0) a = Math.PI - a
   return y < 0 ? -a : a
 }
+
+export const angle = (from: Point, to: Point) => atan2(to.y - from.y, to.x - from.x)
+export const wrap = (a: number) => atan2(sin(a), cos(a))
