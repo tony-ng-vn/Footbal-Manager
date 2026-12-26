@@ -6,14 +6,14 @@ for (const slot of document.querySelectorAll<HTMLTemplateElement>('template[data
   else slot.remove()
 }
 
-// Start the motion transfer alongside the viewer code. Use the actual pitch
-// and scene options so the 2D map skips the download and 3D reuses the context.
+// The first WebGL call fixes the pitch's attributes. Keep the drill's default
+// alpha and the match's opaque canvas, and skip motion for the 2D map.
 function preloadMotion() {
   const canvas = document.querySelector<HTMLCanvasElement>('#pitch')!
   try {
-    if (!canvas.getContext('webgl2', { antialias: true, alpha: false })) return
+    if (!canvas.getContext('webgl2', { antialias: true, alpha: mode === 'drill' })) return
   } catch {
-    return // Let mount report context errors.
+    return // Let the viewer report context errors.
   }
   const motion = document.createElement('link')
   motion.rel = 'preload'
@@ -23,9 +23,9 @@ function preloadMotion() {
   document.head.append(motion)
 }
 
+preloadMotion()
 if (mode === 'drill') await import('./main.ts')
 else {
-  preloadMotion()
   const { mount } = await import('./match-view/view.ts')
   await mount()
 }

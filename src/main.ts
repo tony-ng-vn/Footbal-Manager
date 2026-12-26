@@ -14,15 +14,18 @@ if (!canvas.getContext('webgl2', {antialias: true})) {
   byId('error').hidden = false
   throw new Error('WebGL 2 unavailable')
 }
-const cast = await matchPlayers().catch(error => {
+const players = matchPlayers().catch(error => {
   const message = byId('error')
   message.textContent = 'Player motion unavailable. Reload to try again.'
   message.hidden = false
   throw error
 })
-const view = createView(canvas, cast)
 const params = new URLSearchParams(location.search)
-const mixed = params.get('experiment') === '002' ? await import('./forecast-trial.ts') : null
+// Wait for valid motion, then overlap the forecast transfer with scene setup.
+const [mixed, view] = await Promise.all([
+  params.get('experiment') === '002' ? players.then(() => import('./forecast-trial.ts')) : null,
+  players.then(cast => createView(canvas, cast)),
+])
 const variants:readonly string[] = mixed?.variants ?? stages
 const timing = {
   id: 'timing', name: 'Pass timing', viewWidth: possession.viewWidth,
