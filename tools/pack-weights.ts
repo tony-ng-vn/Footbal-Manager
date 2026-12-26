@@ -28,11 +28,14 @@ function checkNetworks(model: { weights: Network }[] | Forecast) {
 
   // Forecast matrices are flat. Each layer consumes the previous layer's outputs.
   assert(Array.isArray(model?.nets) && model.nets.length, 'Missing forecast nets')
-  assert(Array.isArray(model.evidence) && model.evidence.length, 'Missing forecast evidence')
+  // Tests check this against decisionTicks without loading the simulation in Vite's config.
+  assert(Array.isArray(model.evidence) && model.evidence.length === 11, 'Expected forecast evidence for 11 observations')
   const outputs = model.evidence[0]?.[1]?.[0]?.length
   for (const [i, entry] of model.evidence.entries()) {
-    const bins = entry?.[1]
-    assert(Array.isArray(bins) && bins.length === entry[0]?.length + 1, `Invalid evidence ${i} bins`)
+    assert(Array.isArray(entry) && entry.length === 2, `Invalid evidence ${i}`)
+    const [cuts, bins] = entry
+    assert(Array.isArray(cuts) && cuts.every(Number.isFinite), `Invalid evidence ${i} cuts`)
+    assert(Array.isArray(bins) && bins.length === cuts.length + 1, `Invalid evidence ${i} bins`)
     bins.forEach((row, j) => vector(row, `evidence ${i} bin ${j}`, outputs))
   }
   for (const [i, net] of model.nets.entries()) {

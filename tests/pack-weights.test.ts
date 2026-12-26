@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { decisionTicks } from '../src/possession.ts'
 import { packWeights } from '../tools/pack-weights.ts'
 
 const source = (file: string) => readFileSync(new URL('../research/intelligence/' + file, import.meta.url), 'utf8')
@@ -36,6 +37,15 @@ test('invalid coefficients and mismatched evidence are rejected even on later ob
   assert.throws(() => packWeights(JSON.stringify(policy), ''), /evidence 1 bin 0/i)
 })
 
+test('every decision tick needs a usable evidence table', () => {
+  const policy = JSON.parse(source('stopping/results/policy.json'))
+  assert.equal(policy.evidence.length, decisionTicks.length)
+  policy.evidence[1][0] = { length: policy.evidence[1][0].length }
+  assert.throws(() => packWeights(JSON.stringify(policy), ''), /evidence 1 cuts/i)
+  policy.evidence.length = 1
+  assert.throws(() => packWeights(JSON.stringify(policy), ''), /forecast evidence/i)
+})
+
 test('a broken forecast must fail before NaN can select a tree branch', () => {
   const policy = JSON.parse(source('stopping/results/policy.json'))
   const net = policy.nets[0]
@@ -54,9 +64,10 @@ test('a broken forecast must fail before NaN can select a tree branch', () => {
 test('only real rows supply lengths and higher precision numbers survive beside them', async () => {
   const row = Array.from({ length: 500 }, (_, i) => Math.fround(Math.sin(i)))
   const net = { mu: Array(9).fill(0), std: Array(9).fill(1), layers: [[Array(9).fill(0), [0.1]]] }
-  const small = JSON.stringify({ nets: [net], evidence: [[[], [[1]]]] })
+  const evidence = decisionTicks.map(() => [[], [[1]]])
+  const small = JSON.stringify({ nets: [net], evidence })
   assert.equal(packWeights(small, small), undefined)
-  const json = JSON.stringify({ evidence: [[[], [[1]]]], nets: [{
+  const json = JSON.stringify({ evidence, nets: [{
     ...net, extra: [row, [], [0.1, 1], [null, 'row(3)'], -1, 1e30, row],
     ['__proto__']: { length: 1e30 }, ['"]}; throw Error() //']: 'row(1)',
   }] })
