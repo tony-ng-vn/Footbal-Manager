@@ -44,7 +44,23 @@ function instrument(source) {
   for (const start of ['const best = ', 'const kick = replacement ?? ']) {
     replace(start + rank + ')', start + rank + ', undefined, { prior, active: commitment })')
   }
-  replace('let value = -Infinity', 'const candidates = []\n  let value = -Infinity')
+  replace('let value = -Infinity', 'const candidates = [], routes = []\n  let value = -Infinity')
+  // Additional diagnostics travel separately so the original C1 menu digest
+  // and the controller's candidate objects are unaffected.
+  for (const [condition, reason] of [
+    ["receiver && forecast?.status === 'infeasible'", 'infeasible'],
+    ['receiver && release && !path', 'out']
+  ]) {
+    replace('if (' + condition + ') return', `if (${condition}) {
+      routes.push({ id: receiver.id, status: '${reason}' })
+      return
+    }`)
+  }
+  replace('const benefit = options.value?.(belief, kick, {', `if (receiver) {
+      routes.push({ id: receiver.id, status: forecast?.reason ?? forecast?.status,
+        delay: release?.delay, meeting: path?.end, flight: path?.seconds })
+    }
+    const benefit = options.value?.(belief, kick, {`)
   replace('if (utility > value)', `candidates.push({ kick, utility, status: forecast?.status, reason: forecast?.reason })
     if (utility > value)`)
   const fallback = '// No recent outlet and no angle to shoot.'
@@ -52,7 +68,7 @@ function instrument(source) {
     const win = candidates.findIndex(c => c.kick === best)
     const pick = globalThis.recordDecision({ belief, boot, samples, candidates, win, direction,
       field, peripheral: options.peripheral, lead: options.lead, role: options.pilotRole,
-      direct: options.pilotPlan.direct, ...context })
+      direct: options.pilotPlan.direct, ...context }, { routes, pressure })
     if (pick !== undefined) best = candidates[pick].kick
   }
   ` + fallback)

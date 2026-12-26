@@ -171,3 +171,9 @@ back over ten metres, then the ball went out after 5.63 s. In opening 44,
 home-7 at tick 1417 also retreated, but a teammate controlled at 5.81 s while
 the alternative sequence had already conceded opponent control. Neither
 example tells us whether a better exit was visible to the player.
+
+## C3.2A. What did the player see next?
+
+[Replay the private choices and inspect the results](options.md). Five of the
+12 repeated carries without forward progress had two strikes with the same
+aim before the player ranked options again.
