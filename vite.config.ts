@@ -4,12 +4,27 @@ import { defineConfig, runnerImport } from 'vite'
 import { hash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { promisify } from 'node:util'
+import { gzip } from 'node:zlib'
 import { packWeights } from './tools/pack-weights.ts'
 
 const liveFile = 'artifacts/intelligence/live.json'
 const watchSteps = 'artifacts/intelligence/steps.json'
+const watchUpdates = 'artifacts/intelligence/updates-'
+const compress = promisify(gzip)
 const watchHistory = createHistoryRange()
 const timingHistory = createHistoryRange()
+
+function acceptsGzip(header = '') {
+  const weights = new Map<string, number>()
+  for (const entry of header.toLowerCase().split(',')) {
+    const match = /^(gzip|identity|\*)(?:\s*;\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?$/.exec(entry.trim())
+    if (match) weights.set(match[1], Number(match[2] ?? 1))
+  }
+  // An explicit refusal takes precedence over a wildcard.
+  const quality = weights.get('gzip') ?? weights.get('*') ?? 0
+  return quality > 0 && quality >= (weights.get('identity') ?? 0)
+}
 
 async function monitorFile(path: string, req: IncomingMessage) {
   const file = await readFile(path)
@@ -25,6 +40,18 @@ async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader('Content-Type', 'application/json')
   const body = path ? await monitorFile(path, req).catch(() => 'null') : 'null'
+  if (req.method === 'GET' && path?.startsWith(watchUpdates) && Buffer.isBuffer(body) && body.length >= 64 * 1024) {
+    if (res.destroyed) return
+    res.appendHeader('Vary', 'Accept-Encoding')
+    if (acceptsGzip(req.headers['accept-encoding'])) {
+      const encoded = await compress(body, { level: 1 }).catch(() => body)
+      if (res.destroyed) return
+      if (encoded.length < body.length) {
+        res.setHeader('Content-Encoding', 'gzip')
+        return res.end(encoded)
+      }
+    }
+  }
   if (req.method === 'GET' && path === liveFile && Buffer.isBuffer(body)) {
     // A replacement run can publish the same epoch and file size.
     const tag = `"watch-${hash('sha256', body, 'base64url')}"`
@@ -71,7 +98,7 @@ const labs = defineConfig({
       })
       server.middlewares.use('/updates', async (req, res) => {
         const match = req.url?.match(/^\/(\d{1,5})$/)
-        await serve(req, res, match?.[1] && `artifacts/intelligence/updates-${match[1]}.json`)
+        await serve(req, res, match?.[1] && `${watchUpdates}${match[1]}.json`)
       })
       server.middlewares.use('/training.json', (req, res) => serve(req, res, liveFile))
       server.middlewares.use('/steps.json', (req, res) => serve(req, res, watchSteps))
