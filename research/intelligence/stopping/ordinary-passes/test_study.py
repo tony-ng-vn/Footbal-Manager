@@ -1,21 +1,14 @@
 import json
-import tempfile
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 import study
+import publication_checks as checks
 
 
 class StudyTest(unittest.TestCase):
     def setUp(self):
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        root = Path(temp.name)
-        self.enterContext(patch.object(study, "OUTPUT", root))
-        self.enterContext(patch.object(study, "RESULTS", root / "saved"))
-        self.enterContext(patch.object(study, "signature", return_value=("method", "machine")))
-        study.RESULTS.mkdir()
+        checks.isolate(self, study, ("method", "machine"))
 
     def test_recover_whole_episodes_and_ignore_invalid_blocks(self):
         calls = []
@@ -48,30 +41,12 @@ class StudyTest(unittest.TestCase):
         self.assertEqual(read("two"), expected)
         self.assertEqual(calls, [10, 42, 74])
 
-    @patch("study.worker")
-    def test_no_validation_or_final_simulation_before_review(self, worker):
-        for mode in ("validate", "evaluate", "replay"):
-            with self.assertRaises(ValueError):
-                study.run(mode, float("inf"))
-        study.save(study.RESULTS / "frozen.json", {"method": "different"})
-        with self.assertRaisesRegex(ValueError, "method"):
-            study.run("validate", float("inf"))
-        study.save(study.RESULTS / "frozen.json", {"method": "method"})
-        with self.assertRaisesRegex(ValueError, "validation"):
-            study.run("evaluate", float("inf"))
-        worker.assert_not_called()
+    def test_no_validation_or_final_simulation_before_review(self):
+        checks.require_review(self, study)
 
-    @patch("study.score")
     @patch("study.seal")
-    def test_modified_validation_cannot_reserve_or_open_a_final_episode(self, seal, score):
-        study.save(study.RESULTS / "frozen.json", {"method": "method"})
-        study.save(study.RESULTS / "validation.json", {"trace": "wrong"})
-        score.return_value = {"trace": "new"}
-        with self.assertRaisesRegex(ValueError, "validation"):
-            study.run("evaluate", float("inf"))
-        self.assertEqual(score.call_count, 1)
-        self.assertEqual(score.call_args.args[0], "validation")
-        seal.assert_not_called()
+    def test_modified_validation_cannot_reserve_or_open_a_final_episode(self, seal):
+        checks.reject_changed_trace(self, study, seal)
 
     @patch("study.score")
     @patch("study.seal")
