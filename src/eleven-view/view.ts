@@ -1,9 +1,10 @@
 import { TICK_HZ, type Player } from '../types.ts'
 import { skyAndRed } from '../body/match.ts'
 import { reference, type Command } from '../eleven/match.ts'
+import { lookahead } from '../eleven/playback.ts'
 import { Archive, type Packet } from '../eleven/recording.ts'
 import { labelShape, shirt } from './shape.ts'
-import { lookahead, presentation } from './presentation.ts'
+import { presentation } from './presentation.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import type { View } from './camera.ts'
 
@@ -500,7 +501,7 @@ async function boot() {
       }
     } catch (error) { fail(error) }
   }
-  worker.postMessage(config)
+  worker.postMessage({ ...config, viewTick: at })
   canvas.addEventListener('webglcontextlost', () => fail('The graphics device lost its context. Reload to resume.'))
   live = await presentation(canvas, archive, config)
   requestAnimationFrame(animate)

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { Matrix4, Vector3 } from 'three'
 import { skyAndRed } from '../src/body/match.ts'
 import { match, reference } from '../src/eleven/match.ts'
+import { lookahead, packetRows, stripTicks } from '../src/eleven/playback.ts'
 import { traceStep } from '../src/eleven/recording.ts'
 import { displayRadius } from '../src/match-view/stage.ts'
 import { TICK_HZ } from '../src/types.ts'
@@ -14,7 +15,8 @@ if (full && workerOnly) throw new Error('Use --full for the complete viewer chec
 const seed = process.argv.find(arg => arg.startsWith('--seed='))?.slice(7)
 const fixture = reference(seed === undefined ? undefined : Number(seed))
 const finish = 90 * 60 * TICK_HZ
-const prefix = 30 * TICK_HZ - 1
+// Compare whole packets through at least the first 30 seconds.
+const prefix = Math.ceil(30 * TICK_HZ / packetRows) * packetRows - 1
 const pictures = new Map(), inspections = new Map()
 let recording
 
@@ -413,12 +415,21 @@ await withBrowser(async page => {
       } while (clock.value !== before)
     })
     assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering', 'Hidden wait at live edge')
+    assert.equal(Number(await seek.inputValue()), stripTicks, 'First packet must cover one padded strip')
     assert.equal(await page.textContent('#announcement'), 'Preparing match')
     await seek.press('End')
     await page.click('#play')
     await page.evaluate(() => new Promise(requestAnimationFrame))
     assert.equal(Number(await seek.inputValue()), finish, 'Play discarded a pending seek')
     assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering')
+
+    // The original first packet can also open a link just past the first strip.
+    const linked = stripTicks + 1
+    await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=' + linked + '#slow')
+    await page.waitForFunction(() => window.recording.end >= 0)
+    assert(await page.evaluate(() => window.recording.end) >= linked + lookahead)
+    await page.waitForSelector('#play')
+    assert.equal(Number(await seek.inputValue()), linked)
   }
 }, { width: 1280, height: 800 })
 
