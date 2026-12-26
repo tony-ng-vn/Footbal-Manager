@@ -18,28 +18,31 @@ export function ballOrientation(archive: Archive) {
     if (angle) q.premultiply(delta.setFromAxisAngle(axis.multiplyScalar(1 / angle), angle * fraction))
   }
 
-  // Each new packet has just one pass over its physical samples.
-  // Cache the start of each decision so a backwards seek costs at most
-  // one decision's worth of turns, independent of playback speed.
-  function append(packet: Packet) {
+  // Advance by one packet per delivery. Keep the running quaternion at
+  // full precision across packets, rounding only the saved draw samples.
+  function prepareNext() {
+    const packet = archive.packets[starts.size]
+    if (!packet) return
+    const { turns } = packet
     const saved = new Float32Array(4 * packet.count)
     starts.set(packet, saved)
     let i = 0
     for (let tick = 0; tick < packet.count; tick++) {
       next.toArray(saved, tick * 4)
-      for (let step = 0; step < substeps; step++, i += 3) rotate(next, packet.turns, i, 1)
+      for (let step = 0; step < substeps; step++, i += 3) rotate(next, turns, i, 1)
     }
   }
 
-  return (time: number, out: Quaternion) => {
+  function sample(time: number, out: Quaternion) {
     const tick = Math.floor(time), packet = archive.packet(tick)
-    // The worker can finish the match while playback is paused. Integrate
-    // in order only through the packet needed for this frame.
-    while (!starts.has(packet)) append(archive.packets[starts.size])
+    // Callers without a delivery hook still read only through this frame's packet.
+    while (!starts.has(packet)) prepareNext()
     const row = tick - packet.first, part = (time - tick) * substeps
     out.fromArray(starts.get(packet)!, row * 4)
     for (let i = 0; i < part; i++)
       rotate(out, packet.turns, 3 * (row * substeps + i), Math.min(1, part - i))
     return out.normalize()
   }
+  sample.prepareNext = prepareNext
+  return sample
 }

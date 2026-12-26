@@ -348,6 +348,7 @@ test('ball panels follow recorded spin, including fast rolls, stops and reverse 
   }
   const a = tape(13), b = tape(41)
   const first = ballOrientation(a), second = ballOrientation(b)
+  for (const _ of a.packets) first.prepareNext()
   const qa = new Quaternion(), qb = new Quaternion()
   const turns = a.packets.flatMap(p => Array.from(p.turns))
   assert.deepEqual(turns, b.packets.flatMap(p => Array.from(p.turns)))
@@ -393,6 +394,36 @@ test('a paused replay only reads spin through the packet being viewed', () => {
   sample(0, q)
   assert.equal(reads.size, 0)
   sample(archive.end, q)
+  assert.deepEqual([...reads], [30, 40])
+})
+
+test('preparing spin advances one packet and shares the lazy seek history', () => {
+  const game = reference(83168)
+  game.halfSeconds = 1
+  const archive = new Archive(), sample = ballOrientation(archive), q = new Quaternion()
+  const reads = new Set<number>()
+  for (const packet of record(game, 10)) {
+    if (packet.first === 0) {
+      // A tiny positive turn about X rounds to negative zero in the draw cache.
+      packet.turns.fill(0)
+      packet.turns[0] = 2 ** -149
+    }
+    archive.append({ ...packet, get turns() { reads.add(packet.first); return packet.turns } })
+  }
+  reads.clear()
+  sample.prepareNext()
+  assert.deepEqual([...reads], [0])
+  reads.clear()
+  assert(Object.is(sample(10, q).x, -0))
+  assert.deepEqual([...reads], [10])
+  reads.clear()
+  sample.prepareNext()
+  sample(20, q)
+  sample(0, q)
+  assert.deepEqual([...reads], [20])
+  reads.clear()
+  sample(archive.end, q)
+  sample.prepareNext()
   assert.deepEqual([...reads], [30, 40])
 })
 
