@@ -70,9 +70,9 @@ const batchSlider=el('batch') as HTMLInputElement
 const mathView=el('mathView') as HTMLDetailsElement
 let batches:Batch[]=[], learningRate=0
 let download:AbortController|undefined
-// The trainer publishes a completed epoch once per run, before its checkpoint.
-// Keep only the selected result across a panel toggle, never a pending request.
-let saved:{id:string,epoch:number,batches:Batch[],lr:number}|undefined
+// The trainer publishes each epoch once per run. Appends preserve both
+// checkpoints used by the math, but a full history replacement can change them.
+let saved:{id:string,previous:Snapshot,checkpoint:Snapshot,batches:Batch[],lr:number}|undefined
 const percent=(p:number)=>Number((p*100).toFixed(3))+'%'
 const hits=(s:string)=>s.split('1').length-1
 function closeBatch(){
@@ -105,7 +105,8 @@ batchView.ontoggle=async()=>{
   download=new AbortController()
   const {signal}=download
   try{
-    if(saved?.id!==id || saved.epoch!==n){
+    if(saved?.id!==id || saved.checkpoint!==snapshots[n] || saved.previous!==snapshots[n-1]){
+      saved=undefined
       el('stepLabel').textContent='Loading…'
       batchSlider.disabled=btn('less').disabled=btn('more').disabled=mathView.hidden=true
       el('stepsCurve').style.visibility='hidden'
@@ -113,9 +114,9 @@ batchView.ontoggle=async()=>{
       if(response.status!==200) throw Error()
       const data=await response.json()
       if(signal.aborted || !batchView.open) return
-      if(!id || data?.id!==id || (data.epoch!==undefined && data.epoch!==n) ||
+      if(!id || data?.id!==id || snapshots[n]?.epoch!==n || (data.epoch!==undefined && data.epoch!==n) ||
         !Number.isFinite(data.lr) || data.lr<=0 || !completeBatches(data.batches,snapshots[n])) throw Error()
-      saved={id,epoch:n,batches:data.batches,lr:data.lr}
+      saved={id,previous:snapshots[n-1],checkpoint:snapshots[n],batches:data.batches,lr:data.lr}
     }
     batches=saved.batches
     learningRate=saved.lr
