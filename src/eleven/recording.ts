@@ -9,7 +9,10 @@ import { match, type Command, type Fixture, type HalfEnd } from './match.ts'
 export const traceStep = 4
 // Keep the achieved line of sight at the same 20 Hz rate as the body.
 // The rig alone interpolates it. Zero is a valid world bearing in radians.
-const bearing = 10, body = bearing + 1, header = 6
+const bearing = 9, body = bearing + 1, header = 6
+// Phase and swing speed are nonnegative. Their sign bits encode plant
+// -1 and +1 respectively, even at rest. Two clear bits mean flight.
+const signed = (value: number) => value < 0 || Object.is(value, -0)
 // Each trace starts with one fixed row per player, then only the kicks
 // and sightings it needs. The final two fields are offsets from that row
 // (zero means absent), small exact integers even in a whole-match packet.
@@ -123,9 +126,8 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
         poses[b++] = p.vy
         poses[b++] = boot.x
         poses[b++] = boot.y
-        poses[b++] = boot.phase
-        poses[b++] = boot.plant
-        poses[b++] = boot.swing
+        poses[b++] = boot.plant === -1 ? -boot.phase : boot.phase
+        poses[b++] = boot.plant === 1 ? -boot.swing : boot.swing
         const view = eyes[i]
         if (!view || view.tick !== tick || view.self.id !== p.id || identities.get(p.id) !== i) throw new Error('Decision order changed.')
         poses[b++] = view.gaze ?? NaN
@@ -228,7 +230,9 @@ export class Archive {
     const observed = this.traceTick(tick)
     const players = this.roster.map((id, index) => {
       const x = a[i++], y = a[i++], facing = a[i++], vx = a[i++], vy = a[i++]
-      boots.push({ x: a[i++], y: a[i++], phase: a[i++], plant: a[i++] as Boot['plant'], swing: a[i++] })
+      const footX = a[i++], footY = a[i++], phase = a[i++], swing = a[i++]
+      boots.push({ x: footX, y: footY, phase: Math.abs(phase),
+        plant: signed(phase) ? -1 : signed(swing) ? 1 : 0, swing: Math.abs(swing) })
       const self = { ...id, x, y, facing, vx, vy, speed: Math.hypot(vx, vy) }
       const eyes: Picture['beliefs'][number] = { self, gaze: readBearing(a[i++]) }
       if (id.keeper) {

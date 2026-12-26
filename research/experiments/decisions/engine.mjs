@@ -20,6 +20,19 @@ export async function loadEngine() {
     })
     const file = join(cwd, 'src/small-match/player.ts')
     writeFileSync(file, instrument(readFileSync(file, 'utf8')))
+    // A mixed observation can be older on one side of the race. Project
+    // both sides to the same release time. Ordinary calls keep one delay.
+    const race = join(cwd, 'src/small-match/perception/pass-path.ts')
+    const path = readFileSync(race, 'utf8')
+    const anchor = 'delay = 0) {\n  const runner = atRelease(receiver, delay)'
+    assert.equal(path.split(anchor).length, 2)
+    writeFileSync(race, path.replace(anchor,
+      'delay = 0, receiverDelay = delay) {\n  const runner = atRelease(receiver, receiverDelay)'))
+    const engine = join(cwd, 'src/small-match/engine.ts')
+    const source = readFileSync(engine, 'utf8')
+    const marker = 'const intents = players.map'
+    assert.equal(source.split(marker).length, 2)
+    writeFileSync(engine, source.replace(marker, 'globalThis.passProbe?.before(tick, events)\n    ' + marker))
     const { match, reference } = await import(pathToFileURL(join(cwd, 'src/eleven/match.ts')))
     const { TICK_HZ } = await import(pathToFileURL(join(cwd, 'src/types.ts')))
     return { match, reference, hz: TICK_HZ }
@@ -40,6 +53,26 @@ function instrument(source) {
   replace('const runs = readRuns?.(belief)', `
       const prior = commitment && { ...commitment }
       const runs = readRuns?.(belief)`)
+  // Observe the same motor rollout and the exact branch that discarded the plan.
+  replace('estimate?: PhysicalBall) {', 'estimate?: PhysicalBall, path?: unknown[]) {')
+  replace('const command = approach(runner', `path?.push(structuredClone({ runner, seen, state, boot: start[0] }))
+    const command = approach(runner`)
+  replace('const forecast = timed ? forecastRelease(self, ball, kick, options, boot, estimate) : undefined',
+    `const probe = globalThis.passProbe
+    const trace = probe?.start(belief, receiver)
+    const forecast = timed ? forecastRelease(self, ball, kick, options, boot, estimate, trace) : undefined
+    if (probe && receiver) probe.observe({ belief, receiver, rivals, field, boot, ball, estimate,
+      kick, forecast, options, recheck, forecastRelease, passPath })`)
+  replace('if (tick >= commitment.end || distance(ball, expected) > .7) commitment = undefined',
+    `if (tick >= commitment.end || distance(ball, expected) > .7) {
+          globalThis.passProbe?.reset(belief, { expired: tick >= commitment.end, error: distance(ball, expected) })
+          commitment = undefined
+        }`)
+  replace('if (pressure) {\n          commitment = undefined',
+    'if (pressure) {\n          globalThis.passProbe?.reset(belief, { pressure: true })\n          commitment = undefined')
+  replace('const best = chooseKick(belief, ball, options, boot, memory.sensor.samples, runs)',
+    `globalThis.passProbe?.reset(belief, { offside, shifted, priorRisk: route.risk, risk: revised.route?.risk })
+            const best = chooseKick(belief, ball, options, boot, memory.sensor.samples, runs)`)
   const rank = 'chooseKick(belief, ball, options, boot, memory.sensor.samples, runs'
   for (const start of ['const best = ', 'const kick = replacement ?? ']) {
     replace(start + rank + ')', start + rank + ', undefined, { prior, active: commitment })')
