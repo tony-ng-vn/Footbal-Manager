@@ -5,6 +5,7 @@ import { impact } from '../../../../src/physics/strike.ts'
 import { RADIUS } from '../../../../src/physics/types.ts'
 import { deflection } from '../../../../src/small-match/perception/reach.ts'
 import { episode } from '../07-finishing-vs-keeper/drill.ts'
+import { passed } from './trace.ts'
 import { play } from './worker.ts'
 
 test('the player\'s estimate of an oblique strike matches the contact physics for a firm kick', () => {
@@ -33,13 +34,17 @@ test('measuring the original chance preserves the result and agrees with a padde
   let goals = 0
   for (const seed of [748200000, 748200001, 748200004, 748200007]) {
     const outcome = play(seed, arm, options)
-    const { through, lofted, ...rest } = outcome
-    const { keeperGap, ...result } = { keeperGap: undefined as number | undefined, ...rest }
+    const { through, lofted, keeperGap, ...result }: typeof outcome & { keeperGap?: number } = outcome
     assert.deepEqual(result, episode(seed, arm, options))
     const recorded = play(seed, arm, { ...options, frames: true })
     assert.ok(recorded.replay)
     if (result.direct) {
       goals++
+      const { frames, events } = recorded.replay
+      const from = events.findLast(e => e.player === 'home-9' && (e.kind === 'strike' || e.kind === 'touch'))!.time
+      const expected = passed(frames, events, from)
+      for (const frame of frames) frame.players.reverse()
+      assert.deepEqual(passed(frames, events, from), expected)
       assert.equal(keeperGap, 'keeperGap' in recorded ? recorded.keeperGap : undefined)
       assert.ok(Number.isFinite(keeperGap))
     }
