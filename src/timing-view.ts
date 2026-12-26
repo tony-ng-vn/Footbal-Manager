@@ -1,4 +1,5 @@
 import { readHistory } from './training-history.ts'
+import { bestEpoch, trainingCurve } from './training-curve.ts'
 import { drawPossession } from './possession-canvas.ts'
 import { timingTrial } from './stopping.ts'
 import { possession, decisionTicks } from './possession.ts'
@@ -21,6 +22,8 @@ const time = (tick: number) => (tick / TICK_HZ).toFixed(2) + ' s'
 
 let seed = Number(params.get('seed') ?? 110010)
 let snapshots: Snapshot[] = []
+let curve: ReturnType<typeof trainingCurve>
+let best = 0
 let feed: Feed | undefined
 let follow = true
 let trial: ReturnType<typeof timingTrial>
@@ -152,15 +155,14 @@ el('example').onsubmit = e => {
 
 function trend(selected: Snapshot) {
   const chart = document.querySelector<SVGSVGElement>('#curve')!
-  const rates = snapshots.map(s => s.reception)
-  const min = Math.min(...rates), max = Math.max(...rates)
-  const x = (i: number) => 5 + 410 * i / Math.max(1, rates.length - 1)
+  const { min, max } = curve
+  const x = (i: number) => 5 + 410 * i / Math.max(1, snapshots.length - 1)
   const y = (v: number) => 65 - 60 * (v - min) / (max - min || 1)
-  const path = rates.map((v, i) => x(i) + ',' + y(v)).join(' ')
+  const path = curve.points(selected.epoch).map(i => x(i) + ',' + y(snapshots[i].reception)).join(' ')
   chart.innerHTML = `<polyline points="${path}" fill="none" stroke="#caff83" stroke-width="2" vector-effect="non-scaling-stroke"/>
     <circle cx="${x(selected.epoch)}" cy="${y(selected.reception)}" r="4" fill="white"/>`
-  chart.setAttribute('aria-label', 'Validation from ' + percent(rates[0]) + ' to ' + percent(rates.at(-1)!))
-  const delta = (selected.reception - rates[0]) * 100
+  chart.setAttribute('aria-label', 'Validation from ' + percent(snapshots[0].reception) + ' to ' + percent(snapshots.at(-1)!.reception))
+  const delta = (selected.reception - snapshots[0].reception) * 100
   el('delta').textContent = (delta > 0 ? '+' : '') + delta.toFixed(1) + ' percentage points'
 }
 
@@ -192,11 +194,7 @@ epochs.oninput = () => select(epochs.valueAsNumber)
 button('back').onclick = () => select(epochs.valueAsNumber - 1)
 button('forward').onclick = () => select(epochs.valueAsNumber + 1)
 button('latest').onclick = () => select(snapshots.length - 1, true)
-button('best').onclick = () => {
-  const best = snapshots.slice(1).reduce((a, b) =>
-    b.reception > a.reception || b.reception === a.reception && b.bce < a.bce ? b : a)
-  select(best.epoch)
-}
+button('best').onclick = () => select(best)
 
 function status(message: string) {
   el('state').textContent = message
@@ -221,6 +219,8 @@ async function poll() {
       const first = !feed
       feed = live
       snapshots = next
+      curve = trainingCurve(snapshots.length, 410, i => snapshots[i].reception)
+      best = bestEpoch(snapshots, 1).best
       input.max = String(firstSeed + snapshots[0].hits.length - 1)
       if (!Number.isInteger(seed) || seed < firstSeed || seed > Number(input.max)) seed = firstSeed
       el('notice').hidden = true

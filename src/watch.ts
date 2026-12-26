@@ -5,6 +5,7 @@ import { passStart, passOptions } from './pass-scenarios.ts'
 import { recordPossession, possession, type Sample } from './possession.ts'
 import { passInput, predict, reflect, choose, timings, type Network } from './pass-model.ts'
 import { Playback } from './playback.ts'
+import { bestEpoch, trainingCurve } from './training-curve.ts'
 
 const el=(id:string)=>document.getElementById(id)!
 const source=el('source') as HTMLSelectElement
@@ -19,6 +20,8 @@ let done=false
 let model:Network|undefined
 let epoch=0
 let rates:number[]=[]
+let curve:ReturnType<typeof trainingCurve>
+let best=0, tied=false
 const state=(s:string)=>el('state').textContent=s
 el('pause').onclick=()=>{
   paused=!paused
@@ -36,12 +39,11 @@ function update(data:{weights:Network,epoch:number,bce:number,reception:number},
   el('rate').textContent=(data.reception*100).toFixed(1)+'%'
   el('loss').textContent=data.bce.toFixed(3)
   el('progress').firstElementChild!.setAttribute('style','width:'+100*epoch/total+'%')
-  rates[epoch]=data.reception
-  const floor=Math.min(.72,...rates)-.01
+  const floor=Math.min(.72,curve.min)-.01
   const ctx=(el('curve') as HTMLCanvasElement).getContext('2d')!
   ctx.clearRect(0,0,640,120)
   ctx.beginPath()
-  rates.forEach((r,i)=>ctx.lineTo(10+620*i/total,110-100*(r-floor)/(1-floor)))
+  for(const i of curve.points(epoch)) ctx.lineTo(10+620*i/total,110-100*(rates[i]-floor)/(1-floor))
   ctx.strokeStyle='#caff83'
   ctx.lineWidth=5
   ctx.stroke()
@@ -56,9 +58,9 @@ let snapshots:Snapshot[]=[]
 let inspecting=false, before=false, revision=0, totalEpochs=60
 let group:'wins'|'losses'|'same'='same'
 let caseIndex=0, playSeed=12690
-function bestEpoch(){
-  return snapshots.reduce((a,b)=>b.reception>a.reception ||
-    (b.reception===a.reception && b.bce<a.bce)?b:a).epoch
+function prepareHistory(){
+  curve=trainingCurve(rates.length,620,i=>rates[i])
+  if(snapshots.length) ({best,tied}=bestEpoch(snapshots,0))
 }
 const slider=el('epochs') as HTMLInputElement
 const btn=(id:string)=>el(id) as HTMLButtonElement
@@ -178,8 +180,6 @@ function review(n:number){
     if(mathView.open) showMath(batch,prev.weights,learningRate,playSeed)
   }
   el('loss').previousElementSibling!.textContent=batch?'Training loss before update':'Validation loss'
-  const best=bestEpoch()
-  const tied=snapshots.filter(s=>s.reception===rates[best]).length>1
   el('finish').textContent=rates.length===totalEpochs+1?
     'Training complete · '+totalEpochs+' epochs planned · Best '+percent(rates[best])+' at epoch '+best+(tied?' · Lower loss broke the tie':''):''
   el('prior').textContent=batch?'Before update':'Epoch '+(n-1)
@@ -200,7 +200,7 @@ function inspect(n:number){
 slider.oninput=()=>inspect(slider.valueAsNumber)
 el('back').onclick=()=>inspect(slider.valueAsNumber-1)
 el('forward').onclick=()=>inspect(slider.valueAsNumber+1)
-el('bestEpoch').onclick=()=>inspect(bestEpoch())
+el('bestEpoch').onclick=()=>inspect(best)
 el('latest').onclick=()=>{closeBatch();inspecting=false;group='same';review(snapshots.length-1)}
 for(const id of ['same','wins','losses'] as const) el(id).onclick=()=>{
   inspecting=true
@@ -326,6 +326,7 @@ async function train(){
             totalEpochs=data.total
             rates=data.rates
             snapshots=next
+            prepareHistory()
             if(!inspecting && data.epoch===data.total && first && location.search.includes('epoch=')) {
               const n=Number(new URLSearchParams(location.search).get('epoch'))
               inspect(Number.isInteger(n) && n>=0 && n<=data.total?n:data.total)
@@ -336,6 +337,7 @@ async function train(){
             }
           }else if(!snapshots.length && (epoch!==data.epoch || !model)){
             rates=data.rates
+            prepareHistory()
             el('review').hidden=true
             update(data,data.total)
             revision++
@@ -353,6 +355,7 @@ async function train(){
     if(value) {
       snapshots.push(value)
       rates[value.epoch]=value.reception
+      prepareHistory()
       if(!inspecting) review(value.epoch)
       else {
         slider.max=String(value.epoch)
