@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { Quaternion, SkinnedMesh, Triangle, Vector3 } from 'three'
 import { Animator, makeClips } from '../src/body/animation.ts'
-import { soleHeight } from '../src/body/boots.ts'
+import { boot, soleHeight } from '../src/body/boots.ts'
 import { contacts, leftFooted } from '../src/body/contacts.ts'
 import { displayRadius } from '../src/match-view/stage.ts'
 import { TICK_HZ } from '../src/types.ts'
@@ -12,8 +12,9 @@ import { initialWorld, placeBall, sampleBoots, step } from '../src/body/controll
 import { geometry } from '../src/body/footballer.ts'
 import { parseMovements } from '../src/body/movement.ts'
 import { parseRecordings } from '../src/body/recordings.ts'
-import { createSkeleton, sides } from '../src/body/rig.ts'
+import { createSkeleton, rest, sides } from '../src/body/rig.ts'
 import { Session } from '../src/body/session.ts'
+import { Surface } from '../src/body/surface.ts'
 
 const data = (name: string) => Uint8Array.from(readFileSync('public/motion/'+name+'.bin')).buffer
 const motion = parseMovements(data('actions'))
@@ -35,6 +36,36 @@ test('the generated skin has no collapsed triangles in the bind pose', () => {
     for (let i=0;i<index.count;i+=3) {
       triangle.setFromAttributeAndIndices(attributes.position,index.getX(i),index.getX(i+1),index.getX(i+2))
       assert(triangle.getArea()>0, hair+' triangle '+i/3)
+    }
+  }
+})
+
+test('sole height matches the full skin blend even with the boot rolled over', () => {
+  const { joints } = createSkeleton()
+  const point = new Vector3()
+  for (const side of sides) {
+    const g = new Surface()
+    boot(g,side,side==='Left' ? 1 : -1)
+    const {position,skinWeight} = g.geometry().attributes
+    const foot = joints[side+'Foot'], toe = joints[side+'ToeBase']
+    function height(name: string, i: number) {
+      const [x,y,z] = rest[name]
+      // Bind offsets are stored as Float32 before either bone transforms them.
+      return point.set(Math.fround(position.getX(i)-x),Math.fround(position.getY(i)-y),
+        Math.fround(position.getZ(i)-z)).applyMatrix4(joints[name].matrixWorld).y
+    }
+    // The lowest vertex has zero, full or partial toe weight. The last pose
+    // also catches rounding differences from replacing a full blend with k.
+    for (const n of [0,1,3,25]) {
+      foot.rotation.set(n*.39,n*.1,n*.317)
+      toe.rotation.set(n*.21,n*.33,n*.24)
+      foot.updateMatrixWorld(true)
+      let low = Infinity
+      for (let i=0; i<position.count; i++) {
+        const h = height(side+'Foot',i), k = height(side+'ToeBase',i)
+        low = Math.min(low,h+(k-h)*skinWeight.getY(i))
+      }
+      assert.equal(soleHeight(side,foot,toe),low)
     }
   }
 })
