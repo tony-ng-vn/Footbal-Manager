@@ -24,6 +24,7 @@ let replay: BallReplay
 let camera: Camera = 'Sideline'
 let rate = 1
 let last = 0
+let pending: number | undefined
 
 const presetNames = Object.keys(presets) as (keyof typeof presets)[]
 const showPreset = group('presets', presetNames, name => {
@@ -148,6 +149,7 @@ function draw() {
   reset.disabled = !cursor
   step.disabled = finished
   view?.draw(cursor, forecast.checked)
+  schedule()
 }
 
 function toggle() {
@@ -183,13 +185,22 @@ document.addEventListener('keydown', e => {
   }
 })
 
-function animate(now: number) {
-  if (!replay.paused) {
-    replay.advance(Math.max(0, now - last) * rate / 1000)
-    last = now
-    draw()
+function schedule() {
+  if (!replay.paused && !document.hidden) {
+    pending ??= requestAnimationFrame(animate)
+  } else if (pending !== undefined) {
+    cancelAnimationFrame(pending)
+    pending = undefined
   }
-  requestAnimationFrame(animate)
+}
+
+function animate(now: number) {
+  pending = undefined
+  // The first frame timestamp can precede the click that started playback.
+  const elapsed = Math.max(0, now - last)
+  last += elapsed
+  replay.advance(elapsed * rate / 1000)
+  draw()
 }
 
 showCamera(camera)
@@ -200,8 +211,10 @@ new ResizeObserver(() => {
   draw()
 }).observe(pitch)
 new ResizeObserver(() => drawContact(contact, swing)).observe(contact)
-document.addEventListener('visibilitychange', () => { last = performance.now() })
-requestAnimationFrame(animate)
+document.addEventListener('visibilitychange', () => {
+  last = performance.now()
+  schedule()
+})
 
 if (import.meta.env.DEV) {
   Object.assign(window, { __BALL__: {
