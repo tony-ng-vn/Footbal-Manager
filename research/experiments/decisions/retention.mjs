@@ -9,6 +9,7 @@ import { delivery } from './deliveries.mjs'
 
 export function trigger(reset) {
   if (!reset) return 'no active check'
+  if (reset.pressure) return 'defensive pressure'
   if (reset.expired) return reset.error > .7 ? 'expiry and deviation' : 'expiry'
   if (reset.error > .7) return 'deviation'
   if (reset.offside) return 'offside'
@@ -30,6 +31,7 @@ function inspect(carry, route, recorded, seconds) {
   }
   return {
     opening: carry.opening, id, tick, target, selected, forward, risk,
+    initialDeadline: (route.later.branch.plan.end - tick) / hz, forecast: recorded.delay,
     noGain: atFour.carryStrikes >= 2 && atFour.lastTeam.metres <= 0,
     change, trigger: change && trigger(change.reset),
     elapsed: change && (change.at - tick) / hz,
@@ -52,11 +54,17 @@ function summary(rows) {
   })
   const comparable = changed.filter(r => r.change.comparison?.both !== undefined)
   const screen = field => comparable.filter(r => r.change.comparison[field] < .5).length
+  const races = changed.filter(r => r.trigger === 'risk' && r.change.race)
+  for (const r of races) assert.equal(r.change.race.initial, r.risk)
+  const crosses = field => races.filter(r => typeof r.change.race[field] === 'number' &&
+    r.change.race[field] >= .5).length
   return {
     requests: rows.length, changed: changed.length, retained: paired.length,
     triggers: counts(changed, r => r.trigger), availability: counts(changed, r => r.change.status),
     heldOutcomes: counts(paired, r => r.held.pass.outcome ?? r.held.pass.aim),
     clean: tally('clean'), teammate: tally('teammate'), opponent: tally('opponent'),
+    fixedFlight: { comparable: races.length, receiver: crosses('receiver'),
+      rivals: crosses('rivals'), both: crosses('both') },
     sameAim: { comparable: comparable.length, current: screen('actual'),
       predictedBody: screen('body'), predictedBall: screen('ball'), predictedBoth: screen('both') }
   }
@@ -82,6 +90,8 @@ if (import.meta.main) {
     report[seconds] = {
       all: summary(rows), natural: summary(rows.filter(r => r.selected)),
       unusedForward: summary(rows.filter(r => !r.selected && r.forward)),
+      risk: summary(rows.filter(r => r.trigger === 'risk')),
+      expiry: summary(rows.filter(r => r.trigger === 'expiry')),
       stalled: summary(rows.filter(r => r.noGain)), rows
     }
   }

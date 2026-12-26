@@ -20,6 +20,14 @@ export async function loadEngine() {
     })
     const file = join(cwd, 'src/small-match/player.ts')
     writeFileSync(file, instrument(readFileSync(file, 'utf8')))
+    // A mixed observation can be older on one side of the race. Project
+    // both sides to the same release time. Ordinary calls keep one delay.
+    const race = join(cwd, 'src/small-match/perception/pass-path.ts')
+    const path = readFileSync(race, 'utf8')
+    const anchor = 'delay = 0) {\n  const runner = atRelease(receiver, delay)'
+    assert.equal(path.split(anchor).length, 2)
+    writeFileSync(race, path.replace(anchor,
+      'delay = 0, receiverDelay = delay) {\n  const runner = atRelease(receiver, receiverDelay)'))
     const engine = join(cwd, 'src/small-match/engine.ts')
     const source = readFileSync(engine, 'utf8')
     const marker = 'const intents = players.map'
@@ -60,6 +68,8 @@ function instrument(source) {
           globalThis.passProbe?.reset(belief, { expired: tick >= commitment.end, error: distance(ball, expected) })
           commitment = undefined
         }`)
+  replace('if (pressure) {\n          commitment = undefined',
+    'if (pressure) {\n          globalThis.passProbe?.reset(belief, { pressure: true })\n          commitment = undefined')
   replace('const best = chooseKick(belief, ball, options, boot, memory.sensor.samples, runs)',
     `globalThis.passProbe?.reset(belief, { offside, shifted, priorRisk: route.risk, risk: revised.route?.risk })
             const best = chooseKick(belief, ball, options, boot, memory.sensor.samples, runs)`)

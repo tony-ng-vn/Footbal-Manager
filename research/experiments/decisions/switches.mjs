@@ -46,7 +46,7 @@ for (const control of controls) {
         assert.deepEqual(test.rankings.slice(0, ordinary.rankings.length), ordinary.rankings)
       }
       rows.push({ id, tick, target, selected, forward, risk: original.route.risk,
-        rankings: ordinary.rankings, retried: test.rankings, retained })
+        delay: ordinary.delay, rankings: ordinary.rankings, retried: test.rankings, retained })
     }
   }
   writeFileSync(join(out, file), JSON.stringify(rows))

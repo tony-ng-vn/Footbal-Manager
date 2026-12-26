@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { probe } from './switch-probe.mjs'
+import { probe, race } from './switch-probe.mjs'
 import { trigger } from './retention.mjs'
 
 const pass = { kick: { route: { id: 'b', risk: .8 } }, utility: -1 }
@@ -35,4 +35,18 @@ test('the cause of a new ranking is distinct from the winning score', () => {
   assert.equal(trigger({ expired: true, error: .7 }), 'expiry')
   assert.equal(trigger({ priorRisk: .1, risk: .5 }), 'risk')
   assert.equal(trigger({ priorRisk: .1, offside: false }), 'missing route')
+})
+
+test('mixed sightings keep the same absolute release time for both runners', () => {
+  const initial = { forecast: { delay: .75 }, receiver: 0, rivals: 0 }
+  const later = {
+    receiver: .25, rivals: .25,
+    passPath(_, receiver, rivals, field, rivalDelay, receiverDelay) {
+      assert.equal(receiver + receiverDelay, .75)
+      assert.equal(rivals + rivalDelay, .75)
+      return { risk: receiver + 2 * rivals }
+    }
+  }
+  assert.deepEqual(race(initial, later, .25), { initial: 0, receiver: .25, rivals: .5, both: .75 })
+  assert.equal(race(initial, later, 1), undefined)
 })

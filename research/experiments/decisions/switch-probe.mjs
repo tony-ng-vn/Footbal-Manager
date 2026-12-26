@@ -1,3 +1,5 @@
+import { hz } from './audit.mjs'
+
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const status = f => f.reason ?? f.status
 
@@ -21,9 +23,22 @@ function compare(x, predicted, original) {
   }
 }
 
+// Hold the initial ball flight fixed. Advance each set of private sightings
+// from its own timestamp to the original predicted release.
+export function race(initial, x, elapsed) {
+  const { launch, delay } = initial.forecast
+  const remaining = delay - elapsed
+  if (remaining < 0) return
+  const risk = (receiver, rivals) => x.passPath(launch,
+    receiver ? x.receiver : initial.receiver, rivals ? x.rivals : initial.rivals,
+    x.field, rivals ? remaining : delay, receiver ? remaining : delay)?.risk ?? 'out'
+  return { initial: risk(false, false), receiver: risk(true, false),
+    rivals: risk(false, true), both: risk(true, true) }
+}
+
 export function probe(id, route, original, reference) {
   const { tick, target } = route
-  let done = false, lastReset, current, checked
+  let done = false, lastReset, current, checked, initial
   const path = [], rankings = []
   const active = belief => !done && belief.tick >= tick && belief.self.id === id
   return {
@@ -36,6 +51,10 @@ export function probe(id, route, original, reference) {
     },
     observe(x) {
       if (!active(x.belief) || x.receiver.id !== target) return
+      if (x.belief.tick === tick && !x.recheck) {
+        this.delay = x.forecast.delay
+        initial = structuredClone({ forecast: x.forecast, receiver: x.receiver, rivals: x.rivals })
+      }
       if (x.recheck) checked = { tick: x.belief.tick, status: status(x.forecast) }
       else current = x
     },
@@ -56,6 +75,7 @@ export function probe(id, route, original, reference) {
         winner: best.kick.route?.id ?? best.kick.action, pressure: facts.pressure,
         status: facts.routes.find(r => r.id === target)?.status ?? 'unlisted',
         risk: offered?.kick.route.risk, gap: offered && best.utility - offered.utility,
+        race: state && index !== d.win ? race(initial, state, (at - tick) / hz) : undefined,
         comparison: state && index !== d.win ? compare(state, path[at - tick], original) : undefined
       })
       lastReset = undefined
