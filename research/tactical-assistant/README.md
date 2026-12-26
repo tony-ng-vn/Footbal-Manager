@@ -2,6 +2,8 @@
 
 This local study asks whether an instruction that looks useful after one minute still looks useful later, and whether the assistant would benefit from more things to change. Read the [pilot result](result.md), [decision rules](protocol.md) and [Fireworks zero-dollar conditions](fireworks.md).
 
+The [local baseline study](baseline.md) trains and evaluates two small policy trees on separate seeds.
+
 ## Reproduce locally
 
 Use the study worktree with Node 26.15.0. The commands run at the repository root. The research files import only Node built-ins and local simulation code. They require no model, package install, API key or network access.
