@@ -2,7 +2,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
-import ts from 'typescript'
 
 function changedFiles() {
   function git(...args) {
@@ -25,7 +24,7 @@ const paths = process.argv.slice(2)
 const inputs = paths.length ? paths : changedFiles()
 const tests = readdirSync('tests').filter(name => name.endsWith('.test.ts')).map(name => resolve('tests', name))
 const importers = new Map()
-function visit(file) {
+function visit(file, ts) {
   if (importers.has(file)) return
   importers.set(file, [])
   if (file.endsWith('.json')) return
@@ -33,12 +32,14 @@ function visit(file) {
   for (const { fileName } of ts.preProcessFile(readFileSync(file, 'utf8')).importedFiles) {
     if (!fileName.startsWith('.')) continue
     const dependency = resolve(dirname(file), fileName)
-    visit(dependency)
+    visit(dependency, ts)
     importers.get(dependency).push(file)
   }
 }
 if (inputs.length) {
-  for (const test of tests) visit(test)
+  // The full-suite fallback needs no compiler or import graph.
+  const { default: ts } = await import('typescript')
+  for (const test of tests) visit(test, ts)
 } else {
   console.warn('No changes detected or no Git baseline. Running the full suite.')
 }
@@ -56,6 +57,7 @@ for (const file of affected) {
 const selected = tests.filter(test => !inputs.length || affected.has(test)).map(test => relative('.', test))
 if (!selected.length) throw new Error('No headless tests found.')
 console.log('Running %d of %d headless files:', selected.length, tests.length, selected.join(' '))
-const result = spawnSync(process.execPath, ['--test', ...selected], { stdio: 'inherit' })
+const limits = process.env.FM_COMPUTE_SLOT ? ['--test-concurrency=1'] : []
+const result = spawnSync(process.execPath, ['--test', ...limits, ...selected], { stdio: 'inherit' })
 if (result.error) throw result.error
 process.exitCode = result.status ?? 1
