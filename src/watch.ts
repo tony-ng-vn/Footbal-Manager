@@ -313,9 +313,22 @@ let runId=''
 type Live=Pick<Snapshot,'epoch'|'weights'|'bce'|'reception'> & {id:string,total:number,rates:number[],time:number}
 let lastLive:{tag:string,data:Live}|undefined
 let displayedLiveTag:string|undefined
+let nextPoll:number|undefined
+let refreshAfterPoll=false
+if(cloud) document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) return
+  // A response already in flight can predate the return. Recheck once, without racing it.
+  if(nextPoll===undefined) refreshAfterPoll=true
+  else {
+    window.clearTimeout(nextPoll)
+    void train()
+  }
+})
 async function train(){
   let delay=250
   if(cloud){
+    nextPoll=undefined
+    refreshAfterPoll=false
     try{
       const headers=lastLive?{'If-None-Match':lastLive.tag}:undefined
       const response=await fetch('/training.json',{cache:'no-store',headers,signal:AbortSignal.timeout(3000)})
@@ -363,7 +376,10 @@ async function train(){
         if(runId && data.id===runId && data.epoch===data.total && snapshots.length===data.epoch+1) delay=2500
       }
     }catch{state('OFFLINE')}
-  }else if(!paused){
+    nextPoll=window.setTimeout(train,refreshAfterPoll?0:delay)
+    return
+  }
+  if(!paused){
     const limit=sampling?2:20
     let {value}=local.next()
     for(let i=1;i<limit && value===null;i++) ({value}=local.next())
