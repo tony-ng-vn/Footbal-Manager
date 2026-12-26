@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util'
 import { panel3 } from '../../core/plans.ts'
 import { seeds, type Split } from '../../core/seeds.ts'
 import { chooser, type Chooser, type Params } from './choice.ts'
-import { branch, decisions, forceCover, forcePolicy, original, outcome, source, turnovers, TICK_HZ, type Outcome, type Side } from './lab.ts'
+import { forcedOutcome, decisions, forceCover, forcePolicy, original, outcome, source, turnovers, TICK_HZ, type Outcome, type Side } from './lab.ts'
 
 export const experiment = '04-press-or-cover'
 export const bits = (o: Outcome) => [o.recovery, o.shot, o.forward, o.progress, o.goal, o.exposed, o.pressed].map(Number)
@@ -33,15 +33,15 @@ export function measure(seed: number, panel: 'usual' | 'heldout', policies: Reco
         count[span] = made.length
         if (made.length) first[span] = { dt: made[0].tick - loss.tick, player: made[0].player, obs: made[0].obs.map(x => +x.toFixed(4)) }
         // No eligible decision in the span: every arm is the source path.
-        arms['cover@' + span] = bits(made.length ? outcome(game, loss, branch(game, loss.tick, forceCover(loss.team, loss.tick, ticks))) : src)
+        arms['cover@' + span] = bits(made.length ? forcedOutcome(game, loss, forceCover(loss.team, loss.tick, ticks)) : src)
         for (const [name, choose] of Object.entries(policies)) {
           const changed = made.some(d => choose(d.obs))
-          arms[name + '@' + span] = bits(changed ? outcome(game, loss, branch(game, loss.tick, forcePolicy(loss.team, loss.tick, ticks, choose))) : src)
+          arms[name + '@' + span] = bits(changed ? forcedOutcome(game, loss, forcePolicy(loss.team, loss.tick, ticks, choose)) : src)
         }
       }
       // Noise floor: cover for a single 50 ms decision at the first eligible one, then play on as before.
       const any = decisions(game, loss.team, loss.tick, loss.tick + Math.max(...spans) * TICK_HZ, path)
-      arms.blip = bits(any.length ? outcome(game, loss, branch(game, loss.tick, forceCover(loss.team, any[0].tick, 1))) : src)
+      arms.blip = bits(any.length ? forcedOutcome(game, loss, forceCover(loss.team, any[0].tick, 1)) : src)
       return { tick: loss.tick, team: loss.team, count, first, src: bits(src), arms }
     })
     return { seed, panel, opponent, only, late, superseded, recovered, windows }

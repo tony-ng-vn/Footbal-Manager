@@ -84,7 +84,7 @@ if final_unfamiliar:
                                 "windows": a["windows"], "baseline": a["recovery"]["baselineWindows"],
                                 "learned": a["recovery"]["learnedWindows"], "delta": a["recovery"]["delta"], "ci95": a["recovery"]["ci95"]})
 
-# Simulation totals. Source minutes are whole 3v3 minutes. Branches are five-second continuations.
+# Branches count nominal five-second scoring windows. A terminal event can end simulation earlier.
 minutes = branches = 0
 sources = {"oracle-usual.jsonl": "windows", "selection.jsonl": "windows", "validation-usual.jsonl": "windows",
            "validation-heldout.jsonl": "windows", "final-usual.jsonl": "windows", "final-heldout.jsonl": "windows",
@@ -155,7 +155,7 @@ result = {
     "headline": headline,
     "simulations": {"games": int(games), "simulatedMinutes": round(simulated, 1), "decisions": decisions, "cpuHours": round(cpu / 3600, 3),
                     "sourceMinutes": minutes, "fiveSecondBranches": branches, "demoMinutes": demo, "detail": detail,
-                    "cpuNote": "Collectors report their own CPU seconds. The first oracle run is charged at its elapsed 640 s. "
+                    "cpuNote": "Branch minutes and decisions use the full scoring horizon even when play stops early. Collectors report their own CPU seconds. The first oracle run is charged at its elapsed 640 s. "
                                "Pool runs are charged at measured throughput because their elapsed timers include laptop sleep."},
     "panels": by_opponent,
     "final": {"usual": table(final_usual, names), "unfamiliar": table(final_unfamiliar, names)},
