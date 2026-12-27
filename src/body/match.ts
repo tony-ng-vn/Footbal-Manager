@@ -113,7 +113,10 @@ export async function matchPlayers(colours?: MatchKits) {
   const clips = makeClips(motion)
   const mirrored = leftFooted(motion)
   const [leftKick] = makeClips(mirrored,['Kick'])
-  const wardrobe = new Wardrobe(athlete?.geometry)
+  const wardrobe = new Wardrobe(athlete?.geometry,athlete?.levels)
+  // Only defer a mesh when its simplification is already done. Otherwise
+  // the first camera change could run the simplifier during playback.
+  const initial = athlete?.levels ? 'close' : 'tactical'
   const group = new Group()
   let firstTick = 0
   const eye = new Vector3()
@@ -127,9 +130,9 @@ export async function matchPlayers(colours?: MatchKits) {
     players.clear()
     for (const [slot,p] of frames[0].players.entries()) {
       const appearance = look(p,colours)
-      if (!pool.has(p.id)) pool.set(p.id,new Animator(wardrobe.player(appearance,'tactical'),clips,leftKick))
+      if (!pool.has(p.id)) pool.set(p.id,new Animator(wardrobe.player(appearance,initial),clips,leftKick))
       const actor = pool.get(p.id)!
-      wardrobe.dress(actor.mesh,appearance,'tactical')
+      wardrobe.dress(actor.mesh,appearance,initial)
       group.add(actor.mesh)
       const reach = impacts && contacts(p.id,frames,impacts)
       // Ask the same presentation sampler which side is actually reaching.

@@ -23,7 +23,12 @@ function unpack(values: number[], size: number) {
 export async function readAthlete(response: Response) {
   if (!response.ok || !response.body) throw new Error('Could not load footballer')
   const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
-  const {skin,...library} = restoreAthlete(await new Response(stream).json())
+  const {athlete,levels} = restoreAthlete(await new Response(stream).json())
+  return {...fittedAthlete(athlete),levels}
+}
+
+export function fittedAthlete(athlete: Athlete) {
+  const {skin,...library} = athlete
   const indices = library.bones.map(name=>jointNames.indexOf(name))
   if (new Set(indices).size!==jointNames.length || indices.includes(-1)) throw new Error('Unexpected player rig')
   const joints = skin.joints.map(i=>indices[i])

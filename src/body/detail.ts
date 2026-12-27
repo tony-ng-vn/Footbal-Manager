@@ -39,8 +39,7 @@ export function indexed(source: BufferGeometry, indices: Uint32Array) {
 
 // The atlas coordinates protect the print, joint weights protect bends, and
 // the original normals keep the silhouette softly shaded when small.
-export function simplify(source: BufferGeometry, detail: Detail) {
-  if (detail==='close' || !MeshoptSimplifier.supported) return source
+export function simplifiedIndices(source: BufferGeometry, detail: Exclude<Detail,'close'>) {
   const {position,normal,uv,skinIndex,skinWeight} = source.attributes
   const weights = [...Array(3).fill(.002),.003,.003,...jointNames.map(()=>.005)]
   const stride = weights.length
@@ -61,5 +60,10 @@ export function simplify(source: BufferGeometry, detail: Detail) {
   const [indices] = MeshoptSimplifier.simplifyWithAttributes(
     new Uint32Array(source.index!.array),position.array as Float32Array,3,
     data,stride,weights,locks,target*3,.009,['Regularize'])
-  return indexed(source,indices)
+  return indices
+}
+
+export function simplify(source: BufferGeometry, detail: Detail, indices?: Uint32Array) {
+  if (detail==='close' || !MeshoptSimplifier.supported) return source
+  return indexed(source,indices ?? simplifiedIndices(source,detail))
 }
