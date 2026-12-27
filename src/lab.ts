@@ -29,13 +29,25 @@ if (webgl) {
 
 try {
   if (mode === 'drill') {
-    // A failed context request can be transient. Retry after loading just the
-    // drill styles so the alert needs neither the renderer nor the simulation.
-    if (!webgl) await import('./style.css')
-    if (webgl || hasWebGL()) {
-      const { mount } = await import('./main.ts')
-      await mount()
-    } else document.getElementById('error')!.hidden = false
+    let ready = webgl
+    const loadDrill = async () => {
+      // A failed context request can be transient. Probe again after loading
+      // just the styles so the alert needs neither renderer nor simulation.
+      if (!ready) {
+        await import('./style.css')
+        ready = hasWebGL()
+      }
+      if (ready) return import('./main.ts')
+    }
+    // Vite also reports exceptions during module evaluation. Retry only
+    // known import and CSS transfer errors, before starting any setup.
+    const drill = await loadDrill().catch((error: unknown) => {
+      if (error instanceof TypeError && /dynamically imported module|Importing a module script failed/.test(error.message)) return loadDrill()
+      if (error instanceof Error && error.message.startsWith('Unable to preload CSS for ')) return loadDrill()
+      throw error
+    })
+    if (drill) await drill.mount()
+    else document.getElementById('error')!.hidden = false
   } else {
     // Keep navigation available while the renderer loads and if it fails.
     const scenario = document.querySelector<HTMLSelectElement>('#scenario')!
