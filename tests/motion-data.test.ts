@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { setImmediate } from 'node:timers/promises'
 import { motionChecksum, motionLayout, unpackMotion } from '../src/body/motion-data.ts'
 import { loadMotion, loadMovements } from '../src/body/movement.ts'
 import { packMotion } from '../tools/pack-motion.ts'
@@ -24,6 +25,59 @@ test('motion download stops after the second network failure', async t => {
   const request = t.mock.method(globalThis, 'fetch', async () => { throw new TypeError('Offline') })
   await assert.rejects(loadMovements(), /Offline/)
   assert.equal(request.mock.callCount(), 2)
+})
+
+for (const gap of [5750, 8500]) {
+  test(`motion tolerates ${gap} ms gaps before headers and between chunks`, async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const bytes = readFileSync('public/motion/actions.bin')
+    const attempts: RequestInit[] = []
+    let body: ReadableStreamDefaultController<Uint8Array>
+    t.mock.method(globalThis, 'fetch', async (_: string, options: RequestInit) => {
+      attempts.push(options)
+      t.mock.timers.tick(gap)
+      options.signal!.throwIfAborted()
+      return new Response(new ReadableStream({
+        start(controller) {
+          body = controller
+          body.enqueue(bytes.subarray(0, 4096))
+        },
+      }))
+    })
+    const loading = loadMotion('actions', 'Missing motion')
+    await setImmediate()
+    t.mock.timers.tick(gap)
+    assert.equal(attempts.at(-1)!.signal!.aborted, false)
+    body!.enqueue(bytes.subarray(4096))
+    body!.close()
+    assert.deepEqual(Buffer.from(await loading), bytes)
+    assert.deepEqual(attempts.map(a => a.cache), gap === 5750 ? [undefined] : [undefined, 'reload'])
+  })
+}
+
+test('motion retries a silent connection once and gives up on a stalled body', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const attempts: RequestInit[] = []
+  t.mock.method(globalThis, 'fetch', async (_: string, options: RequestInit) => {
+    attempts.push(options)
+    const signal = options.signal!
+    if (attempts.length === 1) return new Promise((_, reject) => {
+      signal.onabort = () => reject(signal.reason)
+    })
+    return new Response(new ReadableStream({
+      start(controller) {
+        controller.enqueue(Uint8Array.of(1))
+        signal.onabort = () => controller.error(signal.reason)
+      },
+    }))
+  })
+  const failed = assert.rejects(loadMovements(), /stalled/)
+  t.mock.timers.tick(7000)
+  await setImmediate()
+  assert.deepEqual(attempts.map(a => a.cache), [undefined, 'reload'])
+  t.mock.timers.tick(14000)
+  await failed
+  assert.deepEqual(attempts.map(a => a.signal?.aborted), [true, true])
 })
 
 test('motion HTTP errors, cancellation and malformed files are final', async t => {

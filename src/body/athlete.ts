@@ -4,6 +4,7 @@ import type { Haircut } from './head.ts'
 import { slots, type Slot } from './surface.ts'
 import { restoreAthlete } from './athlete-data.ts'
 import athleteUrl from './athlete-url.ts'
+import { download } from './download.ts'
 
 type Shape = { position: number[], normal: number[] }
 type Skin = {
@@ -69,5 +70,5 @@ export function fittedAthlete(athlete: Athlete) {
 }
 
 export function loadAthlete() {
-  return fetch(athleteUrl).then(readAthlete)
+  return download(athleteUrl, readAthlete)
 }
