@@ -60,6 +60,22 @@ test('playback keeps private ball memory and visible shirts in observation order
   assert.ok(sawMemory && sawGroup)
 })
 
+test('only frozen viewer labels are shared within a replay', () => {
+  const { frames } = watchForView(2, 1)
+  const [first, other] = frames[0].beliefs
+  const again = frames.slice(1).map(f => f.beliefs[0]).find(b => b.others === first.others)
+  assert.ok(again && first.others.length)
+  assert.equal(first.self, again.self)
+  assert.ok(Object.isFrozen(first.self) && Object.isFrozen(first.others) && first.others.every(Object.isFrozen))
+  const saved = structuredClone(other)
+  first.ball!.x += 1
+  first.restart!.spot.x += 1
+  assert.deepEqual(other, saved)
+  const fresh = watchForView(2, 0).frames[0].beliefs[0]
+  assert.notEqual(first.self, fresh.self)
+  assert.notEqual(first.others, fresh.others)
+})
+
 test('attention cannot rewrite sightings during a decision or after replay', () => {
   for (const record of [watch, watchForView]) {
     const expected = record(2, 1, { attention: trackBall })
