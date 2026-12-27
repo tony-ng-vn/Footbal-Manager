@@ -70,6 +70,13 @@ async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
 }
 
 const labs = defineConfig({
+  // Keep JSDoc in the original sources for DevTools. Preserve line breaks
+  // so Vite's rewritten imports don't shift breakpoints in the code after them.
+  optimizeDeps: {
+    rolldownOptions: {
+      output: { comments: { jsdoc: false } },
+    },
+  },
   // Live monitors read files on demand. Training and tool caches can contain
   // many thousands of files that never participate in browser hot reload.
   server: { watch: { ignored: ['**/artifacts/**', '**/.venv/**', '**/cloud/.tools/**'] } },
