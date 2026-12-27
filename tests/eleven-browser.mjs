@@ -529,11 +529,12 @@ await withBrowser(async page => {
     assert.equal(await page.textContent('#seed'), 'Seed ' + otherSeed)
     assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
 
-    // The original first packet can also open a link just past the first strip.
+    // A link just past the first strip still fits in one compact packet.
     const linked = stripTicks + 1
     await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=' + linked + '#slow')
     await page.waitForFunction(() => window.recording.end >= 0)
-    assert(await page.evaluate(() => window.recording.end) >= linked + lookahead)
+    const end = await page.evaluate(() => window.recording.end)
+    assert(end >= linked + lookahead && (end + 1) * 22 <= 4096)
     await page.waitForSelector('#play')
     assert.equal(Number(await seek.inputValue()), linked)
 
