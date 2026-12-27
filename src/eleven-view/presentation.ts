@@ -105,9 +105,9 @@ export async function matchScene(canvas: HTMLCanvasElement, ground: Fixture['pit
 }
 
 // Strips, camera cuts and ball turns belong to one recording.
-export function presentation(scene: Awaited<ReturnType<typeof matchScene>>, archive: Archive, config: Fixture) {
+export function presentation(scene: Awaited<ReturnType<typeof matchScene>>, archive: Archive, config: Fixture,
+  orient = ballOrientation(archive)) {
   const { canvas, pitch, cast, renderer, world, ball, visibility } = scene
-  const orient = ballOrientation(archive)
   const behind = goalTrack(archive, pitch.length, 2 * config.halfSeconds * TICK_HZ + 1)
   let current: ReturnType<typeof strip> | undefined
   let camera: Camera

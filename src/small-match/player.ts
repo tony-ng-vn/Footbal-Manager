@@ -20,9 +20,9 @@ type Route = Point & { id: string, risk: number }
 type Kick = { route?: Route, action: 'shoot' | 'carry' | 'pass', aim: Point, swing: number, reason: string }
 // Delaying preserves the aim. Reconsidering drops it for the next observation.
 export type Release = (view: Belief, plan: Intent) => 'go' | 'delay' | 'reconsider'
-type Memory = {
+type Memory<Sensor = SensorMemory> = {
   response?: Response
-  sensor: SensorMemory
+  sensor: Sensor
   gaze?: GazeMemory
   runs: ReturnType<typeof runMemory>
   scan?: { facing: number, turned: number }
@@ -382,7 +382,8 @@ export function roleBrain(policy: RolePolicy): Brain {
 export function makeBrain(support: Support, options: Options = {}) {
   if (options.placeContact && !options.timedRoutes) throw new RangeError('placeContact requires timedRoutes')
   const { observe, adapt = true, release, pitch: field = small, contest, attention } = options
-  return (memory = playerMemory()): ReturnType<Brain> => {
+  return (saved?: Memory): ReturnType<Brain> => {
+    const memory: Memory<Partial<SensorMemory>> = saved ?? { sensor: {}, runs: runMemory() }
     const gaze = attention || options.lookAround ? (memory.gaze ??= {}) : undefined
     const look = makeSensor(memory.sensor, options.peripheral, gaze)
     const readRuns = adapt ? makeRunReader(memory.runs) : undefined

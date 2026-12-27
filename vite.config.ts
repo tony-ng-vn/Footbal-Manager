@@ -1,8 +1,9 @@
 import { createHistoryRange } from './tools/history-range.ts'
+import { packedAthlete } from './tools/pack-athlete.ts'
 import { packedMotion } from './tools/pack-motion.ts'
 import { defineConfig, runnerImport } from 'vite'
 import { hash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
@@ -40,13 +41,16 @@ async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader('Content-Type', 'application/json')
   const body = path ? await monitorFile(path, req).catch(() => 'null') : 'null'
-  if (req.method === 'GET' && path?.startsWith(watchUpdates) && Buffer.isBuffer(body) && body.length >= 64 * 1024) {
+  const compressible = path?.startsWith(watchUpdates) || path?.endsWith('/steps.json')
+  // History ranges are JSON strings, while whole files are buffers.
+  const size = req.method === 'GET' && compressible ? Buffer.byteLength(body) : 0
+  if (size >= 64 * 1024) {
     if (res.destroyed) return
     res.appendHeader('Vary', 'Accept-Encoding')
     if (acceptsGzip(req.headers['accept-encoding'])) {
-      const encoded = await compress(body, { level: 1 }).catch(() => body)
+      const encoded = await compress(body, { level: 1 }).catch(() => undefined)
       if (res.destroyed) return
-      if (encoded.length < body.length) {
+      if (encoded && encoded.length < size) {
         res.setHeader('Content-Encoding', 'gzip')
         return res.end(encoded)
       }
@@ -69,6 +73,28 @@ const labs = defineConfig({
   // many thousands of files that never participate in browser hot reload.
   server: { watch: { ignored: ['**/artifacts/**', '**/.venv/**', '**/cloud/.tools/**'] } },
   plugins: [{
+    name: 'external-dependency-maps',
+    apply: 'serve',
+    transform: {
+      order: 'post',
+      async handler(code, id) {
+        const deps = this.environment.config.cacheDir + '/deps/'
+        if (this.environment.name !== 'client' || !id.startsWith(deps)) return
+        const match = /^([\w.-]+\.js)(\?v=[\w-]+)$/.exec(id.slice(deps.length))
+        if (!match) return
+        const [, name, version] = match
+        const file = deps + name
+        // Only Vite's unchanged optimizer output can use its original map.
+        // Rewritten imports and HMR need the transform chain's mappings.
+        if (!(await stat(file + '.map').catch(() => null))?.isFile()) return
+        const map = this.getCombinedSourcemap()
+        if (map.file !== name || !map.mappings || map.sources.some((_, i) => map.sourcesContent?.[i] == null)) return
+        if (await readFile(file, 'utf8').catch(() => null) !== code) return
+        // Let DevTools fetch Vite's versioned sibling map instead of inlining a second copy.
+        return { code: code + '\n//# sourceMappingURL=' + name + '.map' + version, map: { mappings: '' } }
+      },
+    },
+  }, {
     name: 'pack-watch-labels',
     apply: 'build',
     async load(id) {
@@ -103,7 +129,7 @@ const labs = defineConfig({
       server.middlewares.use('/training.json', (req, res) => serve(req, res, liveFile))
       server.middlewares.use('/steps.json', (req, res) => serve(req, res, watchSteps))
     },
-  }, packedMotion(['actions', 'recordings'])],
+  }, packedMotion(['actions', 'recordings']), packedAthlete()],
   build: {
     rolldownOptions: {
       input: ['index.html', 'eleven.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html'],
@@ -119,7 +145,7 @@ const labs = defineConfig({
 })
 
 export default defineConfig(({ mode }) => mode === 'match' ? {
-  plugins: [packedMotion(['actions'])],
+  plugins: [packedMotion(['actions']), packedAthlete()],
   build: {
     outDir: 'artifacts/build/match',
     copyPublicDir: false,

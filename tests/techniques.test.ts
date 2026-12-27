@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { gzipSync } from 'node:zlib'
+import { SkinnedMesh, Vector3 } from 'three'
+import { readAthlete } from '../src/body/athlete.ts'
+import { Animator, makeClips } from '../src/body/animation.ts'
+import { contacts, leftFooted, type MatchPose } from '../src/body/contacts.ts'
+import { initialWorld } from '../src/body/controller.ts'
+import { ready, simplify } from '../src/body/detail.ts'
+import { parseMovements } from '../src/body/movement.ts'
+import { createSkeleton } from '../src/body/rig.ts'
+import { performances, technique } from '../src/body/techniques.ts'
+import { displayRadius } from '../src/match-view/stage.ts'
+import type { MatchEvent } from '../src/small-match/model.ts'
+import { packAthlete } from '../tools/pack-athlete.ts'
+
+const exported = readFileSync('src/body/athlete.bin')
+const athlete = readAthlete(new Response(exported))
+const runner = {id:'seven',team:0 as const,number:7,keeper:false,x:0,y:0,facing:0}
+const ball = {x:.61,y:0,z:0}
+const event: MatchEvent = {player:runner.id,team:0,position:ball,time:.025,kind:'strike'}
+
+test('the smaller match download restores every clip and both fitted meshes', async () => {
+  const packed = packAthlete(exported)
+  assert(packed.length < exported.length)
+  const source = await athlete
+  const decoded = await readAthlete(new Response(packed))
+  assert.deepEqual(decoded.library, source.library)
+  for (const hair of ['Crop', 'Sweep'] as const) {
+    const a = source.geometry(hair), b = decoded.geometry(hair)
+    assert.deepEqual(b.index!.array, a.index!.array)
+    for (const [name, attr] of Object.entries(a.attributes))
+      assert.deepEqual(b.attributes[name].array, attr.array, hair + ' ' + name)
+  }
+  await assert.rejects(readAthlete(new Response(packed.subarray(0, -1))))
+  await assert.rejects(readAthlete(new Response(gzipSync('{"version":2}'))), /Unknown footballer format/)
+})
+
+test('the fitted skin keeps its four weights and both variants at match detail levels',async()=>{
+  const {geometry} = await athlete
+  await ready
+  for (const haircut of ['Crop','Sweep'] as const) {
+    const source = geometry(haircut)
+    for (const detail of ['close','middle','tactical'] as const) {
+      const mesh = simplify(source,detail)
+      assert(mesh.index!.count/3 <= {close:12000,middle:6000,tactical:2300}[detail])
+      const {skinIndex,skinWeight,position} = mesh.attributes
+      for (let i=0;i<position.count;i++) {
+        let sum = 0
+        for (let j=0;j<4;j++) {
+          assert(skinIndex.array[4*i+j]<22)
+          sum += skinWeight.array[4*i+j]
+        }
+        assert(Math.abs(1-sum)<.0003)
+      }
+    }
+  }
+})
+
+test('all ten gestures have two feet and a complete pose at Focus',async()=>{
+  const {library} = await athlete
+  const cases: [string,Partial<MatchEvent>,number,number,number,number][] = [
+    ['InsidePass',{},0,1,0,0], ['CurvePass',{},0,1,1,0], ['OutsidePass',{},0,1,-1,0],
+    ['PowerShot',{action:'shoot'},0,1,0,0], ['Chip',{},0,1,0,.4], ['Volley',{},.2,1,0,.1],
+    ['Cushion',{kind:'touch'},0,.05,0,0], ['Carry',{action:'carry'},0,.5,0,0],
+    ['InsideCut',{kind:'touch'},0,.1,.3,0], ['SoleDrag',{kind:'touch'},0,-.3,0,0],
+  ]
+  for (const [name,info,height,dx,dy,z] of cases) {
+    for (const left of [false,true]) {
+      assert.equal(technique({...event,...info},0,left,height,{x:ball.x+dx,y:left?dy:-dy,z}),name)
+      const take = library.clips[name+(left?'_L':'_R')]
+      const length = take.rotations.length/(4*library.bones.length)
+      assert(Number.isInteger(length) && take.focus>0 && take.focus<length-1)
+    }
+  }
+})
+
+test('only a resolved boot triggers a pose, with no root travel or seek history',async()=>{
+  const {geometry,library} = await athlete
+  const motion = parseMovements(Uint8Array.from(readFileSync('public/motion/actions.bin')).buffer)
+  const mirrored = leftFooted(motion)
+  const {joints,skeleton} = createSkeleton()
+  const mesh = new SkinnedMesh(geometry('Crop'))
+  mesh.add(joints.Hips)
+  mesh.bind(skeleton)
+  const actor = new Animator({mesh,joints},makeClips(motion),makeClips(mirrored,['Kick'])[0])
+  const frames = [0,1].map(tick=>({tick,players:[runner],boots:[{x:.4,y:0,plant:1 as const,phase:0,swing:10}],ball}))
+  const events = [{...event,action:'shoot' as const}]
+  const reach = contacts(runner.id,frames,{events,radius:displayRadius})
+  const sample = (time: number) => {
+    const p: MatchPose = initialWorld(motion).player
+    p.facing = 0
+    const left = reach(time,p,motion,mirrored)
+    return {p,left}
+  }
+  const cue = performances(library,runner.id,frames,events,time=>sample(time).p.contact?.foot)
+  assert.equal(performances(library,runner.id,frames,events,()=>undefined)(event.time),undefined)
+  assert.equal(cue(event.time)?.take,library.clips.PowerShot_L)
+  const pose = (time: number,enabled = true) => {
+    const {p,left} = sample(time)
+    actor.pose(p,ball,left,enabled ? cue(time) : undefined)
+    assert.deepEqual(mesh.position.toArray(),[0,0,0])
+    return joints.LeftArm.quaternion.clone()
+  }
+  const baseline = pose(event.time,false), focus = pose(event.time)
+  assert(focus.angleTo(baseline)>.05)
+  const vertex = new Vector3(), centre = new Vector3(ball.x,displayRadius,ball.y)
+  const position = mesh.geometry.attributes.position
+  let gap = Infinity
+  for (let i=0;i<position.count;i++) {
+    if (position.getY(i)>.13 || position.getX(i)<0) continue
+    mesh.getVertexPosition(i,vertex).applyMatrix4(mesh.matrixWorld)
+    gap = Math.min(gap,vertex.distanceTo(centre)-displayRadius)
+  }
+  assert(Math.abs(gap)<.015)
+  pose(.7)
+  assert(focus.angleTo(pose(event.time))<1e-6)
+  actor.dispose()
+})

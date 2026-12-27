@@ -500,22 +500,53 @@ await withBrowser(async page => {
     await page.waitForSelector('#play')
     assert.equal(Number(await seek.inputValue()), linked)
 
-    // Isolate the expected console error from the clean viewer checks.
+    // Isolate expected failures. Successful starts still use the real worker.
     const broken = await page.context().browser().newPage({ baseURL: new URL(page.url()).origin })
     await broken.addInitScript(() => {
+      const failure = new URLSearchParams(location.search).get('failure')
+      window.attempts = []
       window.Worker = class extends Worker {
-        postMessage() { this.dispatchEvent(new MessageEvent('messageerror')) }
+        postMessage(setup) {
+          const attempt = window.attempts.push(this)
+          if (failure === 'recover' && attempt === 2) return super.postMessage(setup)
+          if (failure === 'partial') {
+            this.addEventListener('message', () => this.dispatchEvent(new Event('error')), { once: true })
+            return super.postMessage(setup)
+          }
+          if (failure === 'message') return this.dispatchEvent(new MessageEvent('messageerror'))
+          if (failure === 'runtime') return this.dispatchEvent(new ErrorEvent('error', { message: 'Worker crashed' }))
+          if (failure === 'simulation')
+            return this.dispatchEvent(new MessageEvent('message', { data: { error: 'Simulation failed' } }))
+          if (failure === 'setup' || (failure === 'retrySetup' && attempt === 2)) throw new Error('Setup failed')
+          this.dispatchEvent(new Event('error'))
+          // A late error from the replaced worker must not kill its successor.
+          if (failure === 'recover') this.dispatchEvent(new MessageEvent('messageerror'))
+        }
         terminate() {
-          window.stopped = true
+          this.stopped = true
           super.terminate()
         }
       }
     })
-    await broken.goto('/eleven.html?seed=' + fixture.seed)
-    await broken.getByRole('alert').waitFor()
-    assert.equal(await broken.getAttribute('#match', 'data-state'), 'failed')
-    assert.match(await broken.textContent('#loading'), /Reload/)
-    assert(await broken.evaluate(() => window.stopped))
+    const link = '/eleven.html?seed=' + otherSeed + '&tick=' + linked + '&failure='
+    await broken.goto(link + 'recover')
+    await broken.waitForSelector('#play')
+    assert.deepEqual(await broken.evaluate(() => window.attempts.map(w => !!w.stopped)), [true, false])
+    assert.equal(await broken.getAttribute('#match', 'data-state'), 'paused')
+    assert.equal(Number(await broken.inputValue('#seek')), linked)
+    assert.equal(await broken.locator('#player option').count(), 22)
+    for (const [failure, attempts, message] of [
+      ['message', 1, /Reload/], ['runtime', 1, /Worker crashed/], ['simulation', 1, /Simulation failed/],
+      ['partial', 1, /could not load/], ['twice', 2, /could not load/],
+      ['setup', 1, /Setup failed/], ['retrySetup', 2, /Setup failed/],
+    ]) {
+      await broken.goto(link + failure)
+      await broken.getByRole('alert').waitFor()
+      assert.equal(await broken.getAttribute('#match', 'data-state'), 'failed')
+      assert.match(await broken.textContent('#loading'), message)
+      assert.deepEqual(await broken.evaluate(() => window.attempts.map(w => w.stopped)), Array(attempts).fill(true))
+      if (failure === 'partial') assert.equal(await broken.locator('#player option').count(), 22)
+    }
     await broken.close()
   }
 }, { width: 1280, height: 800 }, { previewMode: built ? 'match' : undefined })

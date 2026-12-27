@@ -3,8 +3,8 @@ import test from 'node:test'
 import { OFFSET } from '../src/possession.ts'
 import { TICK_HZ } from '../src/types.ts'
 import { makeSensor, type SensorMemory } from '../src/small-match/perception/sight.ts'
-import { makeBrain } from '../src/small-match/player.ts'
-import type { Runner, Sight, Support } from '../src/small-match/model.ts'
+import { makeBrain, playerMemory } from '../src/small-match/player.ts'
+import type { Belief, Runner, Sight, Support } from '../src/small-match/model.ts'
 
 const support: Support = ({ self }) => ({
   action: 'cover', facing: self.facing, target: { x: self.x, y: self.y }, swing: 0, reason: 'Cover.'
@@ -39,6 +39,39 @@ test('motion comes only from successive sightings and hidden truth cannot refres
   const lost = look({ ...blocked, tick: 2 * TICK_HZ })
   assert.equal(lost.ball, undefined)
   assert.deepEqual(lost.others.map(p => p.id), ['screen'])
+})
+
+test('refreshing a sighting replaces both records in caller and restored memory', () => {
+  const me = player('me', 0)
+  const memory = playerMemory()
+  makeSensor(memory.sensor)(scene(me, 4, [player('a', 2)]))
+  for (const saved of [memory, structuredClone(memory)]) {
+    const last = Object.freeze(saved.sensor.runners.get('a')!)
+    Object.freeze(last.seen)
+    const next = scene(me, 4, [player('a', 2.25)], 1)
+    if (saved === memory) makeSensor(saved.sensor)(next)
+    else makeBrain(support)(saved)(next)
+    const current = saved.sensor.runners.get('a')!
+    assert.notEqual(current, last)
+    assert.notEqual(current.seen, last.seen)
+    assert.equal(current.seen.vx, 5)
+  }
+})
+
+test('private sightings refresh changed runners without sharing records with a policy', () => {
+  const views: Belief[] = []
+  const decide = makeBrain(support, { record: view => views.push(view) })()
+  const me = player('me', 0)
+  const first = Object.freeze(player('a', 2, 1))
+  const next = Object.freeze({ ...player('a', 2.25, .5, 1), number: 1, keeper: true })
+  decide(scene(me, 4, [first]))
+  Object.freeze(views[0].others[0])
+  decide(scene(me, 4, [next], 1))
+  assert.deepEqual(views[0].others[0], { ...first, age: 0 })
+  assert.deepEqual(views[1].others[0], { ...next, vx: 5, vy: -10, age: 0 })
+  views[1].others[0].x = 99
+  decide(scene(me, 4, [], 2))
+  assert.deepEqual(views[2].others[0], { ...next, x: 2.5, y: 0, vx: 5, vy: -10, age: 1 / TICK_HZ })
 })
 
 test('private runner order survives edited tracks and a consumer changing its view', () => {

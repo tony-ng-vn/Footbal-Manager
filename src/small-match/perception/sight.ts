@@ -51,12 +51,14 @@ export type SensorMemory = {
 // A higher cosine threshold narrows peripheral vision at speed.
 export const viewCutoff = (peripheral: number, speed: number) => -.35 + peripheral + .07 * speed
 
-export function makeSensor(memory: SensorMemory = { runners: new Map() }, peripheral = 0,
+export function makeSensor(memory: Partial<SensorMemory> = {}, peripheral = 0,
     gaze?: { direction?: number }): (sight: Sight) => Belief {
   if (!Number.isFinite(peripheral)) throw new RangeError('Invalid peripheral offset')
+  // A caller can retain or replace any track in a supplied map. Only reuse our own.
+  let local: Map<string, Track<Runner>> | undefined
   let sortedIds: string[] = []
   return ({ tick, self, others, ball: raw, ballHeight, holder, heldFor, restart, contactAt, justTouched, recovering, restrictedPlayer }) => {
-    const { runners } = memory
+    const runners = memory.runners ?? (local ??= new Map())
     // A displacement spanning a felt impact mixes incoming and outgoing motion.
     if (contactAt !== undefined && contactAt !== memory.contactAt) {
       memory.contactAt = contactAt
@@ -86,8 +88,20 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
     for (const p of others) {
       if (!visible(p)) continue
       const { id, team, number, keeper, facing } = p
-      const { x, y, vx, vy } = measured(p, tick, runners.get(id))
-      runners.set(id, { tick, seen: { id, team, number, keeper, facing, x, y, vx, vy } })
+      const last = runners.get(id)
+      const { x, y, vx, vy } = measured(p, tick, last)
+      if (runners === local && last) {
+        last.tick = tick
+        const { seen } = last
+        seen.team = team
+        seen.number = number
+        seen.keeper = keeper
+        seen.facing = facing
+        seen.x = x
+        seen.y = y
+        seen.vx = vx
+        seen.vy = vy
+      } else runners.set(id, { tick, seen: { id, team, number, keeper, facing, x, y, vx, vy } })
     }
     const belief: Belief = { tick, self: { ...self }, justTouched, recovering, restrictedPlayer, others: [] }
     // Only the observer knows their own sprint curve. Every other outfielder

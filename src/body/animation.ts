@@ -1,5 +1,6 @@
 import { AnimationAction, AnimationClip, AnimationMixer, Bone, LoopOnce, MathUtils, type Object3D, Quaternion,
   QuaternionKeyframeTrack, SkinnedMesh, Vector3, VectorKeyframeTrack } from 'three'
+import { applyPerformance, type Performance } from './techniques.ts'
 import { soleHeight, toeAdjustment } from './boots.ts'
 import type { Point } from './controller.ts'
 import type { MatchPose } from './contacts.ts'
@@ -137,7 +138,7 @@ export class Animator {
     this.mesh.updateMatrixWorld(true)
   }
 
-  pose(p: MatchPose, ball?: Point, left = false) {
+  pose(p: MatchPose, ball?: Point, left = false, performance?: Performance) {
     this.restore()
     if (this.review) {
       this.review.stop()
@@ -191,6 +192,7 @@ export class Animator {
       LeftArm.rotateZ(.26*brace+.11*drive)
       RightArm.rotateZ(-.26*brace-.11*drive)
     }
+    if (performance) applyPerformance(this.joints,performance)
     const lean = Math.atan(p.turnRate*p.speed/9.81)*.23
     Spine1.rotateZ(lean*.56)
     Spine2.rotateZ(lean*.44)
