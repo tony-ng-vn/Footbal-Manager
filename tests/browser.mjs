@@ -266,6 +266,26 @@ await withBrowser(async page => {
   assert.equal(await page.getAttribute('#now','aria-pressed'), 'true')
   await page.locator('#timeline').press('End')
   assert.match(await page.textContent('#status'), /#3 has kept/)
+  // Waiting is an override at epoch 1, then the model choice at epoch 55.
+  await page.click('#wait')
+  assert.match(await page.textContent('#branch'), /^Override/)
+  const replayUpdates = await page.evaluateHandle(() => {
+    const ctx = document.querySelector('#field').getContext('2d')
+    const fill = ctx.fillRect.bind(ctx)
+    const table = document.querySelector('#log table')
+    let painted = false
+    ctx.fillRect = (...args) => { painted = true; fill(...args) }
+    return () => ({ painted, replaced: !table.isConnected })
+  })
+  await page.click('#best')
+  assert.match(await page.textContent('#branch'), /^Model/)
+  assert.deepEqual(await replayUpdates.evaluate(read => read()), {painted:false, replaced:false})
+  await page.click('#next')
+  assert.deepEqual(await replayUpdates.evaluate(read => read()), {painted:true, replaced:true})
+  // Reassigning even the same width discards the canvas backing store.
+  const pitch = page.locator('#field')
+  await pitch.evaluate(canvas => { canvas.width = canvas.width })
+  assert.equal(await pitch.evaluate(canvas => canvas.getContext('2d').getImageData(0,0,1,1).data[3]), 255)
   // Same opening, new evidence. The controller must be able to revise its plan.
   await page.goto('/?experiment=002&seed=110719')
   await page.waitForFunction(() => window.__MATCH__)

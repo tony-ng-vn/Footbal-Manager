@@ -14,6 +14,7 @@ const shirt = (id:string) => '#' + id.split('-')[1]
 const table = (rows:string[][]) => '<table>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table>'
 const seed = input('seed'), epoch = input('epoch'), timeline = input('timeline'), speed = input('velocity')
 const unit = el('unit') as HTMLSelectElement
+const field = el('field') as HTMLCanvasElement
 for (let i=0; i<16; i++) unit.add(new Option(String(i+1),String(i)))
 let runs: Sample[][], x: number[], selected: number, branch: number, tick = 0
 let playing = 0, training = 0
@@ -105,10 +106,17 @@ function show(i:number,t = 0) {
   draw(t)
 }
 
+let displayed: Sample | undefined
 function draw(t:number) {
   tick = Math.max(0, Math.min(t,last()))
   timeline.value = String(tick)
   const sample = current()[tick]
+  text('branch',(branch===selected?'Model':'Override')+'　/　'+choices[branch])
+  input('prev').disabled = tick===0
+  input('next').disabled = input('event').disabled = tick===last()
+  // Each simulation records a fresh sample per timing and tick. A new epoch
+  // can make an override the model choice while leaving that sample unchanged.
+  if (sample === displayed) return
   const {decisions,touches,control,ball} = sample
   const touch = touches.at(-1)
   const passer = decisions.find(d=>d.seen.self.id==='home-8')!
@@ -119,19 +127,17 @@ function draw(t:number) {
     : '#8 approaches the ball. A pass requires boot contact.'
   text('status',phase+' Ball speed '+Math.hypot(ball.velocity.x,ball.velocity.y,ball.velocity.z).toFixed(2)+' m/s.')
   text('time','Tick '+tick+'　·　'+(tick/TICK_HZ).toFixed(2)+' s')
-  text('branch',(branch===selected?'Model':'Override')+'　/　'+choices[branch])
-  input('prev').disabled = tick===0
-  input('next').disabled = input('event').disabled = tick===last()
   const defender = decisions.find(d=>d.seen.self.id==='away-3')!
   text('defender','#3 · '+(defender.intent.action==='run'?'Continuing the initial run': 'Responding to play')+' · '+defender.intent.action)
   el('log').innerHTML = table(decisions.map(({seen,intent})=>[shirt(seen.self.id),intent.action,
     Math.hypot(seen.self.vx,seen.self.vy).toFixed(2)+' m/s']))+
     table(touches.map(c=>[c.time.toFixed(3)+' s',shirt(c.player),c.before.toFixed(2)+' → '+c.after.toFixed(2)+' m/s']))
   pitch(sample)
+  displayed = sample
 }
 
 function pitch({ frame, decisions }:Sample) {
-  const c = (el('field') as HTMLCanvasElement).getContext('2d')!
+  const c = field.getContext('2d')!
   const scale = 1440/width
   const X = (x:number)=>720+x*scale, Y = (y:number)=>360+y*scale
   c.fillStyle='#16604b'
@@ -181,6 +187,11 @@ function pitch({ frame, decisions }:Sample) {
   c.strokeStyle='#0c1615'
   c.stroke()
 }
+
+// Restoring the context or setting a canvas dimension clears its pixels.
+const repaint = () => pitch(current()[tick])
+field.addEventListener('contextrestored', repaint)
+new MutationObserver(repaint).observe(field, {attributeFilter:['width','height']})
 
 button('play',()=>{
   if (playing) return stop()
