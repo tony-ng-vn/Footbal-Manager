@@ -314,6 +314,25 @@ const scrub=el('scrub') as HTMLInputElement
 trace.hidden=cloud
 trace.open=!cloud && location.search.includes('trace')
 let follow=true
+let curves:ReturnType<typeof traceCurves>|undefined
+function traceCurves(){
+  const steps=history.length
+  const x=(j:number)=>10+580*j/Math.max(1,steps-1)
+  const plots=Array.from(trace.querySelectorAll('canvas'),(canvas,i)=>{
+    const key=(['loss','gradient','after'] as const)[i]
+    const values=history.map(u=>u[key])
+    const min=Math.min(...values,0),max=Math.max(...values,0)
+    const y=(value:number)=>110-100*(value-min)/(max-min||1)
+    const path=new Path2D()
+    values.forEach((value,j)=>path.lineTo(x(j),y(value)))
+    const c=canvas.getContext('2d')!
+    c.strokeStyle=['#ffd24e','#83baff','#caff83'][i]
+    c.lineWidth=3
+    c.fillStyle='white'
+    return {c,path,key,y}
+  })
+  return {steps,x,plots}
+}
 function display(index:number){
   if(!history.length || !trace.open) return
   index=Math.min(history.length-1,Math.max(0,index))
@@ -327,23 +346,15 @@ function display(index:number){
   el('weight').textContent=f(u.before)+' → '+f(u.after)
   el('sample').textContent='First of '+u.batch+'   ·   p = σ('+f(u.z)+') = '+f(u.p)+'   ·   y = '+u.y+'   ·   h = '+f(u.h)
   el('adam').textContent='Adam   ·   m̂ = '+f(u.mean)+'   ·   v̂ = '+u.square.toPrecision(4)+'   ·   Δw = '+f(u.after-u.before)
-  trace.querySelectorAll('canvas').forEach((canvas,i)=>{
-    const values=history.map(r=>[r.loss,r.gradient,r.after][i])
-    const min=Math.min(...values,0),max=Math.max(...values,0)
-    const x=(j:number)=>10+580*j/Math.max(1,values.length-1)
-    const y=(j:number)=>110-100*(values[j]-min)/(max-min||1)
-    const c=canvas.getContext('2d')!
+  // Local updates only append. Scrubbing moves the markers on the same curves.
+  if(curves?.steps!==history.length) curves=traceCurves()
+  for(const {c,path,key,y} of curves.plots){
     c.clearRect(0,0,600,120)
+    c.stroke(path)
     c.beginPath()
-    values.forEach((_,j)=>c.lineTo(x(j),y(j)))
-    c.strokeStyle=['#ffd24e','#83baff','#caff83'][i]
-    c.lineWidth=3
-    c.stroke()
-    c.beginPath()
-    c.arc(x(index),y(index),8,0,Math.PI*2)
-    c.fillStyle='white'
+    c.arc(curves.x(index),y(u[key]),8,0,Math.PI*2)
     c.fill()
-  })
+  }
 }
 function selectStep(i:number){follow=false;display(i)}
 scrub.oninput=()=>selectStep(scrub.valueAsNumber-1)
@@ -351,7 +362,10 @@ el('first').onclick=()=>selectStep(0)
 el('minus').onclick=()=>selectStep(scrub.valueAsNumber-2)
 el('plus').onclick=()=>selectStep(scrub.valueAsNumber)
 el('follow').onclick=()=>{follow=true;display(history.length-1)}
-trace.ontoggle=()=>display(follow?history.length-1:scrub.valueAsNumber-1)
+trace.ontoggle=()=>{
+  if(trace.open) display(follow?history.length-1:scrub.valueAsNumber-1)
+  else curves=undefined
+}
 const local=fit(u=>history.push(u))
 let firstUpdateAt=0
 let sampling:MessageChannel|undefined
