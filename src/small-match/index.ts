@@ -35,9 +35,27 @@ export function watch(seed: number, seconds = 60, options: Options = {}) {
 
 /** @internal Keep visible shirts in observation order. The rig also needs gaze and ball memory. */
 export function watchForView(seed: number, seconds = 60, options: Options = {}) {
-  return record(seed, seconds, options, b => ({
-    self: { id: b.self.id }, gaze: b.gaze, ball: b.ball, restart: b.restart,
-    recovering: b.recovering, restrictedPlayer: b.restrictedPlayer,
-    others: b.others.filter(p => !p.age).map(({ team, number, age }) => ({ team, number, age })),
-  }))
+  type Shirt = Readonly<Pick<Belief['others'][number], 'team' | 'number' | 'age'>>
+  // Share only immutable labels within this replay. Each observer keeps their own memory.
+  const players = new Map<string, Readonly<{ id: string }>>()
+  const groups = new Map<string, readonly Shirt[]>()
+  return record(seed, seconds, options, b => {
+    const { id } = b.self
+    let self = players.get(id)
+    if (!self) {
+      self = Object.freeze({ id })
+      players.set(id, self)
+    }
+    const visible = b.others.filter(p => !p.age)
+    const key = visible.map(p => p.team + ':' + p.number).join(',')
+    let others = groups.get(key)
+    if (!others) {
+      others = Object.freeze(visible.map(({ team, number, age }) => Object.freeze({ team, number, age })))
+      groups.set(key, others)
+    }
+    return {
+      self, gaze: b.gaze, ball: b.ball, restart: b.restart,
+      recovering: b.recovering, restrictedPlayer: b.restrictedPlayer, others,
+    }
+  })
 }
