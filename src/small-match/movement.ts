@@ -125,7 +125,18 @@ function placeBoot(p: Runner, gait: Omit<Boot, 'x' | 'y'>, facingX: number, faci
 }
 
 export function motor(supplied?: Legs): ReturnType<Motor> {
-  const legs: Legs = supplied ?? new Map()
+  return makeMotor(supplied ?? new Map(), !supplied)
+}
+
+export function forecastMotor(id: string, boot: Boot): ReturnType<Motor> {
+  // Copy only the observed gait into the motor's private field order.
+  const { phase, plant, swing, preparationSteps } = boot
+  const legs: Legs = new Map()
+  legs.set(id, { phase, plant, preparationSteps: preparationSteps ?? 0, swing })
+  return makeMotor(legs, true)
+}
+
+function makeMotor(legs: Legs, ownGait: boolean): ReturnType<Motor> {
   // Collisions change velocity but not facing. Refill each slot from the current roster before every pass.
   const steps: Step[] = []
   return (players, intents, pitch) => {
@@ -144,6 +155,6 @@ export function motor(supplied?: Legs): ReturnType<Motor> {
       steer(p, intents[i], step)
     }
     collide(players, fastest, pitch)
-    return players.map((p, i) => advance(p, intents[i], steps[i], !supplied))
+    return players.map((p, i) => advance(p, intents[i], steps[i], ownGait))
   }
 }

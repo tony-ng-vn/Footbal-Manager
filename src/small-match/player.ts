@@ -1,7 +1,7 @@
 import { respond, type Response } from './keeper.ts'
 import { distribute } from './distribution.ts'
 import { estimateBall, rollingBall, type Sample } from './perception/ball.ts'
-import { bootAt, motor } from './movement.ts'
+import { bootAt, forecastMotor, motor } from './movement.ts'
 import { stepBall, stopsShort } from './rules/contact.ts'
 import { sin, cos, atan2, angle, wrap } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
@@ -172,8 +172,7 @@ const stopAtStrike = (touches: readonly Contact[]) => touches.some(isStrike)
 
 export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: Options = {}, boot?: Boot, estimate?: PhysicalBall) {
   const players = [{ ...self }]
-  const move = motor(boot && new Map([[self.id, { phase: boot.phase, plant: boot.plant,
-    swing: boot.swing, preparationSteps: boot.preparationSteps ?? 0 }]]))
+  const move = boot ? forecastMotor(self.id, boot) : motor()
   const spent = new Set<number>()
   // The ball at the impulse can differ from the state at the end of this step.
   const stop = kick.action === 'shoot' || (kick.action === 'pass' && self.physical?.passSpeed) ? stopAtStrike : undefined
