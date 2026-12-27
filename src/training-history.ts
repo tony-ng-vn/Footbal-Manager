@@ -47,45 +47,73 @@ function watchReplacement({ url, page = document }: Monitor, live: Live, replace
   }
 }
 
-async function fetchHistory(url: string, range: string, live: Live, prefix?: string, monitor?: Monitor) {
+async function downloadJson(
+  url: string, owner: AbortSignal, options: { headers?: Headers, status?: number, onChunk?: () => void },
+) {
+  owner.throwIfAborted()
   const request = new AbortController()
-  let replaced = false
-  const check = monitor && watchReplacement(monitor, live, () => {
-    replaced = true
-    request.abort()
-  })
+  const signal = AbortSignal.any([owner, request.signal])
   let timer: ReturnType<typeof setTimeout> | undefined
   // Bound silence before headers and between chunks, even on a long reconnect.
   function progress() {
     clearTimeout(timer)
-    timer = setTimeout(() => request.abort(new DOMException('History stalled', 'TimeoutError')), 5000)
+    timer = setTimeout(() => request.abort(new DOMException('Download stalled', 'TimeoutError')), 5000)
   }
 
   progress()
   try {
-    const headers = new Headers({ 'X-Training-Epochs': range })
-    if (prefix) headers.set('X-Training-Prefix', prefix)
-    const response = await fetch(url, { cache: 'no-store', signal: request.signal, headers })
-    if (!response.ok || !response.body) {
+    const response = await fetch(url, { cache: 'no-store', signal, headers: options.headers })
+    const ok = options.status === undefined ? response.ok : response.status === options.status
+    if (!ok || !response.body) {
       request.abort()
-      throw new Error('History unavailable')
+      throw new Error('Download unavailable')
     }
     progress()
     const body = response.body.pipeThrough(new TransformStream({
       transform(chunk, output) {
         if (chunk.byteLength) {
           progress()
-          check?.progress()
+          options.onChunk?.()
         }
         output.enqueue(chunk)
       },
-    }))
+    }), { signal })
     const data = await new Response(body).json()
-    if (!replaced) return data
-  } catch (error) {
-    if (!replaced) throw error
+    signal.throwIfAborted()
+    return data
   } finally {
     clearTimeout(timer)
+  }
+}
+
+// History has a poll loop. A manually opened update gets one more attempt
+// only for a failed transfer, never for an HTTP error or invalid JSON.
+export async function readUpdate(epoch: number, signal: AbortSignal, view: Pick<HTMLDetailsElement, 'open'>) {
+  function load() {
+    // Closing changes open immediately, before the queued toggle aborts the signal.
+    if (!view.open) throw new DOMException('Update view closed', 'AbortError')
+    return downloadJson('/updates/' + epoch, signal, { status: 200 })
+  }
+  try {
+    return await load()
+  } catch (error) {
+    signal.throwIfAborted()
+    if (!(error instanceof TypeError || error instanceof DOMException && error.name === 'TimeoutError')) throw error
+    return load()
+  }
+}
+
+async function fetchHistory(url: string, range: string, live: Live, prefix?: string, monitor?: Monitor) {
+  const replacement = new AbortController()
+  const check = monitor && watchReplacement(monitor, live, () => replacement.abort())
+  try {
+    const headers = new Headers({ 'X-Training-Epochs': range })
+    if (prefix) headers.set('X-Training-Prefix', prefix)
+    const data = await downloadJson(url, replacement.signal, { headers, onChunk: check?.progress })
+    if (!replacement.signal.aborted) return data
+  } catch (error) {
+    if (!replacement.signal.aborted) throw error
+  } finally {
     check?.stop()
   }
 }

@@ -2,7 +2,65 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { createHistoryRange } from '../tools/history-range.ts'
-import { readHistory } from '../src/training-history.ts'
+import { readHistory, readUpdate } from '../src/training-history.ts'
+
+test('an update retries a broken body once, without retrying HTTP or JSON errors', async t => {
+  const read = () => readUpdate(7, new AbortController().signal, { open: true })
+  let attempts = 0
+  let reply = () => new Response(new ReadableStream({
+    start(body) { body.error(new TypeError('disconnected')) },
+  }))
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    assert.equal(url, '/updates/7')
+    attempts++
+    return attempts === 1 ? reply() : Response.json({ id: 'run' })
+  })
+  assert.deepEqual(await read(), { id: 'run' })
+  assert.equal(attempts, 2)
+  for (reply of [() => new Response('{}', { status: 404 }), () => new Response('{')]) {
+    attempts = 0
+    await assert.rejects(read())
+    assert.equal(attempts, 1)
+  }
+})
+
+test('an update bounds silence on both attempts, before headers and between chunks', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const signals: AbortSignal[] = []
+  t.mock.method(globalThis, 'fetch', async (_: string, options: RequestInit) => {
+    const signal = options.signal!
+    signals.push(signal)
+    if (signals.length === 1) return new Promise((_, reject) => {
+      signal.onabort = () => reject(signal.reason)
+    })
+    return new Response(new ReadableStream({
+      start(body) { body.enqueue(new TextEncoder().encode('{')) },
+    }))
+  })
+  const rejected = assert.rejects(readUpdate(1, new AbortController().signal, { open: true }), { name: 'TimeoutError' })
+  t.mock.timers.tick(5000)
+  await setImmediate()
+  assert.equal(signals.length, 2)
+  assert.equal(signals[1].aborted, false)
+  t.mock.timers.tick(5000)
+  await rejected
+  assert.equal(signals.length, 2)
+  assert(signals.every(signal => signal.aborted))
+})
+
+for (const action of ['close', 'replace']) {
+  test('a failed transfer cannot retry after ' + action, async t => {
+    const request = new AbortController()
+    const view = { open: true }
+    const fetch = t.mock.method(globalThis, 'fetch', async () => {
+      if (action === 'close') view.open = false
+      else request.abort()
+      throw new TypeError('disconnected')
+    })
+    await assert.rejects(readUpdate(1, request.signal, view), { name: 'AbortError' })
+    assert.equal(fetch.mock.callCount(), 1)
+  })
+}
 
 test('a long visible download rechecks on progress without overlapping or rejecting an append', async t => {
   const page = Object.assign(new EventTarget(), { hidden: false })

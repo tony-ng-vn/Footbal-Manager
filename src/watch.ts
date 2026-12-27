@@ -120,9 +120,8 @@ batchView.ontoggle=async()=>{
       el('stepLabel').textContent='Loading…'
       batchSlider.disabled=btn('less').disabled=btn('more').disabled=mathView.hidden=true
       el('stepsCurve').style.visibility='hidden'
-      const response=await fetch('/updates/'+n,{cache:'no-store',signal})
-      if(response.status!==200) throw Error()
-      const data=await response.json()
+      const {readUpdate}=await import('./training-history.ts')
+      const data=await readUpdate(n,signal,batchView)
       if(signal.aborted || !batchView.open) return
       if(!id || data?.id!==id || snapshots[n]?.epoch!==n || (data.epoch!==undefined && data.epoch!==n) ||
         !Number.isFinite(data.lr) || data.lr<=0 || !completeBatches(data.batches,snapshots[n])) throw Error()
