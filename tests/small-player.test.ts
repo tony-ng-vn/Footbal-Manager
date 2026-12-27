@@ -97,6 +97,33 @@ test('private runner order survives edited tracks and a consumer changing its vi
   assert.equal(memory.runners.size, 0)
 })
 
+test('switching runner maps preserves private sightings and expires shared tracks by key', () => {
+  const memory: Partial<SensorMemory> = {}
+  const look = makeSensor(memory)
+  const me = player('me', 0)
+  const view = (tick: number, others: Runner[] = []) => look(scene(me, -4, others, tick)).others
+  const first = view(2, [player('b', 2), player('a', 1, 1)])
+  first.reverse()[0].id = 'changed'
+  assert.deepEqual(view(3).map(p => p.id), ['a', 'b'])
+
+  const shared = new Map([
+    ['old', { tick: 0, seen: player('a', 4) }],
+    ['a', { tick: 4, seen: player('z', 5) }],
+  ])
+  memory.runners = shared
+  assert.deepEqual(view(4).map(p => p.id), ['a', 'z'])
+  shared.set('a', { tick: 5, seen: player('z', 6) })
+  assert.deepEqual(view(5).map(p => p.x), [4, 6])
+  const limit = 1.5 * TICK_HZ
+  assert.deepEqual(view(limit + 1).map(p => p.id), ['z'])
+  assert.deepEqual([...shared.keys()], ['a'])
+
+  delete memory.runners
+  assert.deepEqual(view(limit + 2).map(p => p.id), ['a', 'b'])
+  assert.deepEqual(view(limit + 3), [])
+  assert.deepEqual(view(limit + 4, [player('a', 8)]).map(p => p.x), [8])
+})
+
 test('a fresh restart clears previous sightings even with the same number of visible players', () => {
   const look = makeSensor()
   const me = player('me', 0)
