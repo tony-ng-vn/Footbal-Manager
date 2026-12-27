@@ -437,7 +437,35 @@ await withBrowser(async page => {
     await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=0&camera=Wide#resume')
     await page.waitForSelector('#play')
     await page.selectOption('#speed', '32')
-    await page.click('#play')
+    // A paused link can sleep before the worker finishes. A resize must still
+    // redraw once, then leave the next frame for Play to request.
+    const wake = await page.evaluate(async () => {
+      const frame = window.requestAnimationFrame, previous = window.world.onAfterRender
+      let requests = 0, draws = 0
+      window.requestAnimationFrame = callback => { requests++; return frame(callback) }
+      window.world.onAfterRender = () => draws++
+      await new Promise(frame)
+      const paused = requests
+      window.dispatchEvent(new Event('resize'))
+      window.dispatchEvent(new Event('resize'))
+      await new Promise(frame)
+      const resized = draws
+      // Play can arrive after the browser has timestamped the next frame.
+      // Only the 25 ms after Play count, or 16 ticks at 32x.
+      let next
+      window.requestAnimationFrame = callback => { next = callback }
+      const click = performance.now()
+      performance.now = () => click
+      document.querySelector('#play').click()
+      delete performance.now
+      next(click - 10)
+      const stale = draws - resized
+      window.requestAnimationFrame = frame
+      next(click + 25)
+      window.world.onAfterRender = previous
+      return { paused, requests, resized, stale, tick: document.querySelector('#seek').valueAsNumber }
+    })
+    assert.deepEqual(wake, { paused: 0, requests: 1, resized: 1, stale: 0, tick: 16 })
     await page.waitForFunction(tick => document.querySelector('#seek').valueAsNumber === tick, stripTicks)
     const renders = await page.evaluate(async () => {
       let count = 0
