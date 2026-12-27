@@ -6,6 +6,8 @@ import { outfieldRun, type Belief, type Point, type Runner, type Sight } from '.
 type Motion = Point & { vx: number, vy: number }
 type Track<T> = { tick: number, seen: T }
 
+const byId = (a: Runner, b: Runner) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+
 function measured(p: Point, tick: number, last?: Track<Motion>): Motion {
   const seconds = last ? (tick - last.tick) / TICK_HZ : 0
   // Do not interpret a long gap or an official repositioning as a run.
@@ -56,7 +58,7 @@ export function makeSensor(memory: Partial<SensorMemory> = {}, peripheral = 0,
   if (!Number.isFinite(peripheral)) throw new RangeError('Invalid peripheral offset')
   // A caller can retain or replace any track in a supplied map. Only reuse our own.
   let local: Map<string, Track<Runner>> | undefined
-  let sortedIds: string[] = []
+  let ordered: Track<Runner>[] | undefined
   return ({ tick, self, others, ball: raw, ballHeight, holder, heldFor, restart, contactAt, justTouched, recovering, restrictedPlayer }) => {
     const runners = memory.runners ?? (local ??= new Map())
     // A displacement spanning a felt impact mixes incoming and outgoing motion.
@@ -66,7 +68,10 @@ export function makeSensor(memory: Partial<SensorMemory> = {}, peripheral = 0,
       memory.samples = undefined
     }
     let { ball } = memory
-    if (restart && !memory.restarting) runners.clear()
+    if (restart && !memory.restarting) {
+      runners.clear()
+      ordered = undefined
+    }
     memory.restarting = !!restart
     const direction = gaze?.direction ?? self.facing
     const fx = cos(direction), fy = sin(direction)
@@ -101,28 +106,36 @@ export function makeSensor(memory: Partial<SensorMemory> = {}, peripheral = 0,
         seen.y = y
         seen.vx = vx
         seen.vy = vy
-      } else runners.set(id, { tick, seen: { id, team, number, keeper, facing, x, y, vx, vy } })
+      } else {
+        runners.set(id, { tick, seen: { id, team, number, keeper, facing, x, y, vx, vy } })
+        ordered = undefined
+      }
     }
     const belief: Belief = { tick, self: { ...self }, justTouched, recovering, restrictedPlayer, others: [] }
     // Only the observer knows their own sprint curve. Every other outfielder
     // is estimated from observed motion and the same public reference pace.
     if (self.physical?.tapered) belief.self.race = self.physical
     if (gaze) belief.gaze = direction
-    // Restored memories can change keys without changing size. Cache only the verified order.
-    const ordered = sortedIds.length === runners.size && sortedIds.every(id => runners.get(id)?.seen.id === id)
-    let cacheable = true
-    for (const id of ordered ? sortedIds : runners.keys()) {
-      const { tick: then, seen } = runners.get(id)!
+
+    function addTrack({ tick: then, seen }: Track<Runner>, key: string) {
       const age = (tick - then) / TICK_HZ
-      if (age > 1.5) { runners.delete(id); continue }
-      if (seen.id !== id) cacheable = false
+      if (age > 1.5) {
+        runners.delete(key)
+        ordered = undefined
+        return
+      }
       const track = advanceRun({ ...seen, age }, runTime(age, 0))
       if ((belief.self.race || self.keeper) && !track.keeper) track.race = outfieldRun
       belief.others.push(track)
     }
-    if (!ordered) {
-      belief.others.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-      sortedIds = cacheable ? belief.others.map(p => p.id) : []
+    if (runners === local) {
+      // Private tracks keep their identity and ID until membership changes.
+      ordered ??= Array.from(runners.values()).sort((a, b) => byId(a.seen, b.seen))
+      for (const track of ordered) addTrack(track, track.seen.id)
+    } else {
+      // Supplied tracks can change between views and their keys may differ from their IDs.
+      runners.forEach(addTrack)
+      belief.others.sort(byId)
     }
 
     if (restart) {
