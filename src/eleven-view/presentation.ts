@@ -123,8 +123,9 @@ export function presentation(scene: Awaited<ReturnType<typeof matchScene>>, arch
     if (resized) {
       width = w
       height = h
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(2_300_000 / (w*h))))
-      renderer.setSize(w, h, false)
+      // Setting the ratio first would resize the old viewport at the new density.
+      const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(2_300_000 / (w*h)))
+      renderer.setDrawingBufferSize(w, h, ratio)
     }
     let reload = false
     if (!current || tick < current.block || tick >= current.limit) {
