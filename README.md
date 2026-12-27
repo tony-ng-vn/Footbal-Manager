@@ -27,6 +27,21 @@ Run `npm run test:eleven -- --built` to compare that bundle with the Node simula
 Serve `artifacts/build/match` at the site root and open `/eleven.html`.
 The full `npm run build` still checks the labs and writes to `dist`.
 
+Both builds retry a failed entry module download once. A Content Security Policy that allows
+only external scripts blocks recovery. If you use CSP, authorize the recovery script with
+a per-response nonce or add its exact hash to your script policy. Run this from either
+output directory after building to print the hash shared by the module pages.
+
+```sh
+node --input-type=module <<'JS'
+import { readFileSync } from 'node:fs'
+import { hash } from 'node:crypto'
+const html = readFileSync('eleven.html', 'utf8')
+const code = html.match(/<script>(.*?)<\/script>/s)[1]
+console.log('sha256-' + hash('sha256', code, 'base64'))
+JS
+```
+
 See the [viewing guide](docs/match-lab.md#watch-the-autonomous-match) for inspection, headless runs and replay checks.
 The development server also serves [Match Lab](http://127.0.0.1:5188/) with 3v3, possession drills and scripted previews.
 

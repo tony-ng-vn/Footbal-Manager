@@ -1,3 +1,4 @@
+import { entryRecovery } from './tools/entry-recovery.ts'
 import { createHistoryRange } from './tools/history-range.ts'
 import { packedAthlete } from './tools/pack-athlete.ts'
 import { packedMotion } from './tools/pack-motion.ts'
@@ -180,7 +181,7 @@ const labs = defineConfig({
       server.middlewares.use('/training.json', (req, res) => serve(req, res, liveFile))
       server.middlewares.use('/steps.json', (req, res) => serve(req, res, watchSteps))
     },
-  }, packedMotion(['actions', 'recordings']), packedAthlete()],
+  }, packedMotion(['actions', 'recordings']), packedAthlete(), entryRecovery],
   build: {
     rolldownOptions: {
       input: ['index.html', 'eleven.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html'],
@@ -196,7 +197,7 @@ const labs = defineConfig({
 })
 
 export default defineConfig(({ mode }) => mode === 'match' ? {
-  plugins: [packedMotion(['actions']), packedAthlete()],
+  plugins: [packedMotion(['actions']), packedAthlete(), entryRecovery],
   build: {
     outDir: 'artifacts/build/match',
     copyPublicDir: false,
