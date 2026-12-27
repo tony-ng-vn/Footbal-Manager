@@ -2,7 +2,7 @@
 // independent BCE targets, shared forward pass and paired simulator labels.
 import initial from '../research/intelligence/checkpoints/untrained.json' with {type:'json'}
 import samples, { type Samples } from './browser-samples.ts'
-import { choose, forward, passInput, reflect, timings } from './pass-model.ts'
+import { choose, forward, passInput, reflect, timings, type Network } from './pass-model.ts'
 import { passOptions, passStart } from './pass-scenarios.ts'
 import { finishPossession, type World } from './possession.ts'
 import { rng } from './random.ts'
@@ -40,9 +40,18 @@ export type Update = {
   p:number, y:number, h:number, z:number
 }
 
+// Training updates each row in place. Keep the numeric arrays independent
+// for the working model and every checkpoint used by replay.
+function copyWeights({w1,b1,w2,b2}:Network):Network {
+  return {
+    w1:w1.map(row=>row.slice()), b1:b1.slice(),
+    w2:w2.map(row=>row.slice()), b2:b2.slice(),
+  }
+}
+
 export function* fit(trace?: (u:Update)=>void) {
   const random = rng(17)
-  const weights = structuredClone(initial)
+  const weights = copyWeights(initial)
   const {w1,b1,w2,b2} = weights
   const params = [...w1,b1,...w2,b2]
   const zeros = () => params.map(row=>row.map(()=>0))
@@ -59,7 +68,7 @@ export function* fit(trace?: (u:Update)=>void) {
       received+=hit
       logits.forEach((z,i)=>loss+=Math.max(z,0)-y[i]*z+Math.log1p(Math.exp(-Math.abs(z))))
     }
-    yield {epoch, hits, weights:structuredClone(weights), reception:received/valid.length, bce:loss/(valid.length*2)}
+    yield {epoch, hits, weights:copyWeights(weights), reception:received/valid.length, bce:loss/(valid.length*2)}
     if(epoch===60) return
     if(epoch===0){
       // With labels in the bundle, yield between small groups of inputs during playback.
