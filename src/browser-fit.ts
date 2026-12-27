@@ -23,7 +23,7 @@ export function packSamples() {
   return {validation:pack(samples.validation),training:pack(samples.training)}
 }
 
-function* examples({first,count,labels}:Samples, batch=1) {
+function* examples({first,count,labels,save}:Samples, batch=1) {
   const rows=[]
   for(let i=0;i<count;i++){
     const world=passStart(first+i)
@@ -31,6 +31,7 @@ function* examples({first,count,labels}:Samples, batch=1) {
     rows.push({x:reflect(passInput(world)),y})
     if(!labels || (i+1)%batch===0) yield null
   }
+  if(import.meta.env?.DEV) save?.(rows.map(row=>row.y.join('')).join(''))
   return rows
 }
 
