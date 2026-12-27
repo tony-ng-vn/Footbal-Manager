@@ -32,6 +32,7 @@ function follow(frames: Frame[]) {
 
 export function createView(canvas: HTMLCanvasElement, cast: Awaited<ReturnType<typeof matchPlayers>>) {
   const { renderer, world, ball } = stage(canvas, fullPitch, cast.group)
+  const viewport = new THREE.Vector2()
   const wide = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 400)
   const broadcast = new THREE.PerspectiveCamera(32, 1, .5, 240)
   const marker = new THREE.Mesh(
@@ -51,8 +52,13 @@ export function createView(canvas: HTMLCanvasElement, cast: Awaited<ReturnType<t
   function fit(viewWidth: number, angle: ViewAngle) {
     const width = canvas.clientWidth, height = canvas.clientHeight
     if (!height || !width) return
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2, Math.sqrt(2_200_000 / (width * height))))
-    renderer.setSize(width, height, false)
+    const ratio = Math.min(window.devicePixelRatio, 2, Math.sqrt(2_200_000 / (width * height)))
+    renderer.getSize(viewport)
+    if (viewport.x !== width || viewport.y !== height || renderer.getPixelRatio() !== ratio) {
+      renderer.setDrawingBufferSize(width, height, ratio)
+    }
+
+    // The angle or extent of the drill can change at the same canvas size.
     const aspect = width / height
     const portrait = aspect < .9
     if (angle === 'Broadcast' && centre) {
