@@ -4,13 +4,70 @@ import { TICK_HZ } from '../src/types.ts'
 import { DT } from '../src/physics/types.ts'
 import { motor } from '../src/small-match/movement.ts'
 import { intensity, possession } from '../src/eleven/coaching.ts'
-import { runFacing, squadBrain } from '../src/eleven/decisions.ts'
+import { runFacing, squadBrain, squadPolicy } from '../src/eleven/decisions.ts'
 import { regulation } from '../src/eleven/formation.ts'
 import type { Runner, Sight, Team } from '../src/small-match/model.ts'
 
 const runner = (team: Team, number: number, x: number, y: number): Runner =>
   ({ id: team + '-' + number, number, team, x, y, keeper: false, facing: 0, vx: 0, vy: 0, speed: 0 })
 const read = () => squadBrain(0, 1, regulation, intensity, new Map())()
+const support = () => squadPolicy(0, 1, regulation, possession, new Map())(2, 0).support
+const track = (team: Team, number: number, x: number, y: number, age = 0) =>
+  ({ ...runner(team, number, x, y), age })
+
+test('a restricted runner can trigger pressure without hiding the nearest eligible opponent', () => {
+  const ball = { x: 0, y: 0, vx: 0, vy: 0, age: 0 }
+  const view = { tick: 0, self: runner(0, 2, -5, 2), ball, justTouched: false, restrictedPlayer: '1-7' }
+  function screen(x: number) {
+    const others = [track(1, 7, x, 0), track(0, 4, -11, 0), track(1, 9, -9, 0)]
+    return support()({ ...view, others }).action
+  }
+  assert.equal(screen(3.5 - 2 * Number.EPSILON), 'press')
+  assert.equal(screen(3.5), 'cover')
+
+  const far = { ...view, self: runner(0, 2, -34, 0) }
+  const others = [track(1, 7, 0, 0), track(0, 8, 1, 0), track(1, 9, 1.75, 0, .5)]
+  const move = support()({ ...far, others })
+  assert.equal(move.action, 'cover')
+  assert.deepEqual(move, support()({ ...far, others: others.slice(1) }))
+  assert.equal(support()({ ...far, others: others.slice(0, 2) }).action, 'support')
+})
+
+test('control still considers a second contender beyond six metres until the lead reaches two', () => {
+  const view = { tick: 0, self: runner(0, 2, -34, 0), justTouched: false,
+    ball: { x: 0, y: 0, vx: 0, vy: 0, age: 0 } }
+  const read = (gap: number) => support()({ ...view, others: [track(0, 8, 5.5, 0), track(1, 7, 0, -gap)] })
+  assert.notDeepEqual(read(7), read(7.5))
+  assert.deepEqual(read(7.5), read(8))
+  assert.deepEqual(read(8), read(20))
+})
+
+test('a marker must beat four metres and the first equal age-adjusted gap', () => {
+  const view = { tick: 0, self: runner(0, 2, 0, -0), justTouched: false,
+    ball: { x: 30, y: 0, vx: 0, vy: 0, age: 0 } }
+  const move = (...marks: ReturnType<typeof track>[]) =>
+    support()({ ...view, others: [track(0, 8, 30, 0), ...marks] })
+  assert.deepEqual(move(track(1, 7, 0, -4)), move())
+  assert.notDeepEqual(move(track(1, 7, 0, -4 + 2 * Number.EPSILON)), move())
+  const stale = track(1, 7, 0, 2.5, .5), fresh = track(1, 8, 0, -3.5)
+  assert.deepEqual(move(stale, fresh), move(stale))
+  assert.deepEqual(move(fresh, stale), move(fresh))
+  assert.notDeepEqual(move(fresh), move(stale))
+  assert.deepEqual(move({ ...stale, y: 1, age: .8 }), move())
+})
+
+test('distant and stale runners still race in sighting order even after a closer teammate', () => {
+  const ball = { x: 0, y: 0, vx: 10, vy: 0, age: 0 }
+  const others = [track(0, 8, 1, 0), track(1, 7, 2, 0), track(1, 9, 10, 0, .8), track(0, 10, 14, 0)]
+  const calls: string[] = []
+  const move = support()({ tick: 0, self: runner(0, 2, -10, 0), ball, others, justTouched: false,
+    restrictedPlayer: '1-7' }, p => {
+    calls.push(p.id)
+    return { point: p, time: p.number >= 9 ? 0 : 2, exitsFirst: false }
+  })
+  assert.deepEqual(calls, ['0-2', '0-8', '1-9', '0-10'])
+  assert.equal(move.action, 'support')
+})
 
 function stationary(decide: ReturnType<typeof read>, self: Runner, others: Runner[], x: number, y: number, seconds: 1 | 2) {
   const observe = (tick: number) => decide({ tick, self, others, justTouched: false, ball: { x, y, vx: 0, vy: 0 } })
