@@ -78,10 +78,14 @@ function syncPlayback() {
 }
 
 function pause(value: boolean) {
+  if (!value) {
+    // Play starts the clock immediately. A restored hold counts down only
+    // after its first visible frame.
+    if (hold) prior = 0
+    else if (paused && ready) prior = performance.now()
+    schedule()
+  }
   paused = value
-  // Count down a resumed hold only after its first visible frame.
-  if (!paused && hold) prior = 0
-  if (!paused) schedule()
   play.setAttribute('aria-label', paused ? 'Play' : 'Pause')
   syncPlayback()
   wake()
@@ -331,6 +335,8 @@ function markGoals(now: number) {
 function animate(now: number) {
   if (failed) return
   try {
+    // The browser may have timestamped this frame before the Play input.
+    now = Math.max(now, prior)
     const elapsed = prior ? now - prior : 0
     const buffered = playableThrough()
     const available = live && buffered >= at
@@ -351,7 +357,7 @@ function animate(now: number) {
           hold = hold.goal && at === half && !review ? halfTime() : undefined
           changed = true
         }
-      } else if (!paused && ready && at < buffered) {
+      } else if (!paused && ready && elapsed > 0 && at < buffered) {
         const next = Math.min(buffered, at + Math.min(125, elapsed) * TICK_HZ * Number(speed.value) / 1000)
         // The simulation can place the kickoff on the very next sample. Show
         // the crossing even if one fast display frame spans the whole play.
