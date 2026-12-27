@@ -1,6 +1,7 @@
 // No Three.js or DOM dependency. The fixed-step controller reads only the boot
 // samples and cadence. Rendering consumes the associated local rotations.
 import { actionWidth, motionHeader, unpackMotion } from './motion-data.ts'
+import { download } from './download.ts'
 export { footWidth } from './motion-data.ts'
 
 export const actions = ['Idle','Walk','Jog','Sprint','SideLeft','SideRight','Kick'] as const
@@ -34,16 +35,15 @@ export function parseMovements(buffer: ArrayBuffer): Movements {
 export async function loadMotion(name: 'actions' | 'recordings', error: string) {
   const asset = import.meta.env?.MOTION_ASSETS?.[name]
   const url = '/motion/' + name + (asset?.suffix ?? '.bin')
-  async function download(options?: RequestInit) {
-    const response = await fetch(url, options)
+  function read(response: Response) {
     if (!response.ok) throw new Error(error)
     return response.arrayBuffer()
   }
   // A connection can fail after the headers arrive. Retry the transfer once,
   // bypassing a failed preload, and only decode a complete response.
-  const buffer = await download().catch(cause => {
+  const buffer = await download(url, read).catch(cause => {
     if (!(cause instanceof TypeError)) throw cause
-    return download({ cache: 'reload' })
+    return download(url, read, 'reload')
   })
   return asset ? unpackMotion(new Uint8Array(buffer), asset.checksum) : buffer
 }
