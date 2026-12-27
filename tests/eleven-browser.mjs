@@ -1,6 +1,6 @@
 // Compare the first 30 seconds, or use --full for both halves and the exact final frame.
 import assert from 'node:assert/strict'
-import { Matrix4, Vector3 } from 'three'
+import { LessEqualCompare, LinearFilter, Matrix4, RedFormat, UnsignedByteType, UnsignedIntType, Vector3 } from 'three'
 import { skyAndRed } from '../src/body/match.ts'
 import { match, reference } from '../src/eleven/match.ts'
 import { lookahead, packetRows, stripTicks } from '../src/eleven/playback.ts'
@@ -89,6 +89,14 @@ await withBrowser(async page => {
     assert(await page.locator('#loading').isHidden(), await page.textContent('#loading'))
   }
   await ready(prefix)
+  // Check after rendering. Three can replace a supplied target on the first shadow pass.
+  const shadow = await page.evaluate(() => {
+    const sun = window.world.children.find(light => light.isDirectionalLight && light.castShadow)
+    const { texture, depthTexture } = sun.shadow.map
+    return [texture.format, texture.type, depthTexture.type, depthTexture.compareFunction,
+      depthTexture.minFilter, depthTexture.magFilter]
+  })
+  assert.deepEqual(shadow, [RedFormat, UnsignedByteType, UnsignedIntType, LessEqualCompare, LinearFilter, LinearFilter])
   assert.deepEqual(await page.locator('#home, #away').allTextContents(), fixture.teams.map(t => t.short))
   assert.equal(await seek.getAttribute('max'), String(finish))
   assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
