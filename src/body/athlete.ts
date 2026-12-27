@@ -14,8 +14,11 @@ export type Athlete = Library & { skin: Skin }
 export type Take = { focus: number, rotations: number[] }
 export type Library = { bones: string[], hz: number, clips: Record<string,Take> }
 
-const unpack = (values: number[], size: number) =>
-  new Float32BufferAttribute(Float32Array.from(values,x=>x/10000),size)
+function unpack(values: number[], size: number) {
+  const attribute = new Float32BufferAttribute(values.length,size)
+  for (let i=0;i<values.length;i++) attribute.array[i] = values[i]/10000
+  return attribute
+}
 
 export async function readAthlete(response: Response) {
   if (!response.ok || !response.body) throw new Error('Could not load footballer')
