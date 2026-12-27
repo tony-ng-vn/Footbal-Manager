@@ -6,6 +6,7 @@ import { substeps } from '../src/small-match/engine.ts'
 import type { Belief } from '../src/small-match/model.ts'
 import { match, reference } from '../src/eleven/match.ts'
 import { lookahead, packetRows, playbackRows, stripTicks } from '../src/eleven/playback.ts'
+import { checkDeltas, packPoses, unpackPoses } from '../src/eleven/poses.ts'
 import { Archive, packetArrays, record, traceStep } from '../src/eleven/recording.ts'
 import { strip } from '../src/eleven-view/presentation.ts'
 import { TICK_HZ } from '../src/types.ts'
@@ -42,6 +43,66 @@ test('the archive rejects incompatible or incomplete transfers before publishing
   }
   archive.append(first)
   assert.equal(archive.end, 5)
+})
+
+test('pose differences preserve Float32 bits at width changes and fall back on expansion', () => {
+  const stride = 20, count = 3
+  const bits = new Int32Array(count * stride)
+  // Include a NaN payload, negative zero, both signed limits and a short final read.
+  bits.set([0x7faacdef, -2147483648])
+  bits.set([0, -2147483648, -32768, 32767, -32769, 32768, -8388608, 8388607,
+    -8388609, 8388608, 2147483647, 0x7faacdef], 6)
+  bits.copyWithin(stride, 0, stride)
+  bits[2 * stride + 7] = 2147483647
+  bits[bits.length - 1] = -1
+  const packed = packPoses(new Float32Array(bits.buffer), count, stride)!
+  // Pin the layout independently of the reader's interpretation of each width.
+  assert.deepEqual([...packed.deltas.subarray(0, 3)], [0x5c, 0xaa, 0xff])
+  checkDeltas(packed.deltas, count, stride)
+  const decoded = new Int32Array(bits.length).fill(42)
+  unpackPoses(packed.poses, packed.deltas, stride, new Float32Array(decoded.buffer))
+  assert.deepEqual(decoded, bits)
+  bits.fill(0x40000000)
+  bits.fill(0, stride, 2 * stride)
+  assert.equal(packPoses(new Float32Array(bits.buffer), count, stride), undefined)
+})
+
+test('compressed packets reject damaged transfers and seek across earlier keeper traces', () => {
+  const config = reference(42)
+  config.halfSeconds = 3.5
+  const raw = new Archive(), archive = new Archive()
+  for (const packet of record(config, 72)) {
+    assert.equal(packet.deltas, undefined)
+    raw.append(packet)
+  }
+  const [first, next, ...rest] = Array.from(record(config, 21), p =>
+    structuredClone(p, { transfer: packetArrays(p).map(a => a.buffer) }))
+  assert.equal(first.deltas, undefined)
+  assert.equal(rest.at(-1)!.deltas, undefined)
+  const d = next.deltas!
+  assert(d && rest[0].deltas)
+  archive.append(first)
+  const bytes = archive.bytes
+  const detached = structuredClone(next)
+  structuredClone(detached.deltas, { transfer: [detached.deltas!.buffer] })
+  for (const invalid of [
+    detached, { ...next, layout: 2 }, rest[0], { ...next, poses: next.poses.slice(1) },
+    { ...next, deltas: undefined }, { ...next, deltas: d.slice(0, -1) },
+    { ...next, deltas: d.with(0, d[0] ^ 1) }, { ...next, deltas: d.with(-1, 1) },
+  ]) {
+    assert.throws(() => archive.append(invalid), /recording/)
+    assert.equal(archive.end, 20)
+    assert.equal(archive.bytes, bytes)
+  }
+  for (const packet of [next, ...rest]) archive.append(packet)
+  assert(archive.traceTick(42) < 42) // The keeper looks into the previous compressed packet.
+  const saved = archive.frame(42)
+  for (let tick = archive.end; tick >= 0; tick--) {
+    assert.equal(archive.ballX(tick), raw.ballX(tick))
+    assert.deepEqual(archive.frame(tick), raw.frame(tick))
+    assert.deepEqual(archive.inspect(tick, tick % 22), raw.inspect(tick, tick % 22))
+  }
+  assert.deepEqual(saved, raw.frame(42))
 })
 
 test('only the final packet can be shorter than the seek stride', () => {
@@ -168,9 +229,9 @@ test('transferred decisions agree across the packet reason limit', () => {
   assert.equal(bytes(wide) - bytes(compact), 12 * decisions)
 })
 
-test('layout 2 reads a compact decision independently of the current writer', () => {
+test('layout 3 reads a compact decision independently of the current writer', () => {
   const [packet] = record(reference(42), 161)
-  assert.equal(packet.layout, 2)
+  assert.equal(packet.layout, 3)
   // After eight players with distinct kicks and sightings, the ninth player's
   // kick is 4 * (22 - 8) + 9 * 8 = 128 words from its row. The sight follows.
   const row = packet.rows[160] + 8 * 4
