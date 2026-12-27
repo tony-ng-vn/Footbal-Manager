@@ -18,6 +18,8 @@ async function simulate(data: Setup) {
   const { port1, port2 } = new MessageChannel()
   try {
     const { viewTick = 0, ...fixture } = data
+    // Structured cloning drops the read-only bounds needed for pursuit reuse.
+    Object.freeze(fixture.pitch)
     for (const packet of record(fixture, playbackRows(fixture, viewTick))) {
       self.postMessage(packet, { transfer: packetArrays(packet).map(array => array.buffer) })
       // Give Chrome a task boundary for terminate() without throttling hidden tabs with timers.

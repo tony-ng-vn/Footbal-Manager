@@ -6,7 +6,7 @@ import { stepBall, stopsShort } from './rules/contact.ts'
 import { sin, cos, atan2, angle, wrap } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS, type Ball as PhysicalBall } from '../physics/types.ts'
-import { OFFSET, between, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, limits, substeps, swingLimit, windup, field as small, type Boot, type Pitch, type MarkedPitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { OFFSET, between, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, limits, outfieldRun, substeps, swingLimit, windup, field as small, type Boot, type Pitch, type MarkedPitch, type Direction, type Belief, type Brain, type Intent, type Point, type Race, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { arrival, beyondReach, danger, deflection, meetingPoint, observedArrival, passDanger, passSwing, gradedPassSwing, passClock, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
@@ -108,7 +108,7 @@ export function intercept(p: Runner, ball: Ball, field: Pitch, timed = true) {
   return pursuit(ball, field, timed)(p)
 }
 
-// Share one rolling path across runners in this observation only.
+// Share one rolling path across runners.
 export function pursuit(ball: Ball, field: Pitch, timed = true) {
   const speed = Math.hypot(ball.vx, ball.vy)
   const path: ReturnType<typeof roll>[] = []
@@ -144,6 +144,47 @@ export function pursuit(ball: Ball, field: Pitch, timed = true) {
       if (!timed || !step || time > t) return result
       return meeting(p, ball, speed, field, t - pursuitInterval, t, out ? undefined : point) ?? result
     }
+  }
+}
+
+type Motion = Pick<Runner, 'x' | 'y' | 'vx' | 'vy'>
+function sameMotion(a: Motion, b: Motion) {
+  return Object.is(a.x, b.x) && Object.is(a.y, b.y) && Object.is(a.vx, b.vx) && Object.is(a.vy, b.vy)
+}
+
+// Bind only the built-in roles' private options. Never read a hook from a custom policy.
+const sharedPursuit = new WeakMap<Options, (tick: number, ball: Ball) => Race>()
+
+/** @internal One half of built-in roles only. A custom support policy can retain or edit a race. */
+export function periodPursuit(field: Pitch) {
+  // Frozen accessors can still change the limits between calls.
+  if (!Object.isFrozen(field) || typeof Object.getOwnPropertyDescriptor(field, 'length')?.value !== 'number'
+      || typeof Object.getOwnPropertyDescriptor(field, 'width')?.value !== 'number') return
+
+  let current: { tick: number, ball: Ball, race: Race } | undefined
+  function forBall(tick: number, ball: Ball): Race {
+    if (ball.age !== 0) return pursuit(ball, field)
+    if (current?.tick === tick)
+      return sameMotion(current.ball, ball) ? current.race : pursuit(ball, field)
+
+    // Observers can keep and mutate their sightings. Retain only detached measurements.
+    const copy = { ...ball }
+    const search = pursuit(copy, field)
+    const results = new Map<string, Motion & { result: ReturnType<Race> }>()
+    const race = (p: Runner) => {
+      if (p.race !== outfieldRun || !('age' in p) || p.age !== 0) return search(p)
+      const old = results.get(p.id)
+      if (old && sameMotion(old, p)) return old.result
+      const result = search(p)
+      results.set(p.id, { x: p.x, y: p.y, vx: p.vx, vy: p.vy, result })
+      return result
+    }
+    current = { tick, ball: copy, race }
+    return race
+  }
+  return (support: Support, options: Options) => {
+    if (options.pitch === field && options.timedRoutes) sharedPursuit.set(options, forBall)
+    return { support, options }
   }
 }
 
@@ -380,6 +421,7 @@ export function roleBrain(policy: RolePolicy): Brain {
 
 export function makeBrain(support: Support, options: Options = {}) {
   if (options.placeContact && !options.timedRoutes) throw new RangeError('placeContact requires timedRoutes')
+  const shared = sharedPursuit.get(options)
   const { observe, adapt = true, release, pitch: field = small, contest, attention } = options
   return (saved?: Memory): ReturnType<Brain> => {
     const memory: Memory<Partial<SensorMemory>> = saved ?? { sensor: {}, runs: runMemory() }
@@ -413,7 +455,7 @@ export function makeBrain(support: Support, options: Options = {}) {
         memory.scan = undefined
         const eligible = (p: Runner) => canPlay(belief, p) && (!contest || contest(belief, p))
         if (!eligible(self)) return support(belief)
-        const race = pursuit(ball, field, !!options.timedRoutes)
+        const race = shared?.(tick, ball) ?? pursuit(ball, field, !!options.timedRoutes)
         const me = race(self)
         for (const p of others) {
           if (p.team !== self.team || !eligible(p)) continue
