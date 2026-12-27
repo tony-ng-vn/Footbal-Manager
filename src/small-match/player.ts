@@ -1,12 +1,11 @@
 import { respond, type Response } from './keeper.ts'
 import { distribute } from './distribution.ts'
 import { estimateBall, rollingBall, type Sample } from './perception/ball.ts'
-import { bootAt, forecastMotor, motor } from './movement.ts'
-import { stepBall, stopsShort } from './rules/contact.ts'
+import { forecastKicks, stopsShort } from './rules/contact.ts'
 import { sin, cos, atan2, angle, wrap } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS, type Ball as PhysicalBall } from '../physics/types.ts'
-import { OFFSET, between, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, limits, outfieldRun, substeps, swingLimit, windup, field as small, type Boot, type Pitch, type MarkedPitch, type Direction, type Belief, type Brain, type Intent, type Point, type Race, type Runner, type Support } from './model.ts'
+import { OFFSET, between, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, limits, outfieldRun, swingLimit, windup, field as small, type Boot, type Pitch, type MarkedPitch, type Direction, type Belief, type Brain, type Intent, type Point, type Race, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { arrival, beyondReach, danger, deflection, meetingPoint, observedArrival, passDanger, passSwing, gradedPassSwing, passClock, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
@@ -207,35 +206,20 @@ function settle({ self, others }: Belief, ball: Ball, field: Pitch, speed: numbe
 
 // Forecast the approach from sightings, assuming a roll when samples are missing.
 const horizon = 1.5
-type Contact = ReturnType<typeof stepBall>['contacts'][number]
-const isStrike = (contact: Contact) => contact.kind === 'strike'
-const stopAtStrike = (touches: readonly Contact[]) => touches.some(isStrike)
-
 export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: Options = {}, boot?: Boot, estimate?: PhysicalBall) {
-  const players = [{ ...self }]
-  const move = boot ? forecastMotor(self.id, boot) : motor()
-  const spent = new Set<number>()
+  return forecast(self, ball, kick, options, boot, forecastKicks(estimate ?? rollingBall(ball)))
+}
+
+function forecast(self: Runner, ball: Ball, kick: Kick, options: Options, boot: Boot | undefined,
+  predict: ReturnType<typeof forecastKicks>) {
   // The ball at the impulse can differ from the state at the end of this step.
-  const stop = kick.action === 'shoot' || (kick.action === 'pass' && self.physical?.passSpeed) ? stopAtStrike : undefined
-  let start = [boot ?? bootAt(self)]
-  let state = estimate ?? rollingBall(ball)
+  const stop = kick.action === 'shoot' || (kick.action === 'pass' && !!self.physical?.passSpeed)
   let previous = ball
-  for (let tick = 0; tick < horizon * TICK_HZ; tick++) {
-    const { x, y } = state.position
+  return predict(self, boot, options, horizon * TICK_HZ, stop, (player, tick, x, y) => {
     const seen = tick ? { x, y, vx: (x - previous.x) * TICK_HZ, vy: (y - previous.y) * TICK_HZ, age: ball.age } : ball
     previous = seen
-    const commands = [approach(players[0], seen, kick, false, true, options.placeContact)]
-    for (let i = 0; i < substeps; i++) {
-      const end = move(players, commands, options.pitch)
-      const step = stepBall(state, players, commands, { start, end, spent }, self.team,
-        undefined, options.pitch, options.homeDirection, stop)
-      const hit = commands[0].swing > 0 && step.contacts.find(isStrike)
-      if (hit) return { delay: (tick * substeps + i + hit.fraction) * DT, point: hit.position, swing: end[0].swing, launch: step.ball }
-      if (step.exit || spent.size) return
-      state = step.ball
-      start = end
-    }
-  }
+    return approach(player, seen, kick, false, true, options.placeContact)
+  })
 }
 
 function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | undefined,
@@ -243,6 +227,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
   const { self, others, restart } = belief
   const timed = options.timedRoutes && !restart
   const estimate = timed && samples ? estimateBall(ball, samples) : undefined
+  const predict = estimate && forecastKicks(estimate, onlyReceiver === undefined)
   const { pitch: field = small, homeDirection } = options
   const direction = attacks(self.team, homeDirection)
   const goal = { x: direction * field.length / 2, y: 0 }
@@ -256,7 +241,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
     // A request can use less than the available swing. The motor may still
     // make contact before the requested speed is reached.
     kick.swing = Math.min(kick.swing, swingLimit(limits(self), kick.action))
-    const release = timed ? forecastRelease(self, ball, kick, options, boot, estimate) : undefined
+    const release = timed ? forecast(self, ball, kick, options, boot, predict ?? forecastKicks(rollingBall(ball))) : undefined
     const shot = timed && kick.action === 'shoot' && !self.keeper && self.physical?.shotSpeed !== undefined
     if (shot && !release) return
     if (kick.action === 'shoot' && release && stopsShort(release.launch, goal.x)) return
