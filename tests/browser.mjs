@@ -290,26 +290,30 @@ await withBrowser(async page => {
   assert.equal(committed.control,'away-3')
 
   // Keep the expected network errors off the clean page's console.
-  const drill = await page.context().browser().newPage()
   const errors = []
-  drill.on('pageerror', error => errors.push(error.message))
-  const requests = []
-  await drill.route('**/src/forecast-trial.ts*', route => {
-    requests.push(route.request().url())
-    return requests.length === 2 ? route.continue() : route.abort('connectionreset')
-  })
-  await drill.goto(page.url())
-  await drill.waitForFunction(() => window.__MATCH__)
-  await drill.locator('#seek').press('End')
-  assert.deepEqual(await drill.evaluate(() => window.__MATCH__.getPossession()), revised)
-  assert.equal(requests.length, 2)
-  assert.equal(requests[0], requests[1])
-  await drill.reload()
-  await drill.getByRole('alert').waitFor()
-  assert.match(await drill.textContent('#error'), /Reload/)
-  assert.equal(requests.length, 4)
-  assert.deepEqual(errors, [])
-  await drill.close()
+  for (const entry of ['main', 'forecast-trial']) {
+    const drill = await page.context().browser().newPage()
+    drill.on('pageerror', error => errors.push(error.message))
+    const requests = []
+    await drill.route(`**/src/${entry}.ts*`, route => {
+      requests.push(route.request().url())
+      return requests.length === 2 ? route.continue() : route.abort('connectionreset')
+    })
+    await drill.goto(page.url())
+    await drill.waitForFunction(() => window.__MATCH__)
+    assert.equal(await drill.locator('#speeds button').count(), 4)
+    await drill.locator('#seek').press('End')
+    assert.deepEqual(await drill.evaluate(() => window.__MATCH__.getPossession()), revised)
+    assert.equal(requests.length, 2)
+    assert.equal(requests[0], requests[1])
+    await drill.reload()
+    await drill.getByRole('alert').waitFor()
+    assert.match(await drill.textContent('#error'), /Reload/)
+    assert.equal(requests.length, 4)
+    assert.equal(await drill.locator('#speeds button').count(), 0)
+    assert.deepEqual(errors, [])
+    await drill.close()
+  }
 
   // A changed live file can have the same epoch and byte length while history is unavailable.
   const snapshots = [{...epochs[0],hits:'1'}, {...epochs[1],hits:'0'}]
@@ -442,18 +446,22 @@ await withBrowser(async page => {
   await page.getByRole('link', {name:'Ball Lab'}).click()
   await page.waitForURL('**/ball.html')
 
-  // A failed stylesheet must leave a readable retry. On reload only the first
-  // context request fails, so the same drill should play.
+  // The first context request fails. Recover a dropped stylesheet before
+  // probing again, but keep the reload message readable on a lasting outage.
   const retry = await page.context().browser().newPage()
   retry.on('pageerror', error => errors.push(error.message))
   await retry.addInitScript(disableWebGL, true)
-  await retry.route('**/src/style.css*', route => route.abort('connectionreset'), {times:1})
+  let styles = 0
+  await retry.route('**/src/style.css*', route =>
+    ++styles === 2 ? route.continue() : route.abort('connectionreset'))
   await retry.goto(new URL('/?layout=possession', page.url()).href)
+  await retry.waitForFunction(() => window.__MATCH__?.getState().scenario === 'possession')
+  assert.equal(styles, 2)
+  await retry.reload()
   await retry.getByRole('alert').waitFor()
+  assert.equal(styles, 4)
   assert.match(await retry.innerText('#error'), /Reload/)
   assert.equal(await retry.locator('#error').evaluate(el => getComputedStyle(el).colorScheme), 'dark')
-  await retry.reload()
-  await retry.waitForFunction(() => window.__MATCH__?.getState().scenario === 'possession')
   assert.deepEqual(errors, [])
   await retry.close()
 
