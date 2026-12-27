@@ -246,6 +246,18 @@ await withBrowser(async page => {
     if (pixels[i] > 190 && pixels[i+1] > 220 && pixels[i+2] < 115) trail++
   }
   assert(trail > 150, 'Expected a visible yellow trail after seeking')
+  // Moving within the same snapped point still resets a replay stepped mid-drag.
+  const contact = await page.locator('#contact').boundingBox()
+  const x = contact.x + contact.width / 2, y = contact.y + contact.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  const ready = await page.evaluate(() => window.__BALL__.getState())
+  assert.equal(ready.tick, 0)
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await page.evaluate(() => window.__BALL__.getState().tick), 1)
+  await page.mouse.move(x + 0.1, y)
+  await page.mouse.up()
+  assert.deepEqual(await page.evaluate(() => window.__BALL__.getState()), ready)
   await page.goto('/learn.html?seed=12690')
   assert.equal(await page.getAttribute('#wait','aria-pressed'), 'true')
   await page.locator('#timeline').press('End')

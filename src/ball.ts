@@ -90,8 +90,13 @@ function point(event: PointerEvent) {
   const box = contact.getBoundingClientRect()
   const scale = Math.min(box.width, box.height) / .28
   const offset = (pixels: number) => Math.max(-120, Math.min(120, Math.round(pixels / scale * 1000))) / 1000
-  swing.side = offset(event.clientX - box.left - box.width / 2)
-  swing.height = offset(box.top + box.height / 2 - event.clientY)
+  const side = offset(event.clientX - box.left - box.width / 2)
+  const height = offset(box.top + box.height / 2 - event.clientY)
+  // Another input can change the swing or start playback during a drag.
+  if (event.type === 'pointermove' && replay.paused && replay.cursor === 0 &&
+      Object.is(side, swing.side) && Object.is(height, swing.height)) return
+  swing.side = side
+  swing.height = height
   load()
 }
 contact.onpointerdown = event => {
