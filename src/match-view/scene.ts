@@ -12,6 +12,10 @@ export { mount } from './view.ts'
 export async function scene(canvas: HTMLCanvasElement) {
   const cast = await matchPlayers()
   const { renderer, world, ball } = stage(canvas, smallPitch, cast.group)
+  // Three resets the background on context restoration, before the view refits.
+  const clearColor = renderer.getClearColor(new THREE.Color())
+  canvas.addEventListener('webglcontextrestored', () => renderer.setClearColor(clearColor))
+
   let camera: THREE.Camera
   let shot: (tick: number) => THREE.Camera
   let recording: Frame[] | undefined
