@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { setImmediate } from 'node:timers/promises'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { SkinnedMesh, Vector3 } from 'three'
-import { readAthlete } from '../src/body/athlete.ts'
+import { loadAthlete, readAthlete } from '../src/body/athlete.ts'
 import { Animator, makeClips } from '../src/body/animation.ts'
 import { contacts, leftFooted, type MatchPose } from '../src/body/contacts.ts'
 import { initialWorld } from '../src/body/controller.ts'
@@ -20,6 +21,37 @@ const athlete = readAthlete(new Response(exported))
 const runner = {id:'seven',team:0 as const,number:7,keeper:false,x:0,y:0,facing:0}
 const ball = {x:.61,y:0,z:0}
 const event: MatchEvent = {player:runner.id,team:0,position:ball,time:.025,kind:'strike'}
+
+test('the fitted player survives a slow download and time in a hidden tab', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const page = Object.assign(new EventTarget(), { hidden: false })
+  Object.assign(globalThis, { window: { document: page } })
+  t.after(() => { Reflect.deleteProperty(globalThis, 'window') })
+  let signal: AbortSignal
+  let body: ReadableStreamDefaultController<Uint8Array>
+  const request = t.mock.method(globalThis, 'fetch', async (_: URL, options: RequestInit) => {
+    signal = options.signal!
+    t.mock.timers.tick(4000)
+    return new Response(new ReadableStream({ start(controller) { body = controller } }))
+  })
+  const result = loadAthlete()
+  await setImmediate()
+  t.mock.timers.tick(4000)
+  body!.enqueue(exported.subarray(0, 4096))
+  await setImmediate()
+  t.mock.timers.tick(4000)
+  for (const hidden of [true, false]) {
+    page.hidden = hidden
+    page.dispatchEvent(new Event('visibilitychange'))
+    t.mock.timers.tick(hidden ? 30000 : 4000)
+  }
+  body!.enqueue(exported.subarray(4096))
+  body!.close()
+  assert.deepEqual((await result).library, (await athlete).library)
+  assert.equal(request.mock.callCount(), 1)
+  t.mock.timers.tick(5000)
+  assert.equal(signal!.aborted, false)
+})
 
 test('the smaller match download restores every clip and both fitted meshes', async () => {
   const packed = await packAthlete(exported)
