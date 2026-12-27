@@ -5,6 +5,7 @@ import { ballOrientation } from '../src/eleven-view/ball.ts'
 import { substeps } from '../src/small-match/engine.ts'
 import type { Belief } from '../src/small-match/model.ts'
 import { match, reference } from '../src/eleven/match.ts'
+import { lookahead, packetRows, playbackRows, stripTicks } from '../src/eleven/playback.ts'
 import { Archive, packetArrays, record, traceStep } from '../src/eleven/recording.ts'
 import { strip } from '../src/eleven-view/presentation.ts'
 import { TICK_HZ } from '../src/types.ts'
@@ -118,6 +119,27 @@ test('uneven chunks preserve every event, final frame and private sightings thro
     }
     assert.throws(() => archive.frame(441))
   }
+})
+
+test('linked views keep compact decisions without waiting for a later tick', () => {
+  const game = reference(42)
+  const rows = (tick: number) => playbackRows(game, tick)
+  assert.equal(rows(stripTicks), packetRows)
+  assert.equal(rows(stripTicks + 1), 186)
+  // Tick 145 with padding fits in 186 rows. Tick 146 still needs a single delivery.
+  assert.equal(rows(145), 186)
+  assert.equal(rows(146), 200)
+  assert.equal(rows(159), 200)
+  assert.equal(rows(160), 186)
+  assert.equal(rows(513), 186)
+  const half = game.halfSeconds * TICK_HZ
+  // 180 divides the old cutoff exactly. A 186-row packet would cross it.
+  assert.equal(rows(half - lookahead - 1), 180)
+  assert.equal(rows(half), 186)
+  assert.equal(rows(2 * half - lookahead - 1), 180)
+  assert.equal(rows(2 * half), 186)
+  game.halfSeconds = 4.65 // A single 187-row packet reaches full time.
+  assert.equal(rows(186), 200)
 })
 
 test('transferred decisions agree across the packet reason limit', () => {
