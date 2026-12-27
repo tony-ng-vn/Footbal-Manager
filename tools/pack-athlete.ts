@@ -3,13 +3,36 @@ import { readFile } from 'node:fs/promises'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import type { Plugin } from 'vite'
 import { fittedAthlete, type Athlete } from '../src/body/athlete.ts'
-import { restoreAthlete, rightPartner, transpose, type Residuals } from '../src/body/athlete-data.ts'
+import { mapAthleteArrays, parseAthlete, restoreAthlete, rightPartner, transpose, type Residuals } from '../src/body/athlete-data.ts'
 import { ready, simplifiedIndices } from '../src/body/detail.ts'
 import { mirrorChannels } from '../src/body/mirror.ts'
 import { motionChecksum } from '../src/body/motion-data.ts'
 
 function difference(values: number[], stride: number) {
   for (let i = values.length - 1; i >= stride; i--) values[i] -= values[i - stride]
+}
+
+function zigzag(value: number) {
+  return (value << 1) ^ (value >> 31)
+}
+
+function bytePlanes(values: number[], planes: Buffer[]) {
+  // Zigzag puts small differences of either sign near zero. Store each
+  // byte position together so gzip can compress runs of high zeros.
+  let mask = 0
+  for (const value of values) {
+    assert.equal(value | 0, value, 'Expected a signed 32-bit footballer sample')
+    mask |= zigzag(value)
+  }
+  const width = Math.max(1, Math.ceil((32 - Math.clz32(mask)) / 8))
+  const count = values.length
+  const bytes = Buffer.alloc(width * count)
+  for (let i = 0; i < count; i++) {
+    const word = zigzag(values[i])
+    for (let j = 0; j < width; j++) bytes[j * count + i] = word >>> (8 * j)
+  }
+  planes.push(bytes)
+  return [count, width]
 }
 
 export async function packAthlete(bytes: Uint8Array) {
@@ -60,8 +83,17 @@ export async function packAthlete(bytes: Uint8Array) {
     for (let i = 0; i < values.length; i++) values[i] -= base[i]
   }
   difference(Coil.position, 3)
-  const packed = gzipSync(JSON.stringify({ version: 3, athlete, levels, residuals }), { level: 9 })
-  assert.deepStrictEqual(restoreAthlete(JSON.parse(gunzipSync(packed).toString())).athlete, JSON.parse(json))
+  const data = { version: 3, athlete, levels, residuals }
+  const planes: Buffer[] = []
+  mapAthleteArrays(data, values => bytePlanes(values, planes))
+  // Format byte, checksum, then the usual length-prefixed motion header.
+  const header = Buffer.from(JSON.stringify(data))
+  const bytesOut = Buffer.concat([Buffer.alloc(9), header, ...planes])
+  bytesOut[0] = 4
+  bytesOut.writeUInt32LE(header.length, 5)
+  bytesOut.writeUInt32LE(motionChecksum(bytesOut.subarray(5)), 1)
+  const packed = gzipSync(bytesOut, { level: 9 })
+  assert.deepStrictEqual(restoreAthlete(parseAthlete(gunzipSync(packed))).athlete, JSON.parse(json))
   return packed
 }
 

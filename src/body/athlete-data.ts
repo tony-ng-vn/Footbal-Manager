@@ -1,7 +1,7 @@
 import type { Athlete } from './athlete.ts'
 import type { Haircut } from './head.ts'
 import type { Detail } from './detail.ts'
-import { motionChecksum } from './motion-data.ts'
+import { motionChecksum, motionHeader } from './motion-data.ts'
 import { mirrorChannels } from './mirror.ts'
 
 type Reduced = Exclude<Detail, 'close'>
@@ -10,6 +10,53 @@ export type Residuals = Record<string, { values: number[], checksum: number }>
 type Packed = {
   version: number, athlete: Athlete, levels?: Record<Reduced, Record<Haircut, number[]>[]>
   residuals?: Residuals
+}
+
+// The binary envelope keeps the v3 structure. Only these integer fields
+// become [count, bytes per value], so metadata never acts as a marker.
+export function mapAthleteArrays({ athlete, levels, residuals }: Required<Packed>, map: (values: number[]) => number[]) {
+  const { skin, clips } = athlete
+  for (const shape of [skin.shapes.Coil, skin.shapes.Sweep]) {
+    shape.position = map(shape.position)
+    shape.normal = map(shape.normal)
+  }
+  skin.indices = map(skin.indices)
+  skin.joints = map(skin.joints)
+  skin.weights = map(skin.weights)
+  for (const clip of Object.values(clips)) clip.rotations = map(clip.rotations)
+  for (const blocks of Object.values(levels)) for (const block of blocks) {
+    block.Crop = map(block.Crop)
+    block.Sweep = map(block.Sweep)
+  }
+  for (const entry of Object.values(residuals)) entry.values = map(entry.values)
+}
+
+export function parseAthlete(bytes: Uint8Array): Athlete | Packed {
+  // Original exports and v1-v3 downloads are plain JSON after gunzip.
+  if (bytes[0] !== 4) return JSON.parse(new TextDecoder().decode(bytes))
+  const payload = bytes.subarray(5)
+  const checksum = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(1, true)
+  if (motionChecksum(payload) !== checksum) throw new Error('Damaged footballer data')
+  const { header, start } = motionHeader<Required<Packed>>(payload)
+  if (header.version !== 3) throw new Error('Unknown footballer format')
+  let offset = start
+  mapAthleteArrays(header, field => {
+    if (!Array.isArray(field) || field.length !== 2) throw new Error('Invalid footballer array')
+    const [count, width] = field
+    if (!Number.isSafeInteger(count) || count < 0 ||
+        !Number.isInteger(width) || width < 1 || width > 4 || count * width > payload.length - offset)
+      throw new Error('Invalid footballer array')
+    const values = new Array<number>(count)
+    for (let i = 0; i < count; i++) {
+      let word = payload[offset + i]
+      for (let j = 1; j < width; j++) word |= payload[offset + i + j * count] << (8 * j)
+      values[i] = (word >>> 1) ^ -(word & 1)
+    }
+    offset += count * width
+    return values
+  })
+  if (offset !== payload.length) throw new Error('Trailing footballer data')
+  return header
 }
 
 // Put each rotation channel's changes together for gzip. Transposing the

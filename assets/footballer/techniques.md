@@ -36,10 +36,16 @@ Development reads the export directly. Both Vite builds store differences
 between poses, shapes and successive indices in a separate, content-hashed
 download. For equal-length left and right takes, version 3 predicts the left
 channels from the mirrored right channels and stores every integer difference.
-Unpaired takes keep their own channels. The reader checks each reconstructed
-pair and still accepts versions 1 and 2. The build restores the full export
-and checks it against the source.
-There is no extra file to generate or commit.
+Unpaired takes keep their own channels.
+
+The version 4 download stores these same data in a binary wrapper before
+gzip. It maps signed integers to unsigned values with zigzag encoding and
+groups the low bytes together, then the next bytes, and so on. This lets
+gzip compress runs of zeros without changing any samples. Colours and other
+metadata stay in the JSON header. The reader checks the payload and each
+reconstructed pair. It still accepts the original export and versions 1
+through 3. The build restores the full export and checks it against the
+source. There is no extra file to generate or commit.
 
 ## Replay
 

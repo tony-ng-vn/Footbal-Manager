@@ -5,11 +5,12 @@ import { setImmediate } from 'node:timers/promises'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { SkinnedMesh, Vector3 } from 'three'
 import { loadAthlete, readAthlete, type Athlete } from '../src/body/athlete.ts'
-import { restoreAthlete } from '../src/body/athlete-data.ts'
+import { parseAthlete, restoreAthlete } from '../src/body/athlete-data.ts'
 import { Animator, makeClips } from '../src/body/animation.ts'
 import { contacts, leftFooted, type MatchPose } from '../src/body/contacts.ts'
 import { initialWorld } from '../src/body/controller.ts'
 import { ready, simplify } from '../src/body/detail.ts'
+import { motionChecksum, motionHeader } from '../src/body/motion-data.ts'
 import { parseMovements } from '../src/body/movement.ts'
 import { createSkeleton } from '../src/body/rig.ts'
 import { performances, technique } from '../src/body/techniques.ts'
@@ -74,9 +75,26 @@ test('the smaller match download restores every clip and both fitted meshes', as
   }
   await assert.rejects(readAthlete(new Response(packed.subarray(0, -1))))
   await assert.rejects(readAthlete(new Response(gzipSync('{"version":4}'))), /Unknown footballer format/)
-  const invalid = JSON.parse(gunzipSync(packed).toString())
+  const bytes = gunzipSync(packed)
+  const invalid = parseAthlete(bytes)
+  assert('version' in invalid && invalid.levels)
+  // The previous JSON format must still load through the same reader.
+  const legacy = await readAthlete(new Response(gzipSync(JSON.stringify(invalid))))
+  assert.deepEqual(legacy.library, source.library)
+  assert.deepEqual(legacy.levels, decoded.levels)
   invalid.levels.tactical[0].Sweep[0] = -1
   await assert.rejects(readAthlete(new Response(gzipSync(JSON.stringify(invalid)))), /Invalid footballer index/)
+
+  const { header, start } = motionHeader<{ athlete: Athlete }>(bytes.subarray(5))
+  bytes[5 + start] ^= 1
+  await assert.rejects(readAthlete(new Response(gzipSync(bytes))), /Damaged footballer data/)
+  // Even with a matching checksum, never allocate from an unchecked count.
+  header.athlete.skin.shapes.Coil.position = [4294967295, 4]
+  const huge = Buffer.from(JSON.stringify(header))
+  const truncated = Buffer.concat([bytes.subarray(0, 9), huge])
+  truncated.writeUInt32LE(huge.length, 5)
+  truncated.writeUInt32LE(motionChecksum(truncated.subarray(5)), 1)
+  assert.throws(() => parseAthlete(truncated), /Invalid footballer array/)
 })
 
 test('paired takes keep asymmetric edits, unmatched clips and their original order', async () => {
@@ -86,9 +104,15 @@ test('paired takes keep asymmetric edits, unmatched clips and their original ord
   Carry_L.rotations[100] += 7
   Chip_R.rotations.splice(0, 4 * source.bones.length)
   source.clips = { Chip_R, Carry_R, Volley_L, Carry_L, Chip_L }
+  source.metadata = { $n: 100, $w: 2, range: [1, 2] }
+  Volley_L.rotations[0] = 5000000
   const json = JSON.stringify(source)
   const packed = await packAthlete(gzipSync(json))
-  const read = () => JSON.parse(gunzipSync(packed).toString())
+  const read = () => {
+    const data = parseAthlete(gunzipSync(packed))
+    assert('version' in data && data.residuals)
+    return { ...data, residuals: data.residuals }
+  }
   const data = read()
   assert.deepEqual(Object.keys(data.residuals), ['Carry_L'])
   assert.equal(JSON.stringify(restoreAthlete(data).athlete), json)
