@@ -1,10 +1,12 @@
+import { respond, type Response } from './keeper.ts'
+import { distribute } from './distribution.ts'
 import { estimateBall, rollingBall, type Sample } from './perception/ball.ts'
 import { bootAt, motor } from './movement.ts'
 import { stepBall, stopsShort } from './rules/contact.ts'
 import { sin, cos, atan2, angle, wrap } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS, type Ball as PhysicalBall } from '../physics/types.ts'
-import { OFFSET, between, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, limits, substeps, swingLimit, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { OFFSET, between, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, limits, substeps, swingLimit, windup, field as small, type Boot, type Pitch, type MarkedPitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { arrival, beyondReach, danger, deflection, meetingPoint, observedArrival, passDanger, passSwing, gradedPassSwing, passClock, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
@@ -19,6 +21,7 @@ type Kick = { route?: Route, action: 'shoot' | 'carry' | 'pass', aim: Point, swi
 // Delaying preserves the aim. Reconsidering drops it for the next observation.
 export type Release = (view: Belief, plan: Intent) => 'go' | 'delay' | 'reconsider'
 type Memory<Sensor = SensorMemory> = {
+  response?: Response
   sensor: Sensor
   gaze?: GazeMemory
   runs: ReturnType<typeof runMemory>
@@ -527,7 +530,14 @@ export function makeBrain(support: Support, options: Options = {}) {
         }
         belief.restrictedPlayer = restart ? undefined : memory.restartTaker?.id
       }
-      let intent = decide(belief, sight.ownBoot)
+      const sign = attacks(belief.self.team, options.homeDirection)
+      const { heldFor, holder } = belief
+      if (holder) {
+        commitment = undefined
+        memory.response = undefined
+      }
+      let intent = heldFor !== undefined ? distribute(belief, sign, heldFor)
+        : holder ? support(belief) : decide(belief, sight.ownBoot)
       // Keep the original decision tick across the approach.
       if (commitment?.chosenAt !== undefined && intent.aim)
         intent.chosenAt = commitment.chosenAt
@@ -539,6 +549,10 @@ export function makeBrain(support: Support, options: Options = {}) {
           intent = { ...intent, action: 'hold', swing: 0, reason: choice === 'reconsider'
             ? 'Keep moving and look again before choosing a kick.' : 'Approach without starting the swing yet.' }
         }
+      }
+      if (belief.self.keeper && !holder && 'boxDepth' in field) {
+        intent = respond(belief, memory.sensor.samples, intent, sign,
+          field as MarkedPitch, memory.response ??= { queue: [] })
       }
       memory.requesting = intent.swing > 0
       memory.commitment = commitment

@@ -57,7 +57,7 @@ export function makeSensor(memory: Partial<SensorMemory> = {}, peripheral = 0,
   // A caller can retain or replace any track in a supplied map. Only reuse our own.
   let local: Map<string, Track<Runner>> | undefined
   let sortedIds: string[] = []
-  return ({ tick, self, others, ball: raw, ballHeight, restart, contactAt, justTouched, recovering, restrictedPlayer }) => {
+  return ({ tick, self, others, ball: raw, ballHeight, holder, heldFor, restart, contactAt, justTouched, recovering, restrictedPlayer }) => {
     const runners = memory.runners ?? (local ??= new Map())
     // A displacement spanning a felt impact mixes incoming and outgoing motion.
     if (contactAt !== undefined && contactAt !== memory.contactAt) {
@@ -117,7 +117,7 @@ export function makeSensor(memory: Partial<SensorMemory> = {}, peripheral = 0,
       if (age > 1.5) { runners.delete(id); continue }
       if (seen.id !== id) cacheable = false
       const track = advanceRun({ ...seen, age }, runTime(age, 0))
-      if (belief.self.race && !track.keeper) track.race = outfieldRun
+      if ((belief.self.race || self.keeper) && !track.keeper) track.race = outfieldRun
       belief.others.push(track)
     }
     if (!ordered) {
@@ -139,6 +139,12 @@ export function makeSensor(memory: Partial<SensorMemory> = {}, peripheral = 0,
       const age = (tick - ball.tick) / TICK_HZ
       if (age <= .85) belief.ball = { ...roll(ball.seen, age), age }
       else ball = undefined
+    }
+    if (heldFor !== undefined) {
+      belief.heldFor = heldFor
+      belief.holder = self.id
+    } else if (holder && belief.ball?.age === 0 && belief.others.some(p => p.id === holder && !p.age)) {
+      belief.holder = holder
     }
     memory.ball = ball
     return belief

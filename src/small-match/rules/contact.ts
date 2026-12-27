@@ -1,14 +1,17 @@
+import { block, type Surface } from '../keeper.ts'
 import { sin, cos } from '../angles.ts'
 import { advance } from '../turf.ts'
 import { bootCrossing, impact, passive } from '../../physics/strike.ts'
 import { axes, copyBall, magnitude, dryPitch, DT, RADIUS, type Ball, type Vec } from '../../physics/types.ts'
-import { between, limits, swingLimit, contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
+import { between, limits, swingLimit, contactDistance, field as small, type Pitch, type MarkedPitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
 import { bootHeight, give, recoil, separated, type Ankles } from '../ankle.ts'
 import { coupled, type Constraint } from './compression.ts'
 import { frameImpact, supportFaces, type FrameHit } from './frame.ts'
 import { firstExit, type Exit } from './boundary.ts'
 
+type Save = 'catch' | 'parry' | 'torso'
 type Contact = {
+  save?: Save
   // Simultaneous impulses share the state immediately before impact.
   incident: Ball
   prepared: boolean
@@ -18,8 +21,8 @@ type Contact = {
   position: Point
   speed: number
 }
-type Step = { ball: Ball, contacts: Contact[], exit?: Exit, frameHits?: (FrameHit & { touching: number[] })[] }
-type Feet = { start: Boot[], end: Boot[], spent: Set<number>, ankles?: Ankles }
+type Step = { caught?: number, ball: Ball, contacts: Contact[], exit?: Exit, frameHits?: (FrameHit & { touching: number[] })[] }
+type Feet = { surfaces?: Surface[], start: Boot[], end: Boot[], spent: Set<number>, ankles?: Ankles }
 
 function advanceFree(ball: Ball, duration: number) {
   advance(ball, dryPitch, duration)
@@ -68,7 +71,7 @@ function inward(spot: Point, velocity: Point, field: Pitch) {
     (Math.abs(spot.y) < field.width / 2 || spot.y * velocity.y < 0)
 }
 
-type Hit = { ball: Ball, constraints: Constraint[] }
+type Hit = { save?: Save, ball: Ball, constraints: Constraint[] }
 
 // Only a previously loaded foot can support the ball across the compliance gap.
 function supports(constraints: Constraint[], { position: p }: Ball, t: number, start: Boot[], end: Boot[],
@@ -125,7 +128,7 @@ function addTurn(turn: Vec, spin: Vec, dt: number) {
 }
 
 // After each impulse, retest the remaining path before accepting an exit.
-export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { start, end, spent, ankles }: Feet,
+export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { start, end, spent, ankles, surfaces }: Feet,
   last: Team, restart?: Restart, field: Pitch = small, home: Direction = 1,
   stopAfter?: (touches: readonly Contact[], posts: Step['frameHits']) => boolean, turn?: Vec): Step {
   releaseSwings(spent, end, intents)
@@ -175,6 +178,16 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       else hit.constraints.push(constraint)
       first = Math.min(first, u)
     }
+    if (!restart && surfaces && 'boxDepth' in field) for (const surface of surfaces) {
+      const { index } = surface, p = players[index]
+      // Never pick up a teammate's pass or re-handle a release.
+      if (last === p.team || contacts.some(c => c.index === index)) continue
+      const save = block(surface, p, field as MarkedPitch, ball, free, elapsed, first, travel)
+      if (!save) continue
+      first = save.u
+      hit = { ball: save.ball, save: save.save,
+        constraints: [{ index, strike: false, foot: save.foot, normal: save.normal }] }
+    }
     if (!hit && obstacle) {
       if (turn) addTurn(turn, obstacle.incomingSpin, remaining * obstacle.frame.fraction * DT)
       ball = obstacle.ball
@@ -210,7 +223,7 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
     const incident = travel(ball, first * remaining * DT)
     if (turn) addTurn(turn, incident.spin, first * remaining * DT)
     elapsed += remaining * first
-    if (!restart) supports(hit.constraints, incident, elapsed, start, end, contacts)
+    if (!restart && !hit.save) supports(hit.constraints, incident, elapsed, start, end, contacts)
     const resolved = resolve(hit, incident, players, field, result.frameHits)
     ball = resolved.ball
     roundImpact(ball)
@@ -219,17 +232,21 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
     end = end.slice()
     const firstContact = contacts.length
     for (const { index, strike, normal, foot, change } of resolved.impulses) {
-      recoil(start, end, ankles?.get(index), elapsed, index, change, normal, strike ? foot : undefined)
+      if (!hit.save) recoil(start, end, ankles?.get(index), elapsed, index, change, normal, strike ? foot : undefined)
       const loaded = prepared(end[index], intents[index], players[index], spent.has(index))
       if (strike) spent.add(index)
       last = players[index].team
       restart = undefined
       const { x, y } = ball.position
-      contacts.push({ index, incident, prepared: loaded, fraction: elapsed, kind: strike ? 'strike' : 'touch',
+      contacts.push({ index, incident, save: hit.save, prepared: !hit.save && loaded, fraction: elapsed, kind: strike ? 'strike' : 'touch',
         position: { x, y }, speed: Math.fround(magnitude(ball.velocity)) })
     }
     // Let the referee stop play between impacts, never between simultaneous impulses.
     if (stopAfter?.(contacts.slice(firstContact), result.frameHits)) break
+    if (hit.save === 'catch') {
+      result.caught = hit.constraints[0].index
+      break
+    }
   }
   result.ball = ball
   return result
