@@ -2,7 +2,7 @@ import { checkpointChanged, readHistory } from './training-history.ts'
 import { feedDelayed, pollTraining } from './training-poll.ts'
 import { bestEpoch, trainingCurve } from './training-curve.ts'
 import { drawPossession } from './possession-canvas.ts'
-import { timingTrial } from './stopping.ts'
+import { rescoreTiming, timingTrial } from './stopping.ts'
 import { possession, decisionTicks } from './possession.ts'
 import { TICK_HZ } from './types.ts'
 import { Playback } from './playback.ts'
@@ -97,7 +97,7 @@ function animate(now: number) {
 }
 
 function play() {
-  if (clock.tick === trial.samples.length - 1) clock.restart(possession, seed, clock.tick)
+  if (clock.tick === trial.samples.length - 1) clock.restart(possession, clock.seed, clock.tick)
   clock.setPaused(false)
   last = performance.now()
   render()
@@ -112,7 +112,7 @@ function review() {
 
 function jump(tick: number) {
   review()
-  clock.restart(possession, seed, trial.samples.length - 1)
+  clock.restart(possession, clock.seed, trial.samples.length - 1)
   clock.step(tick)
   render()
 }
@@ -131,7 +131,11 @@ button('prev').onclick = () => jump(trial.decisions[decisionAt(clock.tick - 1)].
 button('next').onclick = () => jump(trial.decisions[decisionAt(clock.tick) + 1].tick)
 
 function example() {
-  trial = timingTrial(seed, snapshots[epochs.valueAsNumber].weights)
+  const model = snapshots[epochs.valueAsNumber].weights
+  // The loaded seed fixes the opening and defender's run. Only switch the
+  // clock to the requested seed once its trial is ready.
+  const rescored = trial && clock.seed === seed ? rescoreTiming(trial, model) : undefined
+  trial = rescored ?? timingTrial(seed, model)
   paint = drawPossession(el<HTMLCanvasElement>('field'), trial.samples)
   input.value = String(seed)
   const end = trial.samples.length - 1
