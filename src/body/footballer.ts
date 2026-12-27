@@ -105,11 +105,12 @@ export class Wardrobe {
   private roughness = palette(defaultLook,true)
 
   private readonly source: typeof geometry
-  private readonly levels?: Levels
+  private readonly levels?: Record<Haircut, Partial<Levels[Haircut]>>
 
   constructor(source = geometry, levels?: Levels) {
     this.source = source
-    this.levels = levels
+    // Each wardrobe can release its source lists independently as meshes are cached.
+    if (levels) this.levels = { Crop: {...levels.Crop}, Sweep: {...levels.Sweep} }
   }
 
   shape(hair: Haircut, detail: Detail) {
@@ -117,7 +118,11 @@ export class Wardrobe {
     if (!this.meshes.has(key)) {
       const full = this.meshes.get(hair+'close') ?? this.source(hair)
       this.meshes.set(hair+'close',full)
-      if (detail!=='close') this.meshes.set(key,simplify(full,detail,this.levels?.[hair][detail]))
+      if (detail!=='close') {
+        const pending = this.levels?.[hair]
+        this.meshes.set(key,simplify(full,detail,pending?.[detail]))
+        if (pending) delete pending[detail]
+      }
     }
     return this.meshes.get(key)!
   }

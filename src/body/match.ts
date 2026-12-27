@@ -114,6 +114,7 @@ export async function matchPlayers(colours?: MatchKits) {
   const mirrored = leftFooted(motion)
   const [leftKick] = makeClips(mirrored,['Kick'])
   const wardrobe = new Wardrobe(athlete?.geometry,athlete?.levels)
+  const library = athlete?.library
   const group = new Group()
   let firstTick = 0
   const eye = new Vector3()
@@ -135,7 +136,7 @@ export async function matchPlayers(colours?: MatchKits) {
       const reach = impacts && contacts(p.id,frames,impacts)
       // Ask the same presentation sampler which side is actually reaching.
       // A missing boot or rejected observation must not trigger a gesture.
-      const perform = athlete && impacts && reach && performances(athlete.library,p.id,frames,impacts.events,(time,player)=>{
+      const perform = library && impacts && reach && performances(library,p.id,frames,impacts.events,(time,player)=>{
         const sample: MatchPose = initialWorld(motion).player
         Object.assign(sample,{x:player.x,y:player.y,facing:player.facing})
         reach(time,sample,motion,mirrored)
