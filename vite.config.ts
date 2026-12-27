@@ -1,12 +1,12 @@
 import { createHistoryRange } from './tools/history-range.ts'
 import { packedAthlete } from './tools/pack-athlete.ts'
 import { packedMotion } from './tools/pack-motion.ts'
-import { defineConfig, runnerImport, type ViteDevServer } from 'vite'
+import { defineConfig, runnerImport, type Connect, type ViteDevServer } from 'vite'
 import { hash, randomUUID } from 'node:crypto'
 import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { promisify } from 'node:util'
-import { gzip } from 'node:zlib'
+import { constants, gzip } from 'node:zlib'
 import { packWeights } from './tools/pack-weights.ts'
 
 const liveFile = 'artifacts/intelligence/live.json'
@@ -81,6 +81,31 @@ const labs = defineConfig({
   // many thousands of files that never participate in browser hot reload.
   server: { watch: { ignored: ['**/artifacts/**', '**/.venv/**', '**/cloud/.tools/**'] } },
   plugins: [{
+    name: 'compress-dev-modules',
+    apply: 'serve',
+    async configureServer({ middlewares, environments }) {
+      const { default: compression } = await import('compression')
+      const encode = compression({
+        threshold: 8 * 1024, level: 1,
+        brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 1 } },
+        // Vite can validate a module before setting its type. Keep Vary on empty 304s.
+        filter: (_, res) => res.statusCode === 304 ||
+          (res.statusCode === 200 && res.getHeader('Content-Type') === 'text/javascript' &&
+            !res.hasHeader('Content-Encoding') && !res.hasHeader('Content-Range')),
+      }) as Connect.NextHandleFunction
+      middlewares.use((req, res, next) => {
+        if ((req.method !== 'GET' && req.method !== 'HEAD') || req.headers.range !== undefined) return next()
+        const url = req.url ?? ''
+        const source = /^\/src\/[^?]+\.[jt]s$/.test(url)
+        const dependency = environments.client.depsOptimizer?.isOptimizedDepUrl(url) && /\.js\?v=[\w-]+$/.test(url)
+        if (!source && !dependency) return next()
+        // The middleware's negotiator only recognizes a lowercase q parameter.
+        const accept = req.headers['accept-encoding']
+        if (accept?.includes(';')) req.headers['accept-encoding'] = accept.replace(/;\s*q\s*=/gi, ';q=')
+        encode(req, res, next)
+      })
+    },
+  }, {
     name: 'external-dependency-maps',
     apply: 'serve',
     transform: {

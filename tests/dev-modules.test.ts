@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { get, type IncomingMessage } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { buffer } from 'node:stream/consumers'
+import test from 'node:test'
+import { brotliDecompressSync, gunzipSync } from 'node:zlib'
+import { createServer } from 'vite'
+import config from '../vite.config.ts'
+
+test('large development modules negotiate compression and preserve cache validation', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'dev-modules-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(join(root, 'src'))
+  await writeFile(join(root, 'src/large.ts'), `export const text: string = '${'pass '.repeat(3000)}'`)
+  await writeFile(join(root, 'src/small.ts'), 'export const n = 1')
+  const server = await createServer({
+    ...config({ command: 'serve', mode: 'development' }), root, configFile: false,
+    server: { host: '127.0.0.1', port: 0, watch: null, hmr: false },
+    optimizeDeps: { noDiscovery: true, include: [] },
+  })
+  t.after(() => server.close())
+  await server.listen()
+  async function download(path: string, encoding: string, extra: Record<string, string> = {}, method = 'GET') {
+    const headers = { 'Accept-Encoding': encoding, ...extra }
+    const res = await new Promise<IncomingMessage>((resolve, reject) =>
+      get(new URL(path, server.resolvedUrls!.local[0]), { headers, method }, resolve).on('error', reject))
+    return { headers: res.headers, status: res.statusCode, bytes: await buffer(res) }
+  }
+
+  const path = '/src/large.ts'
+  const plain = await download(path, 'identity')
+  const zipped = await download(path, 'gzip')
+  assert.equal(plain.status, 200)
+  assert.equal(plain.headers['content-encoding'], undefined)
+  assert.equal(zipped.headers['content-encoding'], 'gzip')
+  assert(zipped.bytes.length < plain.bytes.length)
+  assert.deepEqual(gunzipSync(zipped.bytes), plain.bytes)
+  const brotli = await download(path, 'gzip;q=0, br')
+  assert.equal(brotli.headers['content-encoding'], 'br')
+  assert.deepEqual(brotliDecompressSync(brotli.bytes), plain.bytes)
+  const { etag } = plain.headers
+  assert(etag && etag.startsWith('W/'))
+  assert.equal(zipped.headers.etag, etag)
+  const validator = { 'If-None-Match': etag }
+  const cached = await download(path, 'gzip', validator)
+  const head = await download(path, 'identity', validator, 'HEAD')
+  for (const response of [cached, head]) {
+    assert.equal(response.status, 304)
+    assert.equal(response.bytes.length, 0)
+    assert.equal(response.headers['content-encoding'], undefined)
+  }
+  for (const { headers } of [plain, zipped, cached, head]) {
+    const vary = headers.vary?.split(/,\s*/)
+    assert(vary?.includes('Origin') && vary.includes('Accept-Encoding'))
+  }
+  for (const encoding of ['gzip;q=0', 'GZip; Q=0', 'identity, gzip;q=0.2']) {
+    assert.deepEqual((await download(path, encoding)).bytes, plain.bytes)
+  }
+  assert.equal((await download(path, 'gzip', { Range: 'bytes=0-49' })).headers['content-encoding'], undefined)
+  assert.equal((await download('/src/small.ts', 'gzip')).headers['content-encoding'], undefined)
+  const map = await download(path + '.map', 'gzip')
+  assert.equal(map.status, 200)
+  assert.equal(map.headers['content-encoding'], undefined)
+})
