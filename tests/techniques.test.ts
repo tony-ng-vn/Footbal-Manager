@@ -4,7 +4,7 @@ import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { SkinnedMesh, Vector3 } from 'three'
-import { loadAthlete, readAthlete } from '../src/body/athlete.ts'
+import { loadAthlete, readAthlete, type Athlete } from '../src/body/athlete.ts'
 import { restoreAthlete } from '../src/body/athlete-data.ts'
 import { Animator, makeClips } from '../src/body/animation.ts'
 import { contacts, leftFooted, type MatchPose } from '../src/body/contacts.ts'
@@ -99,6 +99,27 @@ test('paired takes keep asymmetric edits, unmatched clips and their original ord
   assert.throws(() => restoreAthlete(missing), /Invalid footballer pair/)
   assert.throws(() => restoreAthlete(short), /Incomplete footballer pair/)
   assert.throws(() => restoreAthlete(changed), /Damaged footballer pair/)
+})
+
+test('older packed takes store both feet independently', () => {
+  // Two frames of second differences, in frame order (v1) or channel order (v2).
+  for (const version of [1, 2]) {
+    const rotations = version === 1 ? [1,2,3,4, 0,0,1,-1] : [1,0, 2,0, 3,1, 4,-1]
+    const clips = {
+      Pass_L: { focus: 0, rotations },
+      Pass_R: { focus: 1, rotations: rotations.map(x => x * 2) },
+    }
+    const shape = () => ({ position: [], normal: [] })
+    const skin: Athlete['skin'] = {
+      shapes: { Coil: shape(), Sweep: shape() }, indices: [], joints: [], weights: [], colors: [],
+      panels: ['shirt', 'shirt', 'shirt'],
+    }
+    const block = { Crop: [0,1,1], Sweep: [0,1,1] }
+    const levels = version === 1 ? undefined : { tactical: [block], middle: [block] }
+    const { athlete } = restoreAthlete({ version, levels, athlete: { bones: ['Hips'], hz: 60, clips, skin } })
+    assert.deepEqual(athlete.clips.Pass_L.rotations, [1,2,3,4, 2,4,7,7])
+    assert.deepEqual(athlete.clips.Pass_R.rotations, [2,4,6,8, 4,8,14,14])
+  }
 })
 
 test('the fitted skin keeps its four weights and both variants at match detail levels',async()=>{
