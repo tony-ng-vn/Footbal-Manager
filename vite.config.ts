@@ -99,7 +99,7 @@ const labs = defineConfig({
         const url = req.url ?? ''
         const source = /^\/src\/[^?]+\.[jt]s$/.test(url)
         const dependency = environments.client.depsOptimizer?.isOptimizedDepUrl(url) && /\.js\?v=[\w-]+$/.test(url)
-        if (!source && !dependency) return next()
+        if (!source && !dependency && url !== '/@vite/client') return next()
         // The middleware's negotiator only recognizes a lowercase q parameter.
         const accept = req.headers['accept-encoding']
         if (accept?.includes(';')) req.headers['accept-encoding'] = accept.replace(/;\s*q\s*=/gi, ';q=')
