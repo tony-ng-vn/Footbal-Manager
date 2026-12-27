@@ -2,7 +2,7 @@ import { BufferGeometry, Float32BufferAttribute, Uint16BufferAttribute } from 't
 import { jointNames } from './rig.ts'
 import type { Haircut } from './head.ts'
 import { slots, type Slot } from './surface.ts'
-import { restoreAthlete } from './athlete-data.ts'
+import { parseAthlete, restoreAthlete } from './athlete-data.ts'
 import athleteUrl from './athlete-url.ts'
 import { download } from './download.ts'
 
@@ -24,7 +24,7 @@ function unpack(values: number[], size: number) {
 export async function readAthlete(response: Response) {
   if (!response.ok || !response.body) throw new Error('Could not load footballer')
   const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
-  const {athlete,levels} = restoreAthlete(await new Response(stream).json())
+  const {athlete,levels} = restoreAthlete(parseAthlete(new Uint8Array(await new Response(stream).arrayBuffer())))
   return {...fittedAthlete(athlete),levels}
 }
 
