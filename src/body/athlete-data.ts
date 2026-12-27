@@ -1,10 +1,16 @@
 import type { Athlete } from './athlete.ts'
 import type { Haircut } from './head.ts'
 import type { Detail } from './detail.ts'
+import { motionChecksum } from './motion-data.ts'
+import { mirrorChannels } from './mirror.ts'
 
 type Reduced = Exclude<Detail, 'close'>
 export type Levels = Record<Haircut, Record<Reduced, Uint32Array>>
-type Packed = { version: number, athlete: Athlete, levels?: Record<Reduced, Record<Haircut, number[]>[]> }
+export type Residuals = Record<string, { values: number[], checksum: number }>
+type Packed = {
+  version: number, athlete: Athlete, levels?: Record<Reduced, Record<Haircut, number[]>[]>
+  residuals?: Residuals
+}
 
 // Put each rotation channel's changes together for gzip. Transposing the
 // result with the frame count as its width restores frame order.
@@ -21,22 +27,36 @@ function accumulate(values: number[], stride: number) {
   for (let i = stride; i < values.length; i++) values[i] += values[i - stride]
 }
 
+export function rightPartner(clips: Athlete['clips'], name: string) {
+  return name.endsWith('_L') ? clips[name.slice(0, -1) + 'R'] : undefined
+}
+
 export function restoreAthlete(data: Athlete | Packed): { athlete: Athlete, levels?: Levels } {
   if (!('version' in data)) return { athlete: data }
-  if (data.version !== 1 && data.version !== 2) throw new Error('Unknown footballer format')
+  if (data.version !== 1 && data.version !== 2 && data.version !== 3) throw new Error('Unknown footballer format')
   const { bones, clips, skin } = data.athlete
+  if (data.version === 3) {
+    if (!data.residuals) throw new Error('Missing footballer residuals')
+    for (const [name, { values, checksum }] of Object.entries(data.residuals)) {
+      const left = clips[name], right = rightPartner(clips, name)
+      if (!left || left.rotations.length || !right) throw new Error('Invalid footballer pair')
+      mirrorChannels(bones, values, right.rotations, 1)
+      if (motionChecksum(values) !== checksum) throw new Error('Damaged footballer pair')
+      left.rotations = values
+    }
+  }
   // Each frame has four quaternion components per bone. Undo two differences
   // along time, restarting each channel at the beginning of each take.
   const stride = bones.length * 4
   for (const clip of Object.values(clips)) {
-    if (data.version === 2) clip.rotations = transpose(clip.rotations, clip.rotations.length / stride)
+    if (data.version >= 2) clip.rotations = transpose(clip.rotations, clip.rotations.length / stride)
     const { rotations } = clip
     accumulate(rotations, stride)
     accumulate(rotations, stride)
   }
   accumulate(skin.indices, 1)
   const { Coil, Sweep } = skin.shapes
-  if (data.version === 2) accumulate(Coil.position, 3)
+  if (data.version >= 2) accumulate(Coil.position, 3)
   for (const field of ['position', 'normal'] as const) {
     const base = Coil[field], values = Sweep[field]
     for (let i = 0; i < values.length; i++) values[i] += base[i]
