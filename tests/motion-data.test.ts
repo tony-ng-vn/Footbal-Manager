@@ -80,14 +80,38 @@ test('motion retries a silent connection once and gives up on a stalled body', a
   assert.deepEqual(attempts.map(a => a.signal?.aborted), [true, true])
 })
 
-test('motion HTTP errors, cancellation and malformed files are final', async t => {
+for (const [name, status] of [['actions', 502], ['recordings', 504]] as const) {
+  test(`${name} get one fresh download after HTTP ${status}`, async t => {
+    const request = t.mock.method(globalThis, 'fetch', async () => new Response(Uint8Array.of(1)))
+    request.mock.mockImplementationOnce(async () => new Response(null, { status }))
+    assert.deepEqual(new Uint8Array(await loadMotion(name, 'Unavailable')), Uint8Array.of(1))
+    const url = `/motion/${name}.bin`
+    assert.deepEqual(request.mock.calls.map(({ arguments: [path, init] }) => [path, init?.cache]),
+      [[url, undefined], [url, 'reload']])
+  })
+}
+
+test('gateway and network failures share the same motion retry', async t => {
+  const request = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 502 }))
+  await assert.rejects(loadMovements(), /Could not load player movement/)
+  assert.equal(request.mock.callCount(), 2)
+  request.mock.mockImplementationOnce(async () => { throw new TypeError('Offline') })
+  await assert.rejects(loadMovements(), /Could not load player movement/)
+  assert.equal(request.mock.callCount(), 4)
+})
+
+test('other HTTP errors, explicit delays, cancellation and malformed files are final', async t => {
   const request = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 404 }))
+  await assert.rejects(loadMovements(), /Could not load player movement/)
+  request.mock.mockImplementation(async () => new Response(null, { status: 503 }))
+  await assert.rejects(loadMovements(), /Could not load player movement/)
+  request.mock.mockImplementation(async () => new Response(null, { status: 502, headers: { 'Retry-After': '60' } }))
   await assert.rejects(loadMovements(), /Could not load player movement/)
   request.mock.mockImplementation(async () => { throw new DOMException('Cancelled', 'AbortError') })
   await assert.rejects(loadMovements(), { name: 'AbortError' })
   request.mock.mockImplementation(async () => new Response(Uint8Array.of(0)))
   await assert.rejects(loadMovements(), RangeError)
-  assert.equal(request.mock.callCount(), 3)
+  assert.equal(request.mock.callCount(), 5)
 })
 
 for (const name of ['actions', 'recordings']) {
