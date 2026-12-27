@@ -107,8 +107,12 @@ const labs = defineConfig({
     apply: 'serve',
     // A reset reloads the page. Only reuse this tab's rollouts between edits
     // on the same server. Even a change deep in the simulator starts over.
-    configureServer({ watcher }) {
+    configureServer({ watcher, middlewares }) {
       watcher.on('all', () => watchRevisions.delete(watcher))
+      middlewares.use('/watch-revision', (_, res) => {
+        res.setHeader('Cache-Control', 'no-store')
+        res.end(watchRevisions.get(watcher) ?? '')
+      })
     },
     transformIndexHtml(_, { path, server }) {
       if (path !== '/watch.html' || !server || server.config.server.watch === null || server.config.server.hmr === false) return

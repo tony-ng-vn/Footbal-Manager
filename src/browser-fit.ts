@@ -14,23 +14,27 @@ function targets(world:World) {
   })
 }
 
+export function packRange({first,count}:Samples) {
+  let labels=''
+  for(let i=0;i<count;i++) labels+=targets(passStart(first+i)).join('')
+  return {first,count,labels}
+}
+
 export function packSamples() {
-  function pack({first,count}:Samples) {
-    let labels=''
-    for(let i=0;i<count;i++) labels+=targets(passStart(first+i)).join('')
-    return {first,count,labels}
-  }
-  return {validation:pack(samples.validation),training:pack(samples.training)}
+  return {validation:packRange(samples.validation),training:packRange(samples.training)}
 }
 
 function* examples({first,count,labels,save}:Samples, batch=1) {
+  const helpers=import.meta.env?.DEV && !labels ? samples.assist?.(first,count) : undefined
   const rows=[]
   for(let i=0;i<count;i++){
     const world=passStart(first+i)
-    const y=labels ? timings.map((_,j)=>Number(labels[i*timings.length+j])) : targets(world)
+    const pair=helpers?.next(i)
+    const y=labels ? timings.map((_,j)=>Number(labels[i*timings.length+j])) : pair ?? targets(world)
     rows.push({x:reflect(passInput(world)),y})
-    if(!labels || (i+1)%batch===0) yield null
+    if((!labels && !pair) || (i+1)%batch===0) yield null
   }
+  helpers?.close()
   if(import.meta.env?.DEV) save?.(rows.map(row=>row.y.join('')).join(''))
   return rows
 }
