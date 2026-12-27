@@ -254,6 +254,21 @@ await withBrowser(async page => {
   await page.selectOption('#camera', 'Broadcast')
   await page.evaluate(() => new Promise(requestAnimationFrame))
   assert.equal(await page.locator('#shape button:visible').count(), 0)
+  // A stale local tick can change the gait even when the player positions match.
+  async function boundary() {
+    await seek.fill(String(stripTicks))
+    await picture(stripTicks, '1H')
+    const feet = await page.evaluate(() => {
+      const rigs = window.views.get(window.renderCamera.position.toArray().join())
+      return [...rigs].map(rig => rig.getBoneByName('mixamorigRightFoot').matrixWorld.toArray())
+    })
+    return { players: pictures.get(stripTicks), camera: await cameraMatrix(), feet }
+  }
+  const overlapping = await boundary()
+  await seek.fill(String(4 * stripTicks))
+  await picture(4 * stripTicks, '1H')
+  assert.deepEqual(await boundary(), overlapping, 'Overlapping and freshly decoded strips disagree')
+
   // Follow an observed result back to the short-lived request and then
   // the original choice, even if that choice was made at tick zero.
   const strike = await page.evaluate(() => window.recording.events.find(e => e.kind === 'strike'))
