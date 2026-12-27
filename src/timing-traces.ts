@@ -1,6 +1,6 @@
 // Offline labels and coaching overlays only. None of these rollouts are
 // available to the running policy.
-import { decisionTicks, finishPossession, type Sample } from './possession.ts'
+import { compareApproaches, decisionTicks, finishPossession, type Sample, type World } from './possession.ts'
 import { passOptions, passStart } from './pass-scenarios.ts'
 import { defenseFor, timingInput } from './stopping.ts'
 import { TICK_HZ } from './types.ts'
@@ -13,6 +13,12 @@ export function outcome({ touches, control }: Sample) {
     intercepted: control === 'away-3', retained: control?.startsWith('home-') ?? false,
     loose: !control, kickTime: kicked ? touches[0].time : null,
   }
+}
+
+export function timingOutcomes(start: World, runTicks: number) {
+  const { ends } = compareApproaches(start, passOptions(0, runTicks))
+  // A terminal tick has no branch, but the payoff table still needs every delay.
+  return decisionTicks.map((wait, i) => outcome(ends[i] ?? finishPossession(start, passOptions(wait, runTicks))))
 }
 
 export function scanTimings(seed: number, runTicks: number = defenseFor(seed), challenge = false) {
@@ -30,6 +36,6 @@ export function scanTimings(seed: number, runTicks: number = defenseFor(seed), c
       || hold.touches[0]?.time < decisionTicks.at(-1)! / TICK_HZ) {
     throw new Error('Invalid waiting trace for seed ' + seed)
   }
-  const outcomes = decisionTicks.map(tick => outcome(finishPossession(start, passOptions(tick, runTicks))))
+  const outcomes = timingOutcomes(start, runTicks)
   return { x, y: outcomes.map(o => Number(o.received)), outcomes, expired: outcome(hold) }
 }
