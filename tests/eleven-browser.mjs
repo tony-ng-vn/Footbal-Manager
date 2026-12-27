@@ -33,6 +33,7 @@ await withBrowser(async page => {
       constructor(...args) {
         super(...args)
         const log = window.recording = { end: -1, events: [], hits: [], changes: [] }
+        const held = []
         // Interrupt startup after the canvas opens, while players load.
         if (location.hash === '#slow') queueMicrotask(() => {
           const gl = document.querySelector('#pitch').getContext('webgl2')
@@ -43,8 +44,9 @@ await withBrowser(async page => {
           const { data } = event
           if (location.hash === '#resume' && data.first > 0) {
             event.stopImmediatePropagation()
-            this.terminate()
-            window.releasePacket = () => this.onmessage(event)
+            held.push(() => this.onmessage(event))
+            window.heldPackets = held
+            if (held.length === 3) this.terminate()
             return
           }
           if (data.error || log.end >= until) return
@@ -512,14 +514,36 @@ await withBrowser(async page => {
     assert.equal(Number(await seek.inputValue()), stripTicks, 'First packet must cover one padded strip')
     assert.equal(await page.textContent('#announcement'), 'Preparing match')
     await page.selectOption('#speed', '1')
-    await page.waitForFunction(() => !!window.releasePacket)
-    await page.evaluate(() => window.releasePacket())
+    await page.waitForFunction(() => window.heldPackets?.length === 3)
+    await page.evaluate(() => window.heldPackets[0]())
     await page.waitForFunction(tick => document.querySelector('#seek').valueAsNumber > tick, stripTicks)
     assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
     assert(await page.getByText('Preparing match', { exact: true }).isHidden())
     await page.selectOption('#speed', '32')
     await page.waitForFunction(tick => document.querySelector('#seek').valueAsNumber === tick, stripTicks + packetRows)
     assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering')
+    // Replace a long seek with a tick in the third packet's camera padding.
+    // Stay asleep through that packet and display it on the fourth delivery.
+    const clock = await page.textContent('#clock')
+    await seek.press('End')
+    const target = stripTicks + 2 * packetRows + 1
+    const pending = await page.evaluate(async target => {
+      const frame = window.requestAnimationFrame, seek = document.querySelector('#seek')
+      await new Promise(frame)
+      let requests = 0
+      window.requestAnimationFrame = callback => { requests++; return frame(callback) }
+      seek.valueAsNumber = target
+      seek.dispatchEvent(new Event('input'))
+      await new Promise(frame)
+      window.heldPackets[1]()
+      await new Promise(frame)
+      const waiting = [requests, document.querySelector('#match').dataset.state, document.querySelector('#clock').textContent]
+      window.heldPackets[2]()
+      await new Promise(frame)
+      window.requestAnimationFrame = frame
+      return { waiting, requests, state: document.querySelector('#match').dataset.state, tick: seek.valueAsNumber }
+    }, target)
+    assert.deepEqual(pending, { waiting: [1, 'buffering', clock], requests: 2, state: 'paused', tick: target })
     await seek.press('End')
     await page.click('#play')
     await page.evaluate(() => new Promise(requestAnimationFrame))
@@ -533,7 +557,7 @@ await withBrowser(async page => {
     await page.evaluate(() => {
       window.originalScene = window.world
       document.querySelector('#settings').requestSubmit()
-      window.releasePacket()
+      window.heldPackets[0]()
     })
     await page.waitForSelector('#play')
     assert.equal(new URL(page.url()).search, '?seed=' + otherSeed)

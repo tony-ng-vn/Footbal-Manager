@@ -453,10 +453,10 @@ function animate(now: number) {
       if (!ready) performance.mark('match-first-submit')
     }
     if (!paused && !review && now - lastInput > 3750 && !options.open) root.classList.add('quiet')
-    // Keep polling through startup, a pending seek or a fading goal notice.
-    // Later packets update the buffered range without changing a paused view.
+    // Keep the startup watchdog ticking until the first packet. A paused
+    // link can then sleep until playable, but still needs its post-draw frame.
     pending = false
-    if (!paused || !ready || !available || noticeUntil > now) {
+    if (!paused || archive.end < 0 || (available && !ready) || noticeUntil > now) {
       // Like kickoff, the restored frame must upload the scene again.
       prior = restored ? 0 : now
       schedule()
@@ -639,6 +639,8 @@ function startWorker(orient: ReturnType<typeof ballOrientation>, retry?: 'cut' |
     }
     try {
       if ('error' in data) return fail(data.error)
+      // Graphics recovery already schedules a frame when visible again.
+      const pendingSeek = paused && !graphics && at > playableThrough()
       archive.append(data)
       orient.prepareNext()
       if (data.roster) for (const p of data.roster) {
@@ -650,6 +652,7 @@ function startWorker(orient: ReturnType<typeof ballOrientation>, retry?: 'cut' |
       }
       for (const e of data.events) if (e.kind === 'goal') goals.push({ tick: Math.ceil(e.time * TICK_HZ - 1e-9), event: e })
       seek.style.setProperty('--ready', (archive.end / finish * 100) + '%')
+      if (pendingSeek && at <= playableThrough()) schedule()
       if (data.final) {
         performance.mark('match-full-time-ready')
         stopWorker(source)
