@@ -464,4 +464,25 @@ await withBrowser(async page => {
   await page.locator('#count', {hasText:'Step 8 / 8'}).waitFor()
   assert.equal(await page.textContent('#epoch'), '0 / 60')
   assert.equal(await page.textContent('#state'), 'REVIEW')
+
+  // Let the next epoch come due while paused. Three quick toggles must wake it just once.
+  await page.dispatchEvent('#pause', 'click')
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 3100))
+  assert.equal(await page.textContent('#count'), 'Step 8 / 8')
+  await page.evaluate(() => {
+    const pause = document.getElementById('pause')
+    for (let i = 0; i < 3; i++) pause.click()
+  })
+  await page.clock.runFor(50)
+  assert.equal(await page.textContent('#count'), 'Step 16 / 16')
+  assert.equal(await page.textContent('#epoch'), '0 / 60')
+
+  // A short pause during the dwell must neither advance nor reset its deadline.
+  await page.dispatchEvent('#pause', 'click')
+  await page.clock.fastForward(2000)
+  await page.dispatchEvent('#pause', 'click')
+  await page.clock.fastForward(800)
+  assert.equal(await page.textContent('#count'), 'Step 16 / 16')
+  await page.clock.fastForward(200)
+  assert.equal(await page.textContent('#count'), 'Step 24 / 24')
 }, undefined, { software: true })
