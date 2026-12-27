@@ -36,9 +36,10 @@ export function watch(seed: number, seconds = 60, options: Options = {}) {
 /** @internal Keep visible shirts in observation order. The rig also needs gaze and ball memory. */
 export function watchForView(seed: number, seconds = 60, options: Options = {}) {
   type Shirt = Readonly<Pick<Belief['others'][number], 'team' | 'number' | 'age'>>
+  type Group = { shirts: readonly Shirt[], next: Map<string, Group> }
   // Share only immutable labels within this replay. Each observer keeps their own memory.
   const players = new Map<string, Readonly<{ id: string }>>()
-  const groups = new Map<string, readonly Shirt[]>()
+  const empty: Group = { shirts: Object.freeze([]), next: new Map() }
   return record(seed, seconds, options, b => {
     const { id } = b.self
     let self = players.get(id)
@@ -46,16 +47,21 @@ export function watchForView(seed: number, seconds = 60, options: Options = {}) 
       self = Object.freeze({ id })
       players.set(id, self)
     }
-    const visible = b.others.filter(p => !p.age)
-    const key = visible.map(p => p.team + ':' + p.number).join(',')
-    let others = groups.get(key)
-    if (!others) {
-      others = Object.freeze(visible.map(({ team, number, age }) => Object.freeze({ team, number, age })))
-      groups.set(key, others)
+    // Each 3v3 ID identifies a team and shirt number. Extend a list only for a new sequence.
+    let group = empty
+    for (const p of b.others) {
+      if (p.age) continue
+      let next = group.next.get(p.id)
+      if (!next) {
+        const shirt = Object.freeze({ team: p.team, number: p.number, age: p.age })
+        next = { shirts: Object.freeze([...group.shirts, shirt]), next: new Map() }
+        group.next.set(p.id, next)
+      }
+      group = next
     }
     return {
       self, gaze: b.gaze, ball: b.ball, restart: b.restart,
-      recovering: b.recovering, restrictedPlayer: b.restrictedPlayer, others,
+      recovering: b.recovering, restrictedPlayer: b.restrictedPlayer, others: group.shirts,
     }
   })
 }
