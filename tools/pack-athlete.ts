@@ -2,22 +2,41 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import type { Plugin } from 'vite'
-import type { Athlete } from '../src/body/athlete.ts'
-import { restoreAthlete } from '../src/body/athlete-data.ts'
+import { fittedAthlete, type Athlete } from '../src/body/athlete.ts'
+import { restoreAthlete, transpose } from '../src/body/athlete-data.ts'
+import { ready, simplifiedIndices } from '../src/body/detail.ts'
 
 function difference(values: number[], stride: number) {
   for (let i = values.length - 1; i >= stride; i--) values[i] -= values[i - stride]
 }
 
-export function packAthlete(bytes: Uint8Array) {
+export async function packAthlete(bytes: Uint8Array) {
   const json = gunzipSync(bytes).toString()
   const athlete: Athlete = JSON.parse(json)
+  // Reduce the exact fitted meshes before changing the source data for storage.
+  await ready
+  const { geometry } = fittedAthlete(athlete)
+  const crop = geometry('Crop'), sweep = geometry('Sweep')
+  function blocks(level: 'middle' | 'tactical') {
+    const Crop = Array.from(simplifiedIndices(crop, level))
+    const Sweep = Array.from(simplifiedIndices(sweep, level))
+    difference(Crop, 1)
+    difference(Sweep, 1)
+    // Keep corresponding runs of triangles within gzip's 32 KiB window.
+    const chunks = []
+    const size = 4096
+    for (let i = 0; i < Math.max(Crop.length, Sweep.length); i += size)
+      chunks.push({ Crop: Crop.slice(i, i + size), Sweep: Sweep.slice(i, i + size) })
+    return chunks
+  }
+  const levels = { tactical: blocks('tactical'), middle: blocks('middle') }
   const { bones, clips, skin } = athlete
   const stride = bones.length * 4
-  for (const { rotations } of Object.values(clips)) {
-    assert(rotations.length % stride === 0, 'Incomplete footballer pose')
+  for (const clip of Object.values(clips)) {
+    const { rotations } = clip
     difference(rotations, stride)
     difference(rotations, stride)
+    clip.rotations = transpose(rotations, stride)
   }
   difference(skin.indices, 1)
   // Both haircuts share the same vertex order and most of the same surface.
@@ -27,8 +46,9 @@ export function packAthlete(bytes: Uint8Array) {
     assert.equal(values.length, base.length)
     for (let i = 0; i < values.length; i++) values[i] -= base[i]
   }
-  const packed = gzipSync(JSON.stringify({ version: 1, athlete }), { level: 9 })
-  assert.deepStrictEqual(restoreAthlete(JSON.parse(gunzipSync(packed).toString())), JSON.parse(json))
+  difference(Coil.position, 3)
+  const packed = gzipSync(JSON.stringify({ version: 2, athlete, levels }), { level: 9 })
+  assert.deepStrictEqual(restoreAthlete(JSON.parse(gunzipSync(packed).toString())).athlete, JSON.parse(json))
   return packed
 }
 
@@ -41,7 +61,7 @@ export function packedAthlete(): Plugin {
       if (id !== dir + 'athlete-url.ts') return
       const input = dir + 'athlete.bin'
       this.addWatchFile(input)
-      const source = packAthlete(await readFile(input))
+      const source = await packAthlete(await readFile(input))
       const ref = this.emitFile({ type: 'asset', name: 'athlete.bin', source })
       return 'export default import.meta.ROLLUP_FILE_URL_' + ref
     },

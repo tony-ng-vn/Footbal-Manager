@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { gzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { SkinnedMesh, Vector3 } from 'three'
 import { readAthlete } from '../src/body/athlete.ts'
 import { Animator, makeClips } from '../src/body/animation.ts'
@@ -22,19 +22,27 @@ const ball = {x:.61,y:0,z:0}
 const event: MatchEvent = {player:runner.id,team:0,position:ball,time:.025,kind:'strike'}
 
 test('the smaller match download restores every clip and both fitted meshes', async () => {
-  const packed = packAthlete(exported)
+  const packed = await packAthlete(exported)
   assert(packed.length < exported.length)
   const source = await athlete
   const decoded = await readAthlete(new Response(packed))
   assert.deepEqual(decoded.library, source.library)
+  assert(decoded.levels)
   for (const hair of ['Crop', 'Sweep'] as const) {
-    const a = source.geometry(hair), b = decoded.geometry(hair)
-    assert.deepEqual(b.index!.array, a.index!.array)
-    for (const [name, attr] of Object.entries(a.attributes))
-      assert.deepEqual(b.attributes[name].array, attr.array, hair + ' ' + name)
+    const original = source.geometry(hair), restored = decoded.geometry(hair)
+    for (const detail of ['close','middle','tactical'] as const) {
+      const a = simplify(original,detail)
+      const b = simplify(restored,detail,detail==='close' ? undefined : decoded.levels[hair][detail])
+      assert.deepEqual(b.index!.array, a.index!.array)
+      for (const [name, attr] of Object.entries(a.attributes))
+        assert.deepEqual(b.attributes[name].array, attr.array, hair + ' ' + detail + ' ' + name)
+    }
   }
   await assert.rejects(readAthlete(new Response(packed.subarray(0, -1))))
-  await assert.rejects(readAthlete(new Response(gzipSync('{"version":2}'))), /Unknown footballer format/)
+  await assert.rejects(readAthlete(new Response(gzipSync('{"version":3}'))), /Unknown footballer format/)
+  const invalid = JSON.parse(gunzipSync(packed).toString())
+  invalid.levels.tactical[0].Sweep[0] = -1
+  await assert.rejects(readAthlete(new Response(gzipSync(JSON.stringify(invalid)))), /Invalid footballer index/)
 })
 
 test('the fitted skin keeps its four weights and both variants at match detail levels',async()=>{

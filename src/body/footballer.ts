@@ -5,6 +5,7 @@ import { head, hair, type Haircut } from './head.ts'
 import { jersey, shorts, arm, leg } from './kit.ts'
 import { boot } from './boots.ts'
 import { simplify, type Detail } from './detail.ts'
+import type { Levels } from './athlete-data.ts'
 
 export const kits = {
   Navy:    { shirt:'#243859', shorts:'#edeeed', socks:'#213452', print:'#ffffff' },
@@ -104,9 +105,12 @@ export class Wardrobe {
   private roughness = palette(defaultLook,true)
 
   private readonly source: typeof geometry
+  private readonly levels?: Record<Haircut, Partial<Levels[Haircut]>>
 
-  constructor(source = geometry) {
+  constructor(source = geometry, levels?: Levels) {
     this.source = source
+    // Each wardrobe can release its source lists independently as meshes are cached.
+    if (levels) this.levels = { Crop: {...levels.Crop}, Sweep: {...levels.Sweep} }
   }
 
   shape(hair: Haircut, detail: Detail) {
@@ -114,7 +118,11 @@ export class Wardrobe {
     if (!this.meshes.has(key)) {
       const full = this.meshes.get(hair+'close') ?? this.source(hair)
       this.meshes.set(hair+'close',full)
-      this.meshes.set(key,simplify(full,detail))
+      if (detail!=='close') {
+        const pending = this.levels?.[hair]
+        this.meshes.set(key,simplify(full,detail,pending?.[detail]))
+        if (pending) delete pending[detail]
+      }
     }
     return this.meshes.get(key)!
   }
