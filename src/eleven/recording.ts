@@ -1,6 +1,7 @@
 import { TICK_HZ, type Player } from '../types.ts'
+import { cos, sin } from '../small-match/angles.ts'
 import { substeps } from '../small-match/engine.ts'
-import type { Action, Belief, Boot, FrameImpact, MatchEvent, MatchFrame, Runner } from '../small-match/model.ts'
+import { OFFSET, type Action, type Belief, type Boot, type FrameImpact, type MatchEvent, type MatchFrame, type Runner } from '../small-match/model.ts'
 import { match, type Command, type Fixture, type HalfEnd } from './match.ts'
 
 // Keep exact events and the final frame. Sample decisions every four ticks and at key actions.
@@ -8,10 +9,34 @@ export const traceStep = 4
 const requiredTrace = (tick: number, last?: number) => tick % traceStep === 0 || tick === last
 const turnStride = 3 * substeps
 // Record achieved gaze at the body rate, independent of sparse decision traces.
-const bearing = 8, body = bearing + 1, header = 6
-// One swing offset per tick, then three masks per 32 consecutive boots
-// (plant magnitude, plant sign, swing present). Groups can span ticks.
-const bootMasks = (count: number, sample: number) => count + 3 * Math.floor(sample / 32)
+const bearing = 6, body = bearing + 1, header = 6
+// One payload offset per tick. Each group of 32 boots has three masks
+// (plant magnitude, plant sign, swing present) and one correction byte per boot.
+const bootWords = 3 + 32 / 4
+const bootSize = (count: number, n: number) => count + bootWords * Math.ceil(count * n / 32)
+const bootMasks = (count: number, sample: number) => count + bootWords * Math.floor(sample / 32)
+const correctionWord = (mask: number, sample: number) => mask + 3 + Math.floor(sample % 32 / 4)
+const corrections = (index: Uint32Array, mask: number, sample: number) =>
+  index[correctionWord(mask, sample)] >>> (8 * (sample % 4)) & 255
+
+// Predict from the stored pose, never the higher precision simulation.
+// Each nibble holds the difference in Float32 bit patterns biased by 7.
+// Larger differences (including sign changes) use the original Float32.
+const exact = 15
+const floats = new Float32Array(2), bits = new Int32Array(floats.buffer)
+function correction(predicted: number, actual: number) {
+  floats[0] = predicted
+  floats[1] = actual
+  const code = bits[1] - bits[0] + 7
+  return code >= 0 && code < exact && Number.isFinite(floats[0]) ? code : exact
+}
+
+function corrected(predicted: number, code: number) {
+  floats[0] = predicted
+  bits[0] += code - 7
+  return floats[0]
+}
+
 const kick = 4, sight = 5
 const poseStride = (n: number) => header + n * body
 const readBearing = (value: number) => Number.isNaN(value) ? undefined : value
@@ -63,18 +88,18 @@ function packAges(ages: Uint8Array, start: number, tracks: Uint8Array, n: number
 
 type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
 // Bump when the same buffers would decode differently in an older reader.
-const packetLayout = 1
+const packetLayout = 2
 export type Packet = {
   layout: number, first: number, count: number, roster?: Identity[]
   turns: Float32Array // x, y, z in radians for each 120 Hz interval following the pose
   rows: Int32Array // decision offsets by tick (-1 if skipped), then age offsets (complemented if dense)
-  bootIndex: Uint32Array, swings: Float32Array
+  bootIndex: Uint32Array, bootValues: Float32Array // explicit x, y and swing in roster order, when present
   poses: Float32Array, decisions: Float32Array, ages: Uint8Array, reasons: string[]
   events: MatchEvent[], hits: FrameImpact[], changes: Command[], halfEnd?: HalfEnd, final?: MatchFrame
 }
 
 export function packetArrays(p: Packet) {
-  return [p.poses, p.bootIndex, p.swings, p.turns, p.rows, p.decisions, p.ages]
+  return [p.poses, p.bootIndex, p.bootValues, p.turns, p.rows, p.decisions, p.ages]
 }
 
 export function* record(config: Fixture, size = defaultPacketRows): Generator<Packet> {
@@ -104,18 +129,18 @@ export function* record(config: Fixture, size = defaultPacketRows): Generator<Pa
   const codes = new Uint32Array(decisions.buffer)
   const ages = new Uint8Array(capacity * n)
   const tracks = new Uint8Array(n * n)
-  const swings = new Float32Array(capacity)
+  const bootValues = new Float32Array(3 * capacity)
   for (let first = 0; first <= last; first += size) {
     const count = Math.min(size, last - first + 1)
     const mind = decisionStride(count, n)
     const unit = ageUnit(count, n)
     const poses = new Float32Array(stride * count)
-    const bootIndex = new Uint32Array(count + 3 * Math.ceil(count * n / 32))
+    const bootIndex = new Uint32Array(bootSize(count, n))
     const rows = new Int32Array(2 * count).fill(-1)
     const turns = new Float32Array(count * turn.length)
-    const packet: Packet = { layout: packetLayout, first, count, turns, poses, bootIndex, swings, rows, decisions, ages,
+    const packet: Packet = { layout: packetLayout, first, count, turns, poses, bootIndex, bootValues, rows, decisions, ages,
       reasons: [], events: [], hits: [], changes: [] }
-    let ageBytes = 0, used = 0, swingCount = 0
+    let ageBytes = 0, used = 0, bootCount = 0
     const reasons = new Map<string, number>()
     for (let k = 0; k < count; k++) {
       const eyes = views
@@ -145,19 +170,25 @@ export function* record(config: Fixture, size = defaultPacketRows): Generator<Pa
       packet.changes.push(...changes)
       const row = stride * k
       poses.set([ball.x, ball.y, ball.z, score[0], score[1], period], row)
-      bootIndex[k] = swingCount
+      bootIndex[k] = bootCount
       let lastSight = -1
       for (let i = 0; i < n; i++) {
         const p = players[i], boot = boots[i], view = eyes[i]
         if (!view || view.tick !== tick || view.self.id !== p.id || identities.get(p.id) !== i) throw new Error('Decision order changed.')
-        poses.set([p.x, p.y, p.facing, p.vx, p.vy, boot.x, boot.y, boot.phase, view.gaze ?? NaN], row + header + i * body)
+        const pose = row + header + i * body
+        poses.set([p.x, p.y, p.facing, p.vx, p.vy, boot.phase, view.gaze ?? NaN], pose)
         const sampleIndex = k * n + i
         const mask = bootMasks(count, sampleIndex), bit = 1 << (sampleIndex % 32)
+        const dx = correction(poses[pose] + OFFSET * cos(poses[pose + 2]), boot.x)
+        const dy = correction(poses[pose + 1] + OFFSET * sin(poses[pose + 2]), boot.y)
+        bootIndex[correctionWord(mask, sampleIndex)] |= (dx | dy << 4) << (8 * (sampleIndex % 4))
+        if (dx === exact) bootValues[bootCount++] = boot.x
+        if (dy === exact) bootValues[bootCount++] = boot.y
         if (boot.plant) bootIndex[mask] |= bit
         if (boot.plant < 0 || Object.is(boot.plant, -0)) bootIndex[mask + 1] |= bit
         if (!Object.is(boot.swing, 0)) {
           bootIndex[mask + 2] |= bit
-          swings[swingCount++] = boot.swing
+          bootValues[bootCount++] = boot.swing
         }
         if (rows[k] < 0) continue
         const plan = frame.intents[i]
@@ -196,7 +227,7 @@ export function* record(config: Fixture, size = defaultPacketRows): Generator<Pa
       if (tick === last) packet.final = frame
     }
     packet.reasons = [...reasons.keys()]
-    packet.swings = swings.slice(0, swingCount)
+    packet.bootValues = bootValues.slice(0, bootCount)
     // Copy as words. Some integer bit patterns would be NaNs as floats.
     packet.decisions = new Float32Array(codes.slice(0, used).buffer)
     packet.ages = ages.slice(0, ageBytes)
@@ -222,9 +253,24 @@ function checkedBytes(packet: Packet, n: number) {
     }
     bytes += array.byteLength
   }
-  const { first, count, rows, poses, turns, decisions, final } = packet
-  if (poses.length !== count * poseStride(n) || turns.length !== count * turnStride || rows.length !== 2 * count)
+  const { first, count, rows, poses, turns, decisions, final, bootIndex, bootValues } = packet
+  if (!(poses instanceof Float32Array) || poses.length !== count * poseStride(n) ||
+    !(bootIndex instanceof Uint32Array) || bootIndex.length !== bootSize(count, n) ||
+    !(bootValues instanceof Float32Array) || turns.length !== count * turnStride || rows.length !== 2 * count)
     throw new Error('Invalid match recording dimensions.')
+
+  // A missing explicit coordinate would shift every later value in the row.
+  let values = 0
+  for (let k = 0; k < count; k++) {
+    if (bootIndex[k] !== values) throw new Error('Invalid match recording boot offset.')
+    for (let sample = k * n; sample < (k + 1) * n; sample++) {
+      const mask = bootMasks(count, sample), code = corrections(bootIndex, mask, sample)
+      if ((code & 15) === exact) values++
+      if (code >>> 4 === exact) values++
+      if (bootIndex[mask + 2] & (1 << (sample % 32))) values++
+    }
+  }
+  if (values !== bootValues.length) throw new Error('Invalid match recording boot payload.')
 
   // Each trace must fit all player rows before the next trace starts.
   const width = n * decisionStride(count, n)
@@ -302,9 +348,9 @@ export class Archive {
   }
 
   frame(tick: number): Picture {
-    const { poses: a, first, count, bootIndex, swings } = this.packet(tick)
+    const { poses: a, first, count, bootIndex, bootValues } = this.packet(tick)
     const row = tick - first, n = this.roster.length
-    let i = row * poseStride(n), swing = bootIndex[row]
+    let i = row * poseStride(n), value = bootIndex[row]
     const ball = { x: a[i++], y: a[i++], z: a[i++] }
     const score: [number, number] = [a[i++], a[i++]]
     const period = a[i++]
@@ -317,7 +363,12 @@ export class Archive {
       const mask = bootMasks(count, sample), bit = 1 << (sample % 32)
       const magnitude = bootIndex[mask] & bit ? 1 : 0
       const plant = (bootIndex[mask + 1] & bit ? -magnitude : magnitude) as Boot['plant']
-      boots.push({ x: a[i++], y: a[i++], phase: a[i++], plant, swing: bootIndex[mask + 2] & bit ? swings[swing++] : 0 })
+      const code = corrections(bootIndex, mask, sample), dx = code & 15, dy = code >>> 4
+      boots.push({
+        x: dx === exact ? bootValues[value++] : corrected(x + OFFSET * cos(facing), dx),
+        y: dy === exact ? bootValues[value++] : corrected(y + OFFSET * sin(facing), dy),
+        phase: a[i++], plant, swing: bootIndex[mask + 2] & bit ? bootValues[value++] : 0,
+      })
       const self = { ...id, x, y, facing, vx, vy, speed: Math.hypot(vx, vy) }
       const eyes: Picture['beliefs'][number] = { self, gaze: readBearing(a[i++]) }
       if (id.keeper) {

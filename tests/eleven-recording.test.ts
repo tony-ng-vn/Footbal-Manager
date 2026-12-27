@@ -19,8 +19,11 @@ test('the archive rejects incompatible or incomplete transfers before publishing
   Reflect.deleteProperty(unversioned, 'layout')
   const archive = new Archive()
   for (const packet of [
-    unversioned, { ...first, layout: first.layout + 1 }, sender, { ...first, roster: undefined },
+    unversioned, { ...first, layout: 1 }, { ...first, layout: first.layout + 1 }, sender, { ...first, roster: undefined },
     { ...first, poses: first.poses.slice(1) }, { ...first, turns: first.turns.slice(1) },
+    { ...first, bootIndex: first.bootIndex.slice(0, -1) },
+    { ...first, bootIndex: first.bootIndex.with(1, first.bootIndex[1] + 1) },
+    { ...first, bootValues: new Float32Array(first.bootValues.length + 1) },
     { ...first, rows: first.rows.slice(0, first.count) },
     { ...first, rows: first.rows.with(0, -1) },
     { ...first, rows: first.rows.with(4, 0) },
@@ -165,9 +168,9 @@ test('transferred decisions agree across the packet reason limit', () => {
   assert.equal(bytes(wide) - bytes(compact), 12 * decisions)
 })
 
-test('layout 1 reads a compact decision independently of the current writer', () => {
+test('layout 2 reads a compact decision independently of the current writer', () => {
   const [packet] = record(reference(42), 161)
-  assert.equal(packet.layout, 1)
+  assert.equal(packet.layout, 2)
   // After eight players with distinct kicks and sightings, the ninth player's
   // kick is 4 * (22 - 8) + 9 * 8 = 128 words from its row. The sight follows.
   const row = packet.rows[160] + 8 * 4
@@ -460,7 +463,7 @@ test('transfers preserve boot poses, contact decisions and earlier aims', () => 
     const received = structuredClone(data, { transfer })
     for (const field of Object.values(data)) if (ArrayBuffer.isView(field)) assert.equal(field.byteLength, 0)
     for (const field of Object.values(received)) if (ArrayBuffer.isView(field)) bytes += field.buffer.byteLength
-    bootBytes += received.bootIndex.byteLength + received.swings.byteLength
+    bootBytes += received.bootIndex.byteLength + received.bootValues.byteLength
     archive.append(received)
   }
   assert.equal(archive.bytes, bytes)
@@ -474,6 +477,8 @@ test('transfers preserve boot poses, contact decisions and earlier aims', () => 
     for (const [index, boot] of frame.boots.entries()) {
       const replay = picture.boots[index]
       plants.add(replay.plant)
+      assert.equal(replay.x, Math.fround(boot.x))
+      assert.equal(replay.y, Math.fround(boot.y))
       assert.equal(replay.plant, boot.plant)
       assert.equal(replay.phase, Math.fround(boot.phase))
       assert.equal(replay.swing, Math.fround(boot.swing))
@@ -504,26 +509,54 @@ test('transfers preserve boot poses, contact decisions and earlier aims', () => 
   assert.deepEqual(plants, new Set([-1, 0, 1]))
 })
 
-test('simultaneous boot swings keep roster order across replay masks', () => {
+test('boot corrections and simultaneous swings keep roster order across replay masks', () => {
   const config = reference(42)
   const [packet] = record(config, 3)
   // With 22 players, slots 9 and 10 on tick 1 are samples 31 and 32.
-  // Give them distinct swings without relying on two kicks coinciding in a match.
+  // The low nibble is x. A 7 predicts exactly and 15 consumes a stored float.
   const high = 1 << 31
+  const same = 0x77777777
   packet.bootIndex.set([
-    0, 1, 3, // Swing offsets for the three ticks.
-    high, high | 1, high | 1, // Plant, sign and swing masks for samples 0-31.
-    1, 0, 1, // Samples 32-63.
-    0, 0, 2, // Samples 64-65.
+    0, 1, 6, // Payload offsets for the three ticks.
+    high, high | 1, high | 1, // Plant, sign and swing for samples 0-31.
+    same, same, same, same, same, same, same, 0xff777777,
+    1, 0, 1, // Samples 32-63. Only y is explicit at 32.
+    0x777777f7, same, same, same, same, same, same, same,
+    0, 0, 2, // Samples 64-65. Only x is explicit at 65.
+    0x77777f77, 0, 0, 0, 0, 0, 0, 0,
   ])
-  packet.swings = Float32Array.of(-0, 2.7, 6.5, 4)
+  const max = (2 - 2 ** -23) * 2 ** 127
+  packet.bootValues = Float32Array.of(-0, -0, max, 2.7, -max, 6.5, 2 ** -149, 4)
   const archive = new Archive()
+  assert.throws(() => archive.append({ ...packet, bootValues: packet.bootValues.slice(0, -1) }), /recording/)
+  assert.throws(() => archive.append({ ...packet, bootIndex: packet.bootIndex.with(13, same) }), /recording/)
+  assert.deepEqual(archive, new Archive())
   archive.append(structuredClone(packet, { transfer: packetArrays(packet).map(a => a.buffer) }))
+  assert.equal(archive.frame(2).boots[21].x, 2 ** -149)
+  const middle = archive.frame(1).boots
+  assert.equal(middle[9].x, -0)
+  assert.equal(middle[9].y, max)
+  assert.equal(middle[10].y, -max)
   const { reel } = strip(archive, config, 1)
   const boots = (at: number) => reel.pose(at).boots.map(b => [b.plant, b.swing])
   assert.deepEqual(boots(2)[21], [0, 4])
   assert.deepEqual(boots(1.5).slice(8, 12), [[0, 0], [-1, Math.fround(2.7)], [1, 6.5], [0, 0]])
   assert.deepEqual(boots(0)[0], [-0, -0])
+})
+
+test('a single tick needs no payload for signed corrections through both limits', () => {
+  const [packet] = record(reference(42), 1)
+  // Facing zero gives predictions of +1 and -1 after Float32 rounding.
+  packet.poses.set([.6, -1, 0], 6)
+  packet.poses.set([.6, -1, 0], 13)
+  packet.bootIndex.fill(0)
+  packet.bootIndex[4] = 0x680e // +7, -7, +1, -1 in bit order
+  packet.bootValues = new Float32Array()
+  const archive = new Archive()
+  archive.append(structuredClone(packet, { transfer: packetArrays(packet).map(a => a.buffer) }))
+  const [a, b] = archive.frame(0).boots
+  assert.deepEqual([a.x, a.y], [1 + 7 * 2 ** -23, -1 + 7 * 2 ** -24])
+  assert.deepEqual([b.x, b.y], [1 + 2 ** -23, -1 + 2 ** -24])
 })
 
 test('a live strip expires before a later packet can change the shot on a repeat seek', () => {
