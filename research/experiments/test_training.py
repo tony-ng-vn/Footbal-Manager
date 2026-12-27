@@ -8,6 +8,7 @@ from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import torch
 
@@ -59,29 +60,69 @@ class TrainingTest(unittest.TestCase):
         result = evaluate(model, (x, y), 1, labels=labels)
         self.assertEqual(result["hits"], "1010")
 
-    def test_epoch_norm_and_resumed_weights_match_full_trace(self):
-        with TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
-            root = Path(tmp)
-            rows = [dict(seed=i, x=[[i / 7] * 6] * 11, y=[(i+t) % 2 for t in range(11)])
-                    for i in range(7)]
-            data = root / "data.json"
-            data.write_text(json.dumps(dict(train=rows[:5], validation=rows[5:])))
-            args = SimpleNamespace(seed=17, mode="repeated", hidden=4, batch=2, lr=.01, data=data,
-                                   resume=False, live=True, interval=0, out=root / "live", epochs=2)
-            fit(args)
-            full = json.loads((args.out / "steps.json").read_bytes())["snapshots"]
-            batches = json.loads((args.out / "updates-1.json").read_bytes())["batches"]
-            self.assertAlmostEqual(full[1]["gradient"],
-                                   sum(math.hypot(*b["gradient"]) for b in batches) / len(batches))
-            args.out, args.live, args.epochs = root / "light", False, 1
-            fit(args)
-            args.resume, args.epochs = True, 2
-            fit(args)
-            self.assertEqual(full, json.loads((args.out / "steps.json").read_bytes())["snapshots"])
-            self.assertFalse(list(args.out.glob("updates-*")))
-            data.write_bytes(data.read_bytes() + b"\n")
-            with self.assertRaisesRegex(ValueError, "Different data"):
+    def tiny_fit(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(redirect_stdout(StringIO()))
+        rows = [dict(seed=i, x=[[i / 7] * 6] * 11, y=[(i+t) % 2 for t in range(11)])
+                for i in range(7)]
+        data = root / "data.json"
+        data.write_text(json.dumps(dict(train=rows[:5], validation=rows[5:])))
+        return SimpleNamespace(seed=17, mode="repeated", hidden=4, batch=2, lr=.01, data=data,
+                               resume=False, live=True, interval=0, out=root / "live", epochs=2)
+
+    def test_steps_recover_from_checkpoint_after_interrupted_publication(self):
+        args = self.tiny_fit()
+        steps = args.out / "steps.json"
+        replace = Path.replace
+        versions = []
+
+        def record(tmp, path):
+            if path == steps:
+                versions.append(tmp.read_bytes())
+                if len(versions) == 2:
+                    raise OSError("interrupted")
+            return replace(tmp, path)
+
+        with patch.object(Path, "replace", record):
+            with self.assertRaisesRegex(OSError, "interrupted"):
                 fit(args)
+            self.assertEqual(steps.read_bytes(), versions[0])
+            args.resume = True
+            fit(args)
+        state = torch.load(args.out / "state.pt", weights_only=True)
+        expected = [dict(id=state["id"], snapshots=state["snapshots"][:n]) for n in (1, 2, 2, 3)]
+        self.assertEqual(versions, [(json.dumps(v, allow_nan=False, separators=(",", ":")) + "\n").encode()
+                                    for v in expected])
+        self.assertEqual(steps.read_bytes(), versions[-1])
+
+    def test_progress_sees_published_steps_and_can_edit_previous_snapshots(self):
+        args = self.tiny_fit()
+        seen = []
+
+        def progress(snapshot):
+            seen.append(snapshot)
+            self.assertEqual(json.loads((args.out / "steps.json").read_bytes())["snapshots"], seen)
+            seen[0]["note"] = snapshot["epoch"]
+
+        fit(args, progress)
+        self.assertEqual([s["epoch"] for s in seen], [0, 1, 2])
+
+    def test_epoch_norm_and_resumed_weights_match_full_trace(self):
+        args = self.tiny_fit()
+        fit(args)
+        full = json.loads((args.out / "steps.json").read_bytes())["snapshots"]
+        batches = json.loads((args.out / "updates-1.json").read_bytes())["batches"]
+        self.assertAlmostEqual(full[1]["gradient"],
+                               sum(math.hypot(*b["gradient"]) for b in batches) / len(batches))
+        args.out, args.live, args.epochs = args.out.parent / "light", False, 1
+        fit(args)
+        args.resume, args.epochs = True, 2
+        fit(args)
+        self.assertEqual(full, json.loads((args.out / "steps.json").read_bytes())["snapshots"])
+        self.assertFalse(list(args.out.glob("updates-*")))
+        args.data.write_bytes(args.data.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "Different data"):
+            fit(args)
 
 
 if __name__ == "__main__":
