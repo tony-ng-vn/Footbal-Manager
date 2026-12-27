@@ -11,13 +11,23 @@ function filtered(map: THREE.DataTexture) {
   return map
 }
 
-// Keep a single coverage channel for paint. The drawing canvas can be
-// collected after upload, along with the temporary RGBA pixels.
-function paintMask(lines: HTMLCanvasElement) {
+// Read the paint in strips so no single RGBA buffer spans the pitch.
+export function paintMask(lines: HTMLCanvasElement) {
   const { width, height } = lines
-  const pixels = lines.getContext('2d')!.getImageData(0, 0, width, height).data
+  const context = lines.getContext('2d')!
   const coverage = new Uint8Array(width * height)
-  for (let i = 0; i < coverage.length; i++) coverage[i] = pixels[i * 4]
+  const littleEndian = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1
+  const rows = 64
+  for (let y = 0; y < height; y += rows) {
+    const pixels = context.getImageData(0, y, width, Math.min(rows, height - y)).data
+    const offset = y * width
+    // Narrowing each RGBA word to a byte keeps red only on little-endian hosts.
+    if (littleEndian && pixels.byteOffset % 4 === 0) {
+      coverage.set(new Uint32Array(pixels.buffer, pixels.byteOffset, pixels.length / 4), offset)
+    } else {
+      for (let i = 0; i < pixels.length / 4; i++) coverage[offset + i] = pixels[i * 4]
+    }
+  }
   const mask = new THREE.DataTexture(coverage, width, height, THREE.RedFormat)
   mask.flipY = true
   return filtered(mask)
