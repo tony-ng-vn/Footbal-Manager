@@ -5,7 +5,7 @@ import { forecastKicks, stopsShort } from './rules/contact.ts'
 import { sin, cos, atan2, angle, wrap } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS, type Ball as PhysicalBall } from '../physics/types.ts'
-import { OFFSET, between, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, limits, outfieldRun, swingLimit, windup, field as small, type Boot, type Pitch, type MarkedPitch, type Direction, type Belief, type Brain, type Intent, type Point, type Race, type Runner, type Support } from './model.ts'
+import { OFFSET, substeps, between, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, limits, outfieldRun, swingLimit, windup, field as small, type Boot, type Pitch, type MarkedPitch, type Direction, type Belief, type Brain, type Intent, type Point, type Race, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { arrival, beyondReach, danger, deflection, meetingPoint, observedArrival, passDanger, passSwing, gradedPassSwing, passClock, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
@@ -206,16 +206,39 @@ function settle({ self, others }: Belief, ball: Ball, field: Pitch, speed: numbe
 
 // Forecast the approach from sightings, assuming a roll when samples are missing.
 const horizon = 1.5
+const fullForecast = horizon * TICK_HZ
+const delayCost = (seconds: number) => 2 * seconds
+
+type FixedBenefit = (action: 'carry' | 'shoot', base: number, metres: number) => number
+const fixedBenefits = new WeakMap<Options, { value: NonNullable<Choices['value']>, benefit: FixedBenefit }>()
+
+/** @internal Only the untuned scorer knows which benefits are independent of the forecast. */
+export function bindFixedBenefits(options: Options, benefit: FixedBenefit) {
+  if (options.value) fixedBenefits.set(options, { value: options.value, benefit })
+}
+
+// Find the first observation that loses even with immediate contact and zero risk.
+// Use the same arithmetic as a strike at fraction zero. Keep exact ties.
+function forecastTicks(benefit: number, leader: number) {
+  let low = 0, high = fullForecast
+  while (low < high) {
+    const tick = Math.floor((low + high) / 2)
+    if (benefit - delayCost(tick * substeps * DT) < leader) high = tick
+    else low = tick + 1
+  }
+  return low
+}
+
 export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: Options = {}, boot?: Boot, estimate?: PhysicalBall) {
   return forecast(self, ball, kick, options, boot, forecastKicks(estimate ?? rollingBall(ball)))
 }
 
 function forecast(self: Runner, ball: Ball, kick: Kick, options: Options, boot: Boot | undefined,
-  predict: ReturnType<typeof forecastKicks>) {
+  predict: ReturnType<typeof forecastKicks>, ticks = fullForecast) {
   // The ball at the impulse can differ from the state at the end of this step.
   const stop = kick.action === 'shoot' || (kick.action === 'pass' && !!self.physical?.passSpeed)
   let previous = ball
-  return predict(self, boot, options, horizon * TICK_HZ, stop, (player, tick, x, y) => {
+  return predict(self, boot, options, ticks, stop, (player, tick, x, y) => {
     const seen = tick ? { x, y, vx: (x - previous.x) * TICK_HZ, vy: (y - previous.y) * TICK_HZ, age: ball.age } : ball
     previous = seen
     return approach(player, seen, kick, false, true, options.placeContact)
@@ -235,13 +258,21 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
   const rivals = others.filter(p => p.team !== self.team)
   const pressure = rivals.reduce((max, p) => Math.max(max, 1 - distance(ball, p) / 3 - p.age), 0)
   const approach = angle(self, ball)
+  const bound = timed && fixedBenefits.get(options)
+  // A replacement getter must see only the ordinary scoring calls.
+  const fixed = bound && Object.getOwnPropertyDescriptor(options, 'value')?.value === bound.value ? bound.benefit : undefined
   let best: Kick | undefined
   let value = -Infinity
   function consider(kick: Kick, base: number, pace: number, receiver?: Seen) {
     // A request can use less than the available swing. The motor may still
     // make contact before the requested speed is reached.
     kick.swing = Math.min(kick.swing, swingLimit(limits(self), kick.action))
-    const release = timed ? forecast(self, ball, kick, options, boot, predict ?? forecastKicks(rollingBall(ball))) : undefined
+    const ticks = fixed && kick.action !== 'pass'
+      ? forecastTicks(fixed(kick.action, base, distance(ball, kick.aim)), value) : fullForecast
+    if (!ticks) return
+    const release = timed ? forecast(self, ball, kick, options, boot, predict ?? forecastKicks(rollingBall(ball)), ticks) : undefined
+    // A later strike and an unresolved approach (charged the full horizon) both lose.
+    if (!release && ticks < fullForecast) return
     const shot = timed && kick.action === 'shoot' && !self.keeper && self.physical?.shotSpeed !== undefined
     if (shot && !release) return
     if (kick.action === 'shoot' && release && stopsShort(release.launch, goal.x)) return
@@ -274,12 +305,16 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
       base, metres, arrival: end, seconds, receiver
     }) ?? base
     // Charge for preparation once. Half a second costs about one open short pass.
-    const cost = restart ? 0 : options.timedRoutes ? 2 * delay : .55 * Math.abs(wrap(angle(ball, kick.aim) - approach))
+    const cost = restart ? 0 : options.timedRoutes ? delayCost(delay) : .55 * Math.abs(wrap(angle(ball, kick.aim) - approach))
     const utility = benefit - cost - 5 * risk
-    if (utility > value) { best = kick; value = utility }
+    // A carry used to be considered before any pass. Keep the first winner within each group.
+    if (utility > value || (fixed && utility === value && kick.action === 'carry' && best?.action === 'pass')) {
+      best = kick
+      value = utility
+    }
   }
   // A restart taker cannot take the second touch of a carry.
-  if (!restart && onlyReceiver === undefined) {
+  function carries() {
     const forward = angle(ball, goal)
     const turns = [0, -.65, .65, -1.3, 1.3]
     // Include a touch along the current approach under pressure.
@@ -302,6 +337,8 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
       consider({ action: 'carry', aim, swing, reason }, .7 + .9 * gain - 1.6 * pressure, 3)
     }
   }
+  // Only the fixed scorer can use passes to rule out carries. Hooks keep their call order.
+  if (!fixed && !restart && onlyReceiver === undefined) carries()
   const needOutlet = restart ? 1 : pressure
   const line = options.offside ? readLine(belief, direction) : undefined
   for (const mate of others) {
@@ -320,6 +357,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
       reason: `Lead ${mate.id} by ${lead.toFixed(2)} s, last seen ${mate.age.toFixed(2)} s ago.` },
     .9 + .7 * progress - .04 * d + 2 * needOutlet - 2 * mate.age, 7, mate)
   }
+  if (fixed && onlyReceiver === undefined) carries()
   const opening = Math.abs(goal.x - ball.x) / (range || 1)
   if (onlyReceiver === undefined && opening > .15) {
     // Ground-shot trials put the 95th percentile error at .10 radians, or .05 with placed contact.

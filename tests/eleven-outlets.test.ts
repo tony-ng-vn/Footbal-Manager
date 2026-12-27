@@ -3,9 +3,10 @@ import test from 'node:test'
 import { TICK_HZ } from '../src/types.ts'
 import { readLine } from '../src/small-match/perception/line.ts'
 import { projectRun } from '../src/small-match/perception/sight.ts'
-import { running } from '../src/small-match/model.ts'
+import { outfield, running } from '../src/small-match/model.ts'
+import { makeBrain, periodPursuit } from '../src/small-match/player.ts'
 import { possession } from '../src/eleven/coaching.ts'
-import { squadBrain } from '../src/eleven/decisions.ts'
+import { periodDefaults, squadBrain, squadPolicy, type Tune } from '../src/eleven/decisions.ts'
 import { regulation } from '../src/eleven/formation.ts'
 import type { Direction, Restart, Runner, Team } from '../src/small-match/model.ts'
 
@@ -13,6 +14,45 @@ function runner(team: Team, number: number, x: number, y: number, sign: Directio
   return { id: team + '-' + number, team, number, keeper: number === 1, x: x*sign, y: y*sign,
     vx: 0, vy: 0, facing: sign === 1 ? 0 : Math.PI }
 }
+
+test('a carry tied with a pass at the first step of the next observation still wins', () => {
+  // Both strike at 0.05 s. Moving direct by epsilon changes the pass score by one rounding unit.
+  const self = { ...runner(0, 8, -.6, 0), physical: { ...outfield, swingAcceleration: 1200 } }
+  const sight = { tick: 0, self, others: [runner(0, 9, 2.25, 0)], justTouched: false,
+    ball: { x: 0, y: 0, vx: 0, vy: 0 } }
+  const tie = .09671402458551359
+  for (const direct of [tie - Number.EPSILON, tie, tie + Number.EPSILON]) {
+    const plan = { ...possession, direct }
+    const full = squadBrain(0, 1, regulation, plan, new Map())()(sight)
+    const bounded = squadBrain(0, 1, regulation, plan, new Map(), undefined, true, undefined, periodDefaults(regulation))()(sight)
+    assert.equal(full.action, direct < tie ? 'pass' : 'carry')
+    assert.deepEqual(bounded, full)
+  }
+})
+
+test('a tuned or replaced scorer still sees every candidate in order even with shared pursuit', () => {
+  const self = runner(0, 8, 41.4, 0)
+  const sight = { tick: 0, self, others: [runner(0, 9, 50, 0)], justTouched: false,
+    ownBoot: { x: 41.8, y: 0, phase: 0, plant: -1 as const, swing: 12, preparationSteps: 30 },
+    ball: { x: 42, y: 0, vx: 0, vy: 0 } }
+  for (const tuned of [true, false]) {
+    const calls: string[] = []
+    const tune: Tune = (support, options) => periodPursuit(regulation)!(support, options)
+    const { support, options } = squadPolicy(0, 1, regulation, possession, new Map(), undefined, true,
+      tuned ? tune : undefined, periodDefaults(regulation))(8, 0)
+    const decide = makeBrain(support, options)()
+    const original = options.value!
+    let reads = 0
+    const score: typeof original = (view, kick, facts) => {
+      calls.push(kick.action)
+      return kick.action === 'pass' ? 100 : original(view, kick, facts)
+    }
+    Object.defineProperty(options, 'value', { get() { reads++; return score } })
+    assert.equal(decide(sight).action, 'pass')
+    assert.deepEqual(calls.slice(0, 8), [...Array(6).fill('carry'), 'pass', 'shoot'])
+    assert.equal(reads, calls.length)
+  }
+})
 
 test('passing choices use the observed offside line and the restart exemption in both directions', () => {
   for (const sign of [1, -1] as const) {
