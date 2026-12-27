@@ -6,7 +6,7 @@ import { displayRadius, stage } from '../match-view/stage.ts'
 import { matchMotion } from '../match-view/timeline.ts'
 import { TICK_HZ } from '../types.ts'
 import { lookahead as pad, stripTicks as span } from '../eleven/playback.ts'
-import type { Archive } from '../eleven/recording.ts'
+import type { Archive, Picture } from '../eleven/recording.ts'
 import type { Fixture } from '../eleven/match.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import { cameraTrack, inspectionCamera, type View } from './camera.ts'
@@ -14,6 +14,11 @@ import { cameraTrack, inspectionCamera, type View } from './camera.ts'
 // Decode only the current strip. The warm-up overlap supplies cadence, contact
 // lead-in and camera lookahead. Never interpolate players across a half-time cut.
 export function strip(archive: Archive, config: Fixture, tick: number) {
+  return decodeStrip(archive, config, tick)
+}
+
+function decodeStrip(archive: Archive, config: Fixture, tick: number,
+  previous?: { first: number, last: number, frames: Picture[] }) {
   const half = config.halfSeconds * TICK_HZ
   const start = tick < half ? 0 : half
   const stop = tick < half ? half : 2 * half
@@ -21,9 +26,14 @@ export function strip(archive: Archive, config: Fixture, tick: number) {
   const block = start + Math.floor((tick - start) / span) * span
   const first = Math.max(start, block - pad), last = Math.min(end, block + span + pad)
   const frames = Array.from({ length: last - first + 1 }, (_, i) => {
-    if (tick < half && first + i === half && archive.halfEnd)
+    const at = first + i
+    if (tick < half && at === half && archive.halfEnd)
       return { ...archive.halfEnd, tick: i, period: 1, beliefs: [] }
-    const frame = archive.frame(first + i)
+    // Only the half-time tick can belong to both halves. Elsewhere the
+    // recording is append-only and only the strip-local tick changes.
+    if (previous && at !== half && at >= previous.first && at <= previous.last)
+      return { ...previous.frames[at - previous.first], tick: i }
+    const frame = archive.frame(at)
     frame.tick = i
     return frame
   })
@@ -129,7 +139,7 @@ export function presentation(scene: Awaited<ReturnType<typeof matchScene>>, arch
     }
     let reload = false
     if (!current || tick < current.block || tick >= current.limit) {
-      current = strip(archive, config, tick)
+      current = decodeStrip(archive, config, tick, current)
       cast.prepare(current.frames, false, current.impacts)
       reload = true
     }
