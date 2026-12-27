@@ -17,6 +17,7 @@ source.onchange=()=>location.search=source.value==='cloud'?'?cloud=1':''
 el('again').onclick=()=>location.reload()
 el('again').hidden=el('pause').hidden=cloud
 let paused=false
+let waitingForResume=false
 let inspecting=false
 let done=false
 let model:Network|undefined
@@ -31,6 +32,11 @@ el('pause').onclick=()=>{
   el('pause').textContent=paused?'▶':'II'
   el('pause').setAttribute('aria-label',paused?'Resume training':'Pause training')
   playbackState()
+  // Only wake a callback that already came due. Leave pending batches and timers alone.
+  if(!paused && waitingForResume){
+    waitingForResume=false
+    window.setTimeout(train,0)
+  }
 }
 
 function update(data:{weights:Network,epoch:number,bce:number,reception:number},total=60){
@@ -405,11 +411,13 @@ if(cloud){
       }
     }catch{state('OFFLINE')}
   })
-}else void train()
+}else train()
 
-async function train(){
-  let delay=250
-  if(!paused){
+function train(){
+  if(paused){
+    waitingForResume=true
+  }else{
+    let delay=3000
     // Keep batches small while the field is animating.
     const limit=model?2:20
     let {value}=local.next()
@@ -431,7 +439,6 @@ async function train(){
       }
       display(follow?history.length-1:scrub.valueAsNumber-1)
       if(value.epoch===60) return
-      delay=3000
       if(value.epoch===0) firstUpdateAt=performance.now()+delay
     }else if(!sampling){
       // Nested timers can take a second per batch in a hidden tab.
@@ -441,6 +448,6 @@ async function train(){
       sampling.port1.onmessage=train
     }
     if(sampling) return sampling.port2.postMessage(null)
+    window.setTimeout(train,delay)
   }
-  window.setTimeout(train,delay)
 }
