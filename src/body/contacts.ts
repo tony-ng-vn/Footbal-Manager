@@ -5,6 +5,7 @@ import type { Boot, MatchEvent } from '../small-match/model.ts'
 import { actions, footWidth, type Movements } from './movement.ts'
 import { sampleBoots, wrap, type Athlete } from './controller.ts'
 import type { BallTarget } from './boots.ts'
+import { oppositeBones } from './mirror.ts'
 import { sole } from './rig.ts'
 
 type Snapshot = Frame & { boots?: Boot[] }
@@ -30,7 +31,7 @@ export function leftFooted(m: Movements): Movements {
   const { bones, width, tracks } = m
   const { samples, count } = tracks.Kick
   const reflected = samples.slice()
-  const opposite = bones.map(name => bones.indexOf(name.replace(/^Left|^Right/, s => s === 'Left' ? 'Right' : 'Left')))
+  const opposite = oppositeBones(bones)
   for (let f = 0; f < count * width; f += width) {
     reflected[f] *= -1
     for (const [j,k] of opposite.entries()) {

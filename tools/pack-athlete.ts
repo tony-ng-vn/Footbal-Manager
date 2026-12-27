@@ -3,8 +3,10 @@ import { readFile } from 'node:fs/promises'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import type { Plugin } from 'vite'
 import { fittedAthlete, type Athlete } from '../src/body/athlete.ts'
-import { restoreAthlete, transpose } from '../src/body/athlete-data.ts'
+import { restoreAthlete, rightPartner, transpose, type Residuals } from '../src/body/athlete-data.ts'
 import { ready, simplifiedIndices } from '../src/body/detail.ts'
+import { mirrorChannels } from '../src/body/mirror.ts'
+import { motionChecksum } from '../src/body/motion-data.ts'
 
 function difference(values: number[], stride: number) {
   for (let i = values.length - 1; i >= stride; i--) values[i] -= values[i - stride]
@@ -38,6 +40,17 @@ export async function packAthlete(bytes: Uint8Array) {
     difference(rotations, stride)
     clip.rotations = transpose(rotations, stride)
   }
+  // Group the mostly zero differences for gzip. Leave each take in place
+  // so the exported clip order, focus and other metadata survive unchanged.
+  const residuals: Residuals = {}
+  for (const [name, left] of Object.entries(clips)) {
+    const right = rightPartner(clips, name)
+    if (!right || right.rotations.length !== left.rotations.length) continue
+    const checksum = motionChecksum(left.rotations)
+    mirrorChannels(bones, left.rotations, right.rotations, -1)
+    residuals[name] = { values: left.rotations, checksum }
+    left.rotations = []
+  }
   difference(skin.indices, 1)
   // Both haircuts share the same vertex order and most of the same surface.
   const { Coil, Sweep } = skin.shapes
@@ -47,7 +60,7 @@ export async function packAthlete(bytes: Uint8Array) {
     for (let i = 0; i < values.length; i++) values[i] -= base[i]
   }
   difference(Coil.position, 3)
-  const packed = gzipSync(JSON.stringify({ version: 2, athlete, levels }), { level: 9 })
+  const packed = gzipSync(JSON.stringify({ version: 3, athlete, levels, residuals }), { level: 9 })
   assert.deepStrictEqual(restoreAthlete(JSON.parse(gunzipSync(packed).toString())).athlete, JSON.parse(json))
   return packed
 }

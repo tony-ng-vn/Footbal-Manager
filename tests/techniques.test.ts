@@ -4,7 +4,8 @@ import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { SkinnedMesh, Vector3 } from 'three'
-import { loadAthlete, readAthlete } from '../src/body/athlete.ts'
+import { loadAthlete, readAthlete, type Athlete } from '../src/body/athlete.ts'
+import { restoreAthlete } from '../src/body/athlete-data.ts'
 import { Animator, makeClips } from '../src/body/animation.ts'
 import { contacts, leftFooted, type MatchPose } from '../src/body/contacts.ts'
 import { initialWorld } from '../src/body/controller.ts'
@@ -58,6 +59,7 @@ test('the smaller match download restores every clip and both fitted meshes', as
   assert(packed.length < exported.length)
   const source = await athlete
   const decoded = await readAthlete(new Response(packed))
+  assert.deepEqual(Object.keys(decoded.library.clips), Object.keys(source.library.clips))
   assert.deepEqual(decoded.library, source.library)
   assert(decoded.levels)
   for (const hair of ['Crop', 'Sweep'] as const) {
@@ -71,10 +73,53 @@ test('the smaller match download restores every clip and both fitted meshes', as
     }
   }
   await assert.rejects(readAthlete(new Response(packed.subarray(0, -1))))
-  await assert.rejects(readAthlete(new Response(gzipSync('{"version":3}'))), /Unknown footballer format/)
+  await assert.rejects(readAthlete(new Response(gzipSync('{"version":4}'))), /Unknown footballer format/)
   const invalid = JSON.parse(gunzipSync(packed).toString())
   invalid.levels.tactical[0].Sweep[0] = -1
   await assert.rejects(readAthlete(new Response(gzipSync(JSON.stringify(invalid)))), /Invalid footballer index/)
+})
+
+test('paired takes keep asymmetric edits, unmatched clips and their original order', async () => {
+  const source = JSON.parse(gunzipSync(exported).toString())
+  const { Carry_L, Carry_R, Chip_L, Chip_R, Volley_L } = source.clips
+  Carry_L.focus++
+  Carry_L.rotations[100] += 7
+  Chip_R.rotations.splice(0, 4 * source.bones.length)
+  source.clips = { Chip_R, Carry_R, Volley_L, Carry_L, Chip_L }
+  const json = JSON.stringify(source)
+  const packed = await packAthlete(gzipSync(json))
+  const read = () => JSON.parse(gunzipSync(packed).toString())
+  const data = read()
+  assert.deepEqual(Object.keys(data.residuals), ['Carry_L'])
+  assert.equal(JSON.stringify(restoreAthlete(data).athlete), json)
+  const missing = read(), short = read(), changed = read()
+  delete missing.athlete.clips.Carry_R
+  short.residuals.Carry_L.values.pop()
+  changed.athlete.clips.Carry_R.rotations[1]++
+  assert.throws(() => restoreAthlete(missing), /Invalid footballer pair/)
+  assert.throws(() => restoreAthlete(short), /Incomplete footballer pair/)
+  assert.throws(() => restoreAthlete(changed), /Damaged footballer pair/)
+})
+
+test('older packed takes store both feet independently', () => {
+  // Two frames of second differences, in frame order (v1) or channel order (v2).
+  for (const version of [1, 2]) {
+    const rotations = version === 1 ? [1,2,3,4, 0,0,1,-1] : [1,0, 2,0, 3,1, 4,-1]
+    const clips = {
+      Pass_L: { focus: 0, rotations },
+      Pass_R: { focus: 1, rotations: rotations.map(x => x * 2) },
+    }
+    const shape = () => ({ position: [], normal: [] })
+    const skin: Athlete['skin'] = {
+      shapes: { Coil: shape(), Sweep: shape() }, indices: [], joints: [], weights: [], colors: [],
+      panels: ['shirt', 'shirt', 'shirt'],
+    }
+    const block = { Crop: [0,1,1], Sweep: [0,1,1] }
+    const levels = version === 1 ? undefined : { tactical: [block], middle: [block] }
+    const { athlete } = restoreAthlete({ version, levels, athlete: { bones: ['Hips'], hz: 60, clips, skin } })
+    assert.deepEqual(athlete.clips.Pass_L.rotations, [1,2,3,4, 2,4,7,7])
+    assert.deepEqual(athlete.clips.Pass_R.rotations, [2,4,6,8, 4,8,14,14])
+  }
 })
 
 test('the fitted skin keeps its four weights and both variants at match detail levels',async()=>{

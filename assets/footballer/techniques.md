@@ -34,7 +34,11 @@ meshes for smaller projected sizes.
 
 Development reads the export directly. Both Vite builds store differences
 between poses, shapes and successive indices in a separate, content-hashed
-download. The build restores it and checks the full result against the export.
+download. For equal-length left and right takes, version 3 predicts the left
+channels from the mirrored right channels and stores every integer difference.
+Unpaired takes keep their own channels. The reader checks each reconstructed
+pair and still accepts versions 1 and 2. The build restores the full export
+and checks it against the source.
 There is no extra file to generate or commit.
 
 ## Replay

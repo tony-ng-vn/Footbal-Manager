@@ -7,9 +7,9 @@ type Header =
 
 // FNV-1a identifies the generator output across builds and catches accidental
 // damage, including a changed delta that still decodes to the right length.
-export function motionChecksum(bytes: Uint8Array) {
+export function motionChecksum(values: Uint8Array | number[]) {
   let hash = 2166136261
-  for (let i = 0; i < bytes.length; i++) hash = Math.imul(hash ^ bytes[i], 16777619)
+  for (let i = 0; i < values.length; i++) hash = Math.imul(hash ^ values[i], 16777619)
   return hash >>> 0
 }
 
