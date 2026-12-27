@@ -1,13 +1,12 @@
 import { TICK_HZ } from '../types.ts'
 import { streamWithRoles, type MatchState, type ReadTurn, type Sample } from '../small-match/engine.ts'
-import { periodPursuit } from '../small-match/player.ts'
 import { attacks } from '../small-match/rules/boundary.ts'
 import { offsideBounds } from '../small-match/rules/offside.ts'
 import { arrival, danger, gradedPassSwing, passTime } from '../small-match/perception/reach.ts'
 import { approachTime, distance, outfield, resolvePhysical, type Physical, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
 import { lineDrop, makeCoach, possession, intensity, type Adjustment, type CoachView, type Plan } from './coaching.ts'
 import { formation, regulation, type Ground } from './formation.ts'
-import { squadPolicy, type Ability, type Observe, type Tune } from './decisions.ts'
+import { periodDefaults, squadPolicy, type Ability, type Observe, type Tune } from './decisions.ts'
 
 export type Side = {
   name: string, short: string, starter: number, plan: Plan
@@ -125,9 +124,9 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
     const report = options.observe
     const observe: Observe | undefined = !second && report
       ? (view, intent) => { if (view.tick < cut) report(view, intent) } : report
-    const pursuit = periodPursuit(pitch)
+    const defaults = periodDefaults(pitch)
     const policy = (team: Team) => squadPolicy(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside,
-      options.tune?.[team] ?? pursuit)
+      options.tune?.[team], defaults)
     for (const sample of streamWithRoles({ seed, period, seconds: duration, policies: [policy(0), policy(1)],
       turn: options.turn,
       coach(state) {

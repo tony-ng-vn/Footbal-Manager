@@ -4,11 +4,11 @@ import { angle, atan2, sin, cos, wrap } from '../small-match/angles.ts'
 import { arrival, observedArrival, observedGap, receptionTime, spaceNear } from '../small-match/perception/reach.ts'
 import { roll } from '../small-match/perception/sight.ts'
 import { readLine } from '../small-match/perception/line.ts'
-import { pursuit, pursuitSeconds, roleBrain, type RolePolicy } from '../small-match/player.ts'
+import { bindFixedBenefits, periodPursuit, pursuit, pursuitSeconds, roleBrain, type RolePolicy } from '../small-match/player.ts'
 import { attacks, retreat } from '../small-match/rules/boundary.ts'
 import { OFFSET, between, approachTime, canPlay, distance, inside, limit, bodyRadius, bootRadius, limits, running } from '../small-match/model.ts'
 import type { Belief, Brain, Direction, Intent, Point, Race, Runner, Support, Team } from '../small-match/model.ts'
-import type { Ground } from './formation.ts'
+import { regulation, type Ground } from './formation.ts'
 import { opening } from './offers.ts'
 import type { Plan, Role } from './coaching.ts'
 
@@ -461,8 +461,21 @@ export function squadBrain(...args: Parameters<typeof squadPolicy>): Brain {
   return roleBrain(squadPolicy(...args))
 }
 
+function fixedBenefit(action: 'carry' | 'shoot' | 'pass', base: number, metres: number) {
+  return action === 'shoot' ? base + .18 * Math.min(metres, 20) : base
+}
+
+/** @internal Only untuned teams use the period's private optimizations. */
+export function periodDefaults(pitch: Ground) {
+  // Reordering forecasts must not change the reads of a dynamic pitch.
+  const stable = Object.isFrozen(pitch) && Object.keys(regulation)
+    .every(key => typeof Object.getOwnPropertyDescriptor(pitch, key)?.value === 'number')
+  return { fixedPitch: stable ? pitch : undefined, share: periodPursuit(pitch) }
+}
+
 export function squadPolicy(team: Team, home: Direction, pitch: Ground, plan: Plan,
-  abilities: ReadonlyMap<number, Ability>, observe?: Observe, offside = true, tune?: Tune): RolePolicy {
+  abilities: ReadonlyMap<number, Ability>, observe?: Observe, offside = true, tune?: Tune,
+  defaults?: ReturnType<typeof periodDefaults>): RolePolicy {
   const sign = attacks(team, home)
   const roles = new Map(plan.roles.map(r => [r.number, r]))
   function contest(view: Belief, p: Runner) {
@@ -495,8 +508,7 @@ export function squadPolicy(team: Team, home: Direction, pitch: Ground, plan: Pl
       restartSetup: 1.5,
       attention: (view, action) => attention(view, action, sign, pitch, phase),
       value(view, option, { base, metres, arrival, seconds, receiver }) {
-        if (option.action === 'shoot') return base + .18 * Math.min(metres, 20)
-        if (!receiver) return base
+        if (option.action === 'shoot' || !receiver) return fixedBenefit(option.action, base, metres)
         const advance = progress(view.ball!, arrival, sign, pitch)
         // Reward room one stride after reception. The pass already pays for interception risk.
         const next = { x: arrival.x + sign * 3, y: arrival.y }
@@ -508,6 +520,8 @@ export function squadPolicy(team: Team, home: Direction, pitch: Ground, plan: Pl
           - .5 * Math.max(0, metres - 30) + (view.restart ? 1 : 0) - 2 * receiver.age
       }
     }
-    return tune ? tune(shape, options, { role, team, sign, plan }) : { support: shape, options }
+    if (tune) return tune(shape, options, { role, team, sign, plan })
+    if (defaults?.fixedPitch === pitch && options.pitch === pitch) bindFixedBenefits(options, fixedBenefit)
+    return defaults?.share?.(shape, options) ?? { support: shape, options }
   }
 }
