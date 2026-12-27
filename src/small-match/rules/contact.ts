@@ -1,9 +1,10 @@
 import { block, type Surface } from '../keeper.ts'
 import { sin, cos } from '../angles.ts'
 import { advance } from '../turf.ts'
+import { bootAt, forecastMotor, motor } from '../movement.ts'
 import { bootCrossing, impact, passive } from '../../physics/strike.ts'
 import { axes, copyBall, magnitude, dryPitch, DT, RADIUS, type Ball, type Vec } from '../../physics/types.ts'
-import { between, limits, swingLimit, contactDistance, field as small, type Pitch, type MarkedPitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
+import { between, limits, substeps, swingLimit, contactDistance, field as small, type Pitch, type MarkedPitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
 import { bootHeight, give, recoil, separated, type Ankles } from '../ankle.ts'
 import { coupled, type Constraint } from './compression.ts'
 import { frameImpact, supportFaces, type FrameHit } from './frame.ts'
@@ -135,17 +136,60 @@ function touchedAt(contacts: readonly Contact[], index: number, elapsed: number)
   return false
 }
 
-// After each impulse, retest the remaining path before accepting an exit.
-export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { start, end, spent, ankles, surfaces }: Feet,
+type Stop = (touches: readonly Contact[], posts: Step['frameHits']) => boolean
+
+export function stepBall(ball: Ball, players: Runner[], intents: Intent[], feet: Feet,
   last: Team, restart?: Restart, field: Pitch = small, home: Direction = 1,
-  stopAfter?: (touches: readonly Contact[], posts: Step['frameHits']) => boolean, turn?: Vec): Step {
+  stopAfter?: Stop, turn?: Vec): Step {
+  return integrate(ball, players, intents, feet, last, restart, field, home, stopAfter, turn)
+}
+
+const isStrike = (contact: Contact) => contact.kind === 'strike'
+const stopAtStrike = (touches: readonly Contact[]) => touches.some(isStrike)
+
+// Only the untouched part of this estimate is common to different approaches.
+// Steering sees coordinates. Only a strike can return a ball, off the shared path.
+export function forecastKicks(initial: Ball, repeat = false) {
+  const path = repeat ? [copyBall(initial)] : undefined
+  return (self: Runner, boot: Boot | undefined, options: { pitch?: Pitch, homeDirection?: Direction },
+    ticks: number, stop: boolean, steer: (player: Runner, tick: number, x: number, y: number) => Intent) => {
+    const players = [{ ...self }]
+    const move = boot ? forecastMotor(self.id, boot) : motor()
+    const spent = new Set<number>()
+    let start = [boot ?? bootAt(self)]
+    let state = path?.[0] ?? initial
+    for (let tick = 0; tick < ticks; tick++) {
+      const { x, y } = state.position
+      const commands = [steer(players[0], tick, x, y)]
+      for (let i = 0; i < substeps; i++) {
+        const end = move(players, commands, options.pitch)
+        const index = tick * substeps + i
+        const step = integrate(state, players, commands, { start, end, spent }, self.team,
+          undefined, options.pitch, options.homeDirection, stop ? stopAtStrike : undefined, undefined, path, index)
+        const hit = commands[0].swing > 0 && step.contacts.find(isStrike)
+        if (hit) return { delay: (index + hit.fraction) * DT, point: hit.position, swing: end[0].swing, launch: step.ball }
+        if (step.exit || spent.size) return
+        state = step.ball
+        start = end
+      }
+    }
+  }
+}
+
+// After each impulse, retest the remaining path before accepting an exit.
+function integrate(ball: Ball, players: Runner[], intents: Intent[], { start, end, spent, ankles, surfaces }: Feet,
+  last: Team, restart?: Restart, field: Pitch = small, home: Direction = 1,
+  stopAfter?: Stop, turn?: Vec, path?: Ball[], index = 0): Step {
   releaseSwings(spent, end, intents)
   const contacts: Contact[] = []
   const result: Step = { ball, contacts }
   let elapsed = 0, impacts = 0
   while (elapsed < 1) {
     const remaining = 1 - elapsed
-    const free = restart ? ball : travel(ball, remaining * DT)
+    // A boot, frame hit or exit always leaves the path, even at fraction zero.
+    const free = restart ? ball : path && !impacts && path[index] === ball
+      ? path[index + 1] ??= travel(ball, DT)
+      : travel(ball, remaining * DT)
     const a = ball.position, b = free.position
     const exit = firstExit(a, b, last, field, home)
     const line = exit?.fraction ?? Infinity
