@@ -92,8 +92,17 @@ await withBrowser(async page => {
   assert.deepEqual(await page.locator('#home, #away').allTextContents(), fixture.teams.map(t => t.short))
   assert.equal(await seek.getAttribute('max'), String(finish))
   assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
-  await page.click('#play')
+  const pauseDraws = await page.evaluate(async () => {
+    let draws = 0
+    const previous = window.world.onAfterRender
+    window.world.onAfterRender = () => draws++
+    document.querySelector('#play').click()
+    await new Promise(requestAnimationFrame)
+    window.world.onAfterRender = previous
+    return draws
+  })
   assert.equal(await page.getAttribute('#match', 'data-state'), 'paused')
+  assert.equal(pauseDraws, 0, 'Pause redrew an unchanged pitch')
 
   // Measure the actual tick deltas, allowing for the viewer's 125 ms frame cap.
   for (const speed of [1, 8]) {
