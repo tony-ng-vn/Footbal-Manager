@@ -584,9 +584,35 @@ await withBrowser(async page => {
     await broken.addInitScript(() => {
       const failure = new URLSearchParams(location.search).get('failure')
       window.attempts = []
+      const stalled = ['stall', 'original', 'silent'].includes(failure)
+      if (stalled) {
+        // The test holds setup instead of the network. Only expose a
+        // previous seed's timing, which must not suppress a retry.
+        const entries = performance.getEntriesByName.bind(performance)
+        performance.getEntriesByName = (url, type) => type === 'resource'
+          ? [{ startTime: 0, decodedBodySize: 1 }] : entries(url, type)
+        // Advance visible startup frames until the retry or terminal failure.
+        // Resume real frames before rendering the winning worker's recording.
+        const frame = window.requestAnimationFrame
+        let now = performance.now(), steps = 0
+        window.requestAnimationFrame = callback => {
+          if (++steps > 400 || (failure !== 'silent' && window.attempts.length >= 2)) return frame(callback)
+          queueMicrotask(() => callback(now += 125))
+        }
+      }
       window.Worker = class extends Worker {
+        constructor(url, options) {
+          super(url, options)
+          this.url = String(url)
+        }
         postMessage(setup) {
           const attempt = window.attempts.push(this)
+          if (stalled && attempt > 2) return super.postMessage(setup)
+          if (stalled) {
+            this.start = () => super.postMessage(setup)
+            if (attempt === 2 && failure !== 'silent') window.attempts[failure === 'original' ? 0 : 1].start()
+            return
+          }
           if (failure === 'recover' && attempt === 2) return super.postMessage(setup)
           if (failure === 'partial') {
             this.addEventListener('message', () => this.dispatchEvent(new Event('error')), { once: true })
@@ -608,16 +634,37 @@ await withBrowser(async page => {
       }
     })
     const link = '/eleven.html?seed=' + otherSeed + '&tick=' + linked + '&failure='
-    await broken.goto(link + 'recover')
-    await broken.waitForSelector('#play')
-    assert.deepEqual(await broken.evaluate(() => window.attempts.map(w => !!w.stopped)), [true, false])
-    assert.equal(await broken.getAttribute('#match', 'data-state'), 'paused')
-    assert.equal(Number(await broken.inputValue('#seek')), linked)
-    assert.equal(await broken.locator('#player option').count(), 22)
+    for (const failure of built ? ['recover', 'stall', 'original'] : ['recover']) {
+      await broken.goto(link + failure)
+      await broken.waitForSelector('#play')
+      const attempts = await broken.evaluate(() => window.attempts.map(w => {
+        if (w.stopped) {
+          w.dispatchEvent(new MessageEvent('message', { data: { error: 'Late packet' } }))
+          w.dispatchEvent(new ErrorEvent('error', { message: 'Late error' }))
+        }
+        return { url: w.url, stopped: !!w.stopped }
+      }))
+      assert.deepEqual(attempts.map(w => w.stopped), failure === 'original' ? [false, true] : [true, false])
+      const [first, second] = attempts.map(w => new URL(w.url))
+      assert.equal(second.origin + second.pathname, first.origin + first.pathname)
+      assert.equal(second.search === first.search, failure === 'recover')
+      assert.equal(await broken.getAttribute('#match', 'data-state'), 'paused')
+      assert.equal(Number(await broken.inputValue('#seek')), linked)
+      assert.equal(await broken.locator('#player option').count(), 22)
+      if (failure === 'stall') {
+        await broken.evaluate(seed => {
+          history.pushState(null, '', '?seed=' + seed)
+          dispatchEvent(new PopStateEvent('popstate'))
+        }, fixture.seed)
+        await broken.waitForSelector('#play')
+        assert.deepEqual(await broken.evaluate(() => window.attempts.map(w => w.url)), [first.href, second.href, second.href])
+      }
+    }
     for (const [failure, attempts, message] of [
       ['message', 1, /Reload/], ['runtime', 1, /Worker crashed/], ['simulation', 1, /Simulation failed/],
       ['partial', 1, /could not load/], ['twice', 2, /could not load/],
       ['setup', 1, /Setup failed/], ['retrySetup', 2, /Setup failed/],
+      ...built ? [['silent', 2, /did not respond/]] : [],
     ]) {
       await broken.goto(link + failure)
       await broken.getByRole('alert').waitFor()
