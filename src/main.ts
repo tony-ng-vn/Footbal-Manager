@@ -53,6 +53,7 @@ if (mixed) {
   lesson.textContent = 'Results'
 }
 const offset = byId<HTMLInputElement>('offset')
+let recordedOffset: number
 const readout = byId('readout')
 const shirts = byId('shirts')
 const seek = byId<HTMLInputElement>('seek')
@@ -132,7 +133,8 @@ function load(id: string, value: number) {
   experiment = scene === timing ? runExperiment(value) : undefined
   byId('timing').hidden = byId('sight').hidden = !experiment
   if (experiment) showExperiment(experiment, value)
-  trial = scene === possession ? recordPossession(startingWorld(value, offset.valueAsNumber)) : experiment?.samples
+  recordedOffset = offset.valueAsNumber
+  trial = scene === possession ? recordPossession(startingWorld(value, recordedOffset)) : experiment?.samples
   // Leave the simulated ball free to escape the initial camera bounds.
   viewWidth = scene.viewWidth
   for (const { frame } of trial ?? []) {
@@ -143,7 +145,6 @@ function load(id: string, value: number) {
   const previous = experiment && clock.scenario !== timing ? 'home-8' : subject.value
   const changed = scene !== clock.scenario
   const seedChanged = value !== clock.seed
-  clock.restart(scene, value, trial && trial.length - 1)
   // Only scripted motion and its camera track depend solely on layout and seed.
   if (trial || changed || seedChanged) {
     const frames = trial?.map(s => s.frame) ??
@@ -161,15 +162,12 @@ function load(id: string, value: number) {
   byId('defence').hidden = scene !== possession
   readout.hidden = !trial
   byId('metres').textContent = offset.value + ' m'
-  byId('decision').textContent = ''
   shirts.replaceChildren()
   seek.max = String((trial?.length ?? LOOP_TICKS) - 1)
-  seek.value = '0'
   seek.setAttribute('aria-label', trial ? 'Seek in possession' : 'Seek in 24-second motion loop')
   document.querySelector('.duration')!.textContent = trial ? '/ ' + ((trial.length - 1) / TICK_HZ).toFixed(2) + ' s' : '/ 00:24'
-  last = performance.now()
+  rewind(scene, value)
   showLayout(scene.name)
-  seed.value = String(value)
   byId('description').textContent = scene.description
   subject.replaceChildren(new Option('Ball', 'ball'))
   for (const p of clock.snapshot().players) {
@@ -185,8 +183,23 @@ function load(id: string, value: number) {
   fit()
 }
 
+function rewind(scene = clock.scenario, value = clock.seed) {
+  clock.restart(scene, value, trial && trial.length - 1)
+  seek.value = '0'
+  seed.value = String(value)
+  byId('decision').textContent = ''
+  last = performance.now()
+}
+
+function restart() {
+  // Setup changes call load. Also catch a restored slider value without an input event.
+  if (!trial || recordedOffset !== offset.valueAsNumber) return load(clock.scenario.id, clock.seed)
+  rewind()
+  fit()
+}
+
 function pause(paused: boolean) {
-  if (!paused && trial && clock.tick === trial.length - 1) load(clock.scenario.id, clock.seed)
+  if (!paused && trial && clock.tick === trial.length - 1) restart()
   clock.setPaused(paused)
   last = performance.now()
   const label = paused ? 'Play' : 'Pause'
@@ -208,7 +221,7 @@ function inspect(open: boolean) {
 }
 
 play.onclick = () => pause(!clock.paused)
-byId('reset').onclick = () => load(clock.scenario.id, clock.seed)
+byId('reset').onclick = restart
 byId('step').onclick = () => step()
 byId('camera').onclick = () => {
   angle = angle === 'Broadcast' ? 'Wide' : angle === 'Wide' ? 'Overhead' :

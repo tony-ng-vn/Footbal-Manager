@@ -177,6 +177,11 @@ await withBrowser(async page => {
       await page.click('#close')
     }
   }
+  // A browser can restore a range control without firing input.
+  await page.evaluate(() => { document.querySelector('#offset').value = '3.75' })
+  await page.click('#reset')
+  assert((await state()).paused)
+  assert.deepEqual((await trace()).frame, recordPossession(startingWorld(trialSeed, 3.75))[0].frame)
   await page.getByRole('button',{name:'Pass timing'}).click()
   await page.click('#example')
   const rule = await trace()
@@ -256,6 +261,16 @@ await withBrowser(async page => {
   const revised = await trace()
   assert.deepEqual(revised.timing.looks.map(d => d.start), [3,1])
   assert.equal(revised.control,'home-7')
+  const replayed = await page.evaluate(() => {
+    document.querySelector('#seed').value = '42'
+    document.querySelector('#play').click()
+    return window.__MATCH__.getState()
+  })
+  assert.equal(replayed.tick, 0)
+  assert.equal(replayed.paused, false)
+  assert.equal(await page.inputValue('#seed'), '110719')
+  await page.locator('#seek').press('End')
+  assert.deepEqual(await trace(), revised)
   await page.getByRole('button',{name:'One look'}).click()
   await page.locator('#seek').press('End')
   const committed = await trace()
