@@ -36,7 +36,7 @@ type Hold = { remainingMs: number, goal?: MatchEvent }
 let hold: Hold | undefined
 let review: { tick: number, paused: boolean, speed: string, camera: string, hold?: Hold } | undefined
 let drawn: ReturnType<typeof live.draw> | undefined
-let changed = true, ready = false, resume = false, lastMark = 0
+let pending = false, changed = true, ready = false, resume = false, lastMark = 0
 const goals: { tick: number, event: MatchEvent }[] = []
 const halfTime = () => ({ remainingMs: 2500 })
 let notice = '', noticeUntil = 0
@@ -57,6 +57,17 @@ function wake() {
   root.classList.remove('quiet')
 }
 
+function schedule() {
+  if (pending || failed || !live) return
+  pending = true
+  requestAnimationFrame(animate)
+}
+
+function invalidate() {
+  changed = true
+  schedule()
+}
+
 function syncPlayback() {
   if (failed) return
   // A requested seek can outrun the simulation. Only the displayed last
@@ -70,6 +81,7 @@ function pause(value: boolean) {
   paused = value
   // Count down a resumed hold only after its first visible frame.
   if (!paused && hold) prior = 0
+  if (!paused) schedule()
   play.setAttribute('aria-label', paused ? 'Play' : 'Pause')
   syncPlayback()
   wake()
@@ -95,7 +107,7 @@ function go(tick: number, savedHold?: Hold) {
   hold = savedHold
   noticeUntil = 0
   syncPlayback()
-  changed = true
+  invalidate()
   wake()
 }
 
@@ -124,7 +136,7 @@ function closeInspection() {
   inspector.hidden = true
   overlay.replaceChildren()
   $('inspect-toggle').setAttribute('aria-pressed', 'false')
-  changed = true
+  invalidate()
 }
 
 function inspect(index?: number) {
@@ -143,7 +155,7 @@ function inspect(index?: number) {
   shape.hidden = true
   inspector.hidden = false
   $('inspect-toggle').setAttribute('aria-pressed', 'true')
-  if ((review || hold) && at <= playableThrough()) changed = true
+  if ((review || hold) && at <= playableThrough()) invalidate()
   else go(at)
 }
 
@@ -372,8 +384,13 @@ function animate(now: number) {
       if (!ready) performance.mark('match-first-submit')
     }
     if (!paused && !review && now - lastInput > 3750 && !options.open) root.classList.add('quiet')
-    prior = now
-    requestAnimationFrame(animate)
+    // Keep polling through startup, a pending seek or a fading goal notice.
+    // Later packets update the buffered range without changing a paused view.
+    pending = false
+    if (!paused || !ready || !available || noticeUntil > now) {
+      prior = now
+      schedule()
+    } else prior = 0
   } catch (error) { fail(error) }
 }
 
@@ -441,7 +458,7 @@ function controls(navigate: () => void) {
     else toggle()
   }
   window.addEventListener('pointermove', wake)
-  window.addEventListener('resize', () => { changed = true })
+  window.addEventListener('resize', invalidate)
   window.addEventListener('keydown', e => {
     if (!ready || options.open || e.altKey || e.ctrlKey || e.metaKey) return
     const sliderStep = !inspector.hidden && e.target === seek && e.code.startsWith('Arrow')
@@ -569,7 +586,7 @@ async function boot() {
       live = presentation(scene, archive, config, orient)
     } catch (error) { fail(error) }
   })
-  requestAnimationFrame(animate)
+  schedule()
 }
 
 boot().catch(fail)

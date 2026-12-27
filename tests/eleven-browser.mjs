@@ -436,6 +436,23 @@ await withBrowser(async page => {
     // and all user interaction still use the live controller.
     await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=0&camera=Wide#resume')
     await page.waitForSelector('#play')
+    // A paused link can sleep before the worker finishes. A resize must still
+    // redraw once, then leave the next frame for Play to request.
+    const idle = await page.evaluate(async () => {
+      const frame = window.requestAnimationFrame, previous = window.world.onAfterRender
+      let requests = 0, draws = 0
+      window.requestAnimationFrame = callback => { requests++; return frame(callback) }
+      window.world.onAfterRender = () => draws++
+      await new Promise(frame)
+      const paused = requests
+      window.dispatchEvent(new Event('resize'))
+      window.dispatchEvent(new Event('resize'))
+      await new Promise(frame)
+      window.requestAnimationFrame = frame
+      window.world.onAfterRender = previous
+      return { paused, requests, draws }
+    })
+    assert.deepEqual(idle, { paused: 0, requests: 1, draws: 1 })
     await page.selectOption('#speed', '32')
     await page.click('#play')
     await page.waitForFunction(tick => document.querySelector('#seek').valueAsNumber === tick, stripTicks)
