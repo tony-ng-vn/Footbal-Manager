@@ -3,6 +3,7 @@ import { skyAndRed } from '../body/match.ts'
 import { reference, type Command, type Fixture } from '../eleven/match.ts'
 import { lookahead } from '../eleven/playback.ts'
 import { Archive, type Packet } from '../eleven/recording.ts'
+import workerAsset from '../eleven/worker.ts?worker&url'
 import { ballOrientation } from './ball.ts'
 import { labelShape, shirt } from './shape.ts'
 import { matchScene, presentation } from './presentation.ts'
@@ -28,7 +29,10 @@ const fine = (tick: number) => stamp(tick) + '.' + delay(tick % TICK_HZ * (100 /
 const set = (id: string, value: string) => { if ($(id).textContent !== value) $(id).textContent = value }
 let at: number, paused: boolean
 let live: ReturnType<typeof presentation>
-let worker: Worker
+const workers = new Map<Worker, { url: string, started: number }>()
+let workerUrl = new URL(workerAsset, import.meta.url)
+let retryWorker: ((reason: 'cut' | 'stall') => void) | undefined
+let silentMs: number | undefined
 let prior = 0, lastInput = performance.now(), failed = false
 // A crossing and the following kickoff can share a tick. Keep the visible
 // hold and its remaining display time with the replay return point.
@@ -41,10 +45,39 @@ const goals: { tick: number, event: MatchEvent }[] = []
 const halfTime = () => ({ remainingMs: 2500 })
 let notice = '', noticeUntil = 0
 
+function stopWorker(source: Worker) {
+  workers.delete(source)
+  source.terminate()
+}
+
+function stopWorkers(keep?: Worker) {
+  retryWorker = undefined
+  silentMs = undefined
+  for (const source of workers.keys()) if (source !== keep) stopWorker(source)
+}
+
+function downloaded() {
+  // Some browsers report the worker fetch before the first packet. Never
+  // time out computation on that signal, or use a previous seed's timing.
+  for (const { url, started } of workers.values()) {
+    const entries = performance.getEntriesByName(url, 'resource') as PerformanceResourceTiming[]
+    if (entries.some(e => e.startTime >= started && e.decodedBodySize > 0)) return true
+  }
+  return false
+}
+
+function freshWorkerUrl() {
+  // Chrome can join a request still waiting for headers even after its
+  // worker was terminated. Use a distinct cache key for that start.
+  const url = new URL(workerUrl)
+  url.searchParams.set('retry', String(performance.now()))
+  return url
+}
+
 function fail(error: unknown) {
   failed = true
   root.dataset.state = 'failed'
-  worker?.terminate()
+  stopWorkers()
   loading.hidden = false
   loading.setAttribute('role', 'alert')
   loading.textContent = 'Match unavailable. ' + (error instanceof Error ? error.message : String(error))
@@ -338,6 +371,16 @@ function animate(now: number) {
     // The browser may have timestamped this frame before the Play input.
     now = Math.max(now, prior)
     const elapsed = prior ? now - prior : 0
+    // Start counting only after the pitch is ready. A suspended tab or a
+    // blocked renderer cannot spend the entire allowance in one frame.
+    if (silentMs !== undefined && !document.hidden) {
+      silentMs += Math.min(125, elapsed)
+      if (silentMs >= (retryWorker ? 12_000 : 30_000)) {
+        if (downloaded()) silentMs = undefined
+        else if (retryWorker) retryWorker('stall')
+        else return fail('The simulation worker did not respond. Reload to try again.')
+      }
+    }
     const buffered = playableThrough()
     const available = live && buffered >= at
     if (available) {
@@ -492,7 +535,8 @@ function controls(navigate: () => void) {
 }
 
 function startMatch() {
-  worker?.terminate()
+  if (silentMs !== undefined && !downloaded()) workerUrl = freshWorkerUrl()
+  stopWorkers()
   search = location.search
   const args = new URLSearchParams(search)
   config = reference(args.has('seed') ? Number(args.get('seed')) : undefined)
@@ -539,17 +583,27 @@ function startMatch() {
   return orient
 }
 
-function startWorker(orient: ReturnType<typeof ballOrientation>, canRetry = true) {
-  const source = new Worker(new URL('../eleven/worker.ts', import.meta.url), { type: 'module' })
-  worker = source
+function startWorker(orient: ReturnType<typeof ballOrientation>, retry?: 'cut' | 'stall') {
+  const url = retry === 'stall' ? freshWorkerUrl() : workerUrl
+  const started = performance.now()
+  const source = new Worker(url, { type: 'module' })
+  workers.set(source, { url: url.href, started })
+  silentMs = import.meta.env.PROD ? 0 : undefined
+  retryWorker = retry ? undefined : reason => startWorker(orient, reason)
   // A delivery already queued by the previous worker cannot belong to this archive.
-  const active = () => !failed && worker === source
+  const active = () => workers.has(source)
   source.onerror = event => {
     if (!active()) return
     // A failed script fetch can emit a plain Event. Runtime errors use ErrorEvent.
-    if (!canRetry || event instanceof ErrorEvent) return fail(event.message || 'The simulation worker could not load.')
-    source.terminate()
-    try { startWorker(orient, false) }
+    if (event instanceof ErrorEvent) return fail(event.message || 'The simulation worker could not load.')
+    stopWorker(source)
+    if (workers.size) {
+      // The download timing may have belonged to the worker that failed.
+      silentMs ??= 0
+      return
+    }
+    if (!retryWorker) return fail('The simulation worker could not load.')
+    try { retryWorker('cut') }
     catch (error) { fail(error) }
   }
   source.addEventListener('messageerror', () => {
@@ -557,7 +611,11 @@ function startWorker(orient: ReturnType<typeof ballOrientation>, canRetry = true
   })
   source.onmessage = ({ data }: MessageEvent<Packet | { error: string }>) => {
     if (!active()) return
-    canRetry = false
+    if (archive.end < 0) {
+      // Let either attempt win and reuse its working URL on seed changes.
+      workerUrl = url
+      stopWorkers(source)
+    }
     try {
       if ('error' in data) return fail(data.error)
       archive.append(data)
@@ -573,7 +631,7 @@ function startWorker(orient: ReturnType<typeof ballOrientation>, canRetry = true
       seek.style.setProperty('--ready', (archive.end / finish * 100) + '%')
       if (data.final) {
         performance.mark('match-full-time-ready')
-        source.terminate()
+        stopWorker(source)
       }
     } catch (error) { fail(error) }
   }
