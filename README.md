@@ -27,18 +27,22 @@ Run `npm run test:eleven -- --built` to compare that bundle with the Node simula
 Serve `artifacts/build/match` at the site root and open `/eleven.html`.
 The full `npm run build` still checks the labs and writes to `dist`.
 
-Both builds retry a failed entry module download once. A Content Security Policy that allows
-only external scripts blocks recovery. If you use CSP, authorize the recovery script with
-a per-response nonce or add its exact hash to your script policy. Run this from either
-output directory after building to print the hash shared by the module pages.
+Both builds retry a failed entry module download once. Pages with an initial stylesheet
+also retry that download once. A Content Security Policy that allows only external scripts
+blocks these retries. If you use CSP, authorize the inline recovery scripts with a
+per-response nonce or add their exact hashes to your script policy. Run this from either
+output directory after building. The first hash covers stylesheet recovery and the
+second covers entry recovery on all module pages. Keep the 3D viewer's existing
+WebAssembly permissions when adding the hashes.
 
 ```sh
 node --input-type=module <<'JS'
 import { readFileSync } from 'node:fs'
 import { hash } from 'node:crypto'
 const html = readFileSync('eleven.html', 'utf8')
-const code = html.match(/<script>(.*?)<\/script>/s)[1]
-console.log('sha256-' + hash('sha256', code, 'base64'))
+for (const [, code] of html.matchAll(/<script>(.*?)<\/script>/gs)) {
+  console.log('sha256-' + hash('sha256', code, 'base64'))
+}
 JS
 ```
 

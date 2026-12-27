@@ -624,22 +624,36 @@ await withBrowser(async page => {
     // Isolate expected failures. Successful starts still use the real worker.
     const broken = await page.context().browser().newPage({ baseURL: new URL(page.url()).origin })
     if (built) {
-      // Lose both downloads, then lose just the first one after a manual reload.
-      let requests = 0, starts = 0
+      // Lose both attempts for each asset, then only the first after a manual reload.
+      let requests = 0, styles = 0, starts = 0
       const entry = '**/assets/eleven-*.js'
+      const stylesheet = '**/assets/eleven-*.css'
       broken.on('worker', () => starts++)
       await broken.route(entry, route => ++requests <= 3 ? route.abort('connectionreset') : route.continue())
+      await broken.route(stylesheet, async route => {
+        if (++styles <= 3) return route.abort('connectionreset')
+        // Let the paused viewer draw at the default canvas size before CSS arrives.
+        await broken.waitForFunction(() => performance.getEntriesByName('match-first-frame').length)
+        await route.continue()
+      })
       await broken.goto('/eleven.html?seed=' + otherSeed + '&tick=' + linked)
       await broken.getByRole('alert').waitFor()
       assert.equal(requests, 2)
+      assert.equal(styles, 2)
       assert.equal(starts, 0)
       await broken.getByRole('button', { name: 'Reload' }).click()
       await broken.waitForSelector('#play')
+      await broken.waitForFunction(() => {
+        const gl = document.querySelector('#pitch').getContext('webgl2')
+        return gl.drawingBufferWidth === innerWidth && gl.drawingBufferHeight === innerHeight
+      })
       assert.equal(requests, 4)
+      assert.equal(styles, 4)
       assert.equal(starts, 1)
       assert.equal(await broken.textContent('#seed'), 'Seed ' + otherSeed)
       assert.equal(Number(await broken.inputValue('#seek')), linked)
       await broken.unroute(entry)
+      await broken.unroute(stylesheet)
     }
     await broken.addInitScript(() => {
       const failure = new URLSearchParams(location.search).get('failure')
