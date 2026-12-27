@@ -92,7 +92,7 @@ function collide(players: Runner[], fastest: number, pitch?: Pitch) {
   }
 }
 
-function advance(p: Runner, intent: Intent, { gait, facingX, facingY }: Step): Boot {
+function advance(p: Runner, intent: Intent, { gait, facingX, facingY }: Step, ownGait: boolean): Boot {
   p.x += p.vx * DT
   p.y += p.vy * DT
   const speed = Math.hypot(p.vx, p.vy)
@@ -110,18 +110,22 @@ function advance(p: Runner, intent: Intent, { gait, facingX, facingY }: Step): B
   gait.preparationSteps = preparing ? gait.preparationSteps + 1 : 0
   const target = gait.preparationSteps > Math.round(body.prepare / DT) ? Math.min(swingLimit(body, intent.action), intent.swing) : 0
   gait.swing += limit(target - gait.swing, body.swingAcceleration * DT)
-  return placeBoot(p, gait, facingX, facingY)
+  return placeBoot(p, gait, facingX, facingY, ownGait)
 }
 
 export function bootAt(p: Runner, gait: Omit<Boot, 'x' | 'y'> = { swing: 0, phase: 0, plant: -1 }): Boot {
   return placeBoot(p, gait, cos(p.facing), sin(p.facing))
 }
 
-function placeBoot(p: Runner, gait: Omit<Boot, 'x' | 'y'>, facingX: number, facingY: number): Boot {
-  return { x: p.x + OFFSET * facingX, y: p.y + OFFSET * facingY, ...gait }
+function placeBoot(p: Runner, gait: Omit<Boot, 'x' | 'y'>, facingX: number, facingY: number, ownGait = false): Boot {
+  const x = p.x + OFFSET * facingX, y = p.y + OFFSET * facingY
+  // Only the motor's private gaits have a fixed set and order of fields.
+  if (!ownGait) return { x, y, ...gait }
+  return { x, y, phase: gait.phase, plant: gait.plant, preparationSteps: gait.preparationSteps, swing: gait.swing }
 }
 
-export function motor(legs: Legs = new Map()): ReturnType<Motor> {
+export function motor(supplied?: Legs): ReturnType<Motor> {
+  const legs: Legs = supplied ?? new Map()
   // Collisions change velocity but not facing. Refill each slot from the current roster before every pass.
   const steps: Step[] = []
   return (players, intents, pitch) => {
@@ -140,6 +144,6 @@ export function motor(legs: Legs = new Map()): ReturnType<Motor> {
       steer(p, intents[i], step)
     }
     collide(players, fastest, pitch)
-    return players.map((p, i) => advance(p, intents[i], steps[i]))
+    return players.map((p, i) => advance(p, intents[i], steps[i], !supplied))
   }
 }
