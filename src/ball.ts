@@ -1,5 +1,6 @@
 import { group } from './button-group.ts'
 import { createBallView, type Camera } from './ball-view.ts'
+import { redrawOnRestore } from './webgl-restore.ts'
 import { BallReplay } from './ball-replay.ts'
 import { drawContact } from './contact-map.ts'
 import { magnitude, presets, record } from './physics/shot.ts'
@@ -211,6 +212,9 @@ function animate(now: number) {
 showCamera(camera)
 showSpeed('1×')
 load()
+if (view) redrawOnRestore(view.renderer, () => {
+  if (replay.paused) draw()
+})
 new ResizeObserver(() => {
   view?.fit()
   draw()

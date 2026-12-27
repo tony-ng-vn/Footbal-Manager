@@ -76,6 +76,7 @@ function init(motion: Movements) {
   $('fit').onclick = () => setCamera(camera)
   $('pitch').onclick = () => setPitch(!view.pitch)
   view.controls.addEventListener('change',invalidate)
+  canvas.addEventListener('webglcontextrestored',invalidate)
   new ResizeObserver(() => { view.fit(); invalidate() }).observe(canvas)
 
   const swatches = ['shirt','shorts','socks','print'] as const

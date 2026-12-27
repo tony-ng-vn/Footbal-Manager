@@ -77,5 +77,5 @@ export function createBallView(canvas: HTMLCanvasElement) {
     renderer.render(scene, camera)
   }
 
-  return { fit, load, draw }
+  return { renderer, fit, load, draw }
 }

@@ -102,5 +102,5 @@ export function createView(canvas: HTMLCanvasElement, cast: Awaited<ReturnType<t
     return { left: (p.x + 1) * frameWidth / 2, top: (1 - p.y) * frameHeight / 2 }
   }
 
-  return { fit, draw, project, prepare }
+  return { renderer, fit, draw, project, prepare }
 }
