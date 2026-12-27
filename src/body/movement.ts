@@ -32,17 +32,22 @@ export function parseMovements(buffer: ArrayBuffer): Movements {
   return { bones, width, tracks }
 }
 
+class TemporaryGatewayError extends Error {}
+
 export async function loadMotion(name: 'actions' | 'recordings', error: string) {
   const asset = import.meta.env?.MOTION_ASSETS?.[name]
   const url = '/motion/' + name + (asset?.suffix ?? '.bin')
   function read(response: Response) {
+    if ((response.status === 502 || response.status === 504) && !response.headers.has('Retry-After')) {
+      throw new TemporaryGatewayError(error)
+    }
     if (!response.ok) throw new Error(error)
     return response.arrayBuffer()
   }
-  // A connection can fail after the headers arrive. Retry the transfer once,
-  // bypassing a failed preload, and only decode a complete response.
+  // Gateway failures and broken transfers share one retry. Bypass a failed
+  // preload and keep decoding outside the retry so invalid files are final.
   const buffer = await download(url, read).catch(cause => {
-    if (!(cause instanceof TypeError)) throw cause
+    if (!(cause instanceof TypeError || cause instanceof TemporaryGatewayError)) throw cause
     return download(url, read, { retry: true })
   })
   return asset ? unpackMotion(new Uint8Array(buffer), asset.checksum) : buffer
