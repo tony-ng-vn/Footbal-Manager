@@ -32,6 +32,7 @@ el('pause').onclick=()=>{
   el('pause').textContent=paused?'▶':'II'
   el('pause').setAttribute('aria-label',paused?'Resume training':'Pause training')
   playbackState()
+  field.schedule()
   // Only wake a callback that already came due. Leave pending batches and timers alone.
   if(!paused && waitingForResume){
     waitingForResume=false
@@ -64,7 +65,7 @@ function update(data:{weights:Network,epoch:number,bce:number,reception:number},
 
 type Snapshot={weights:Network,epoch:number,bce:number,reception:number,hits:string, decisions?:string}
 let snapshots:Snapshot[]=[]
-let before=false, revision=0, totalEpochs=60
+let before=false, totalEpochs=60
 let group:'wins'|'losses'|'same'='same'
 let caseIndex=0, playSeed=12690
 function prepareHistory(){
@@ -222,7 +223,7 @@ function review(n:number){
   el('prior').textContent=batch?'Before update':'Epoch '+(n-1)
   el('current').textContent=batch?'After update':'Epoch '+n
   if(batch) el('pair').textContent='Epoch '+n
-  revision++
+  field.replay()
 }
 
 function inspect(n:number){
@@ -249,7 +250,7 @@ el('prior').onclick=()=>{before=true;review(slider.valueAsNumber)}
 el('current').onclick=()=>{before=false;review(slider.valueAsNumber)}
 el('another').onclick=()=>{caseIndex++;review(slider.valueAsNumber)}
 
-function field(){
+function createField(){
   const tile=document.createElement('section')
   tile.innerHTML='<canvas width="1000" height="500"></canvas><span></span><i></i>'
   el('grid').append(tile)
@@ -257,13 +258,13 @@ function field(){
   const tag=tile.querySelector('span')!, result=tile.querySelector('i')!
   let run:Sample[]=[]
   const runs:Sample[][]=[]
-  let shown=-1, broadcast=""
+  let restart=false, last=0
+  let pending:number|undefined
   const clock=new Playback(possession,0,(_,tick)=>run[tick].frame)
   function start(){
     // Hold geometry constant to isolate what changed in the policy.
     const id=playSeed
-    shown=revision
-    broadcast=runId
+    restart=false
     const world=passStart(id)
     const scores=predict(model!,reflect(passInput(world)))
     const action=choose(scores)
@@ -276,12 +277,22 @@ function field(){
     tag.textContent=(action?'Wait 0.35 s':'Pass now')+' · Estimated chance of a completed pass · '+percent(scores[action])
     result.hidden=true
   }
-  return (dt:number)=>{
-    const restart=shown!==revision || broadcast!==runId
-    // Keep the last frame and outcome until a new example needs the field.
-    if(!model || (!restart && clock.paused) || tile.clientWidth===0) return
+  function schedule(){
+    if(document.hidden || (paused && !inspecting)){
+      if(pending!==undefined) cancelAnimationFrame(pending)
+      pending=undefined
+    }else if(pending===undefined && model && (restart || !clock.paused)){
+      // Time spent waiting for a play, visibility or Resume is not playback time.
+      last=performance.now()
+      pending=requestAnimationFrame(animate)
+    }
+  }
+  function animate(now:number){
+    pending=undefined
+    if(tile.clientWidth===0) return
     if(restart) start()
-    clock.advance(dt)
+    clock.advance(Math.max(0,Math.min(250,now-last)))
+    last=now
     if(clock.paused){
       const owner=run.at(-1)!.control
       result.hidden=false
@@ -289,17 +300,14 @@ function field(){
       result.style.color=owner==='home-7'?'#cbff80':'#fff'
     }
     paint(clock.interpolated())
+    if(!clock.paused) pending=requestAnimationFrame(animate)
   }
+  new ResizeObserver(schedule).observe(tile)
+  document.addEventListener('visibilitychange',schedule)
+  return {schedule, replay(){restart=true;schedule()}}
 }
 
-const draw=field()
-let last=performance.now()
-function animate(now:number){
-  if(!paused || inspecting) draw(Math.max(0,Math.min(250,now-last)))
-  last=now
-  requestAnimationFrame(animate)
-}
-requestAnimationFrame(animate)
+const field=createField()
 
 const history:Update[]=[]
 const trace=el('trace') as HTMLDetailsElement
@@ -403,7 +411,7 @@ if(cloud){
             update(data,data.total)
             // A failed history request can leave the displayed fallback behind the cached response.
             displayedLiveTag=lastLive?.tag
-            revision++
+            field.replay()
           }
         }
         if(inspecting) state('REVIEW')
