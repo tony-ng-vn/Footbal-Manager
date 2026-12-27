@@ -1,5 +1,5 @@
 import { packetArrays, record } from './recording.ts'
-import { packetRows, stripTicks } from './playback.ts'
+import { playbackRows } from './playback.ts'
 import type { Fixture } from './match.ts'
 
 self.addEventListener('messageerror', () => {
@@ -17,9 +17,8 @@ self.onmessage = ({ data }: MessageEvent<Setup>) => {
 async function simulate(data: Setup) {
   const { port1, port2 } = new MessageChannel()
   try {
-    // A later starting view could need another packet at the shorter stride.
     const { viewTick = 0, ...fixture } = data
-    for (const packet of record(fixture, viewTick <= stripTicks ? packetRows : undefined)) {
+    for (const packet of record(fixture, playbackRows(fixture, viewTick))) {
       self.postMessage(packet, { transfer: packetArrays(packet).map(array => array.buffer) })
       // Give Chrome a task boundary for terminate() without throttling hidden tabs with timers.
       if (!packet.final) await new Promise<void>(resume => {

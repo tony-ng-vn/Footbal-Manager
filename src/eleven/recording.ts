@@ -24,6 +24,12 @@ const actions: Action[] = ['scan','chase','receive','carry','pass','shoot','supp
 // Zero means no offset. Action codes start at one.
 const decisionStride = (count: number, n: number) =>
   actions.length < 16 && count * n <= 4096 && n * (kick + sight) <= 255 ? 4 : 7
+const playerCount = (config: Fixture) => config.teams.reduce((count, team) => count + team.plan.roles.length, 0)
+export const defaultPacketRows = 10 * TICK_HZ
+
+export function compactDecisions(config: Fixture, rows: number) {
+  return decisionStride(rows, playerCount(config)) === 4
+}
 
 // Each observer has a byte offset into the older ages. Two bits per
 // track encode 0, 1, an exact older byte, or absence. Keep the dense
@@ -71,10 +77,10 @@ export function packetArrays(p: Packet) {
   return [p.poses, p.bootIndex, p.swings, p.turns, p.rows, p.decisions, p.ages]
 }
 
-export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet> {
+export function* record(config: Fixture, size = defaultPacketRows): Generator<Packet> {
   if (!Number.isSafeInteger(size) || size < 1) throw new RangeError('Invalid recording size.')
   const last = config.halfSeconds * 2 * TICK_HZ
-  const n = config.teams.reduce((count, team) => count + team.plan.roles.length, 0)
+  const n = playerCount(config)
   const stride = poseStride(n)
   const identities = new Map<string, number>()
   let views: Belief[] = []
