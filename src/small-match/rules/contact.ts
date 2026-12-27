@@ -127,6 +127,14 @@ function addTurn(turn: Vec, spin: Vec, dt: number) {
   turn.z += spin.z * dt
 }
 
+function touchedAt(contacts: readonly Contact[], index: number, elapsed: number) {
+  for (let i = 0; i < contacts.length; i++) {
+    const contact = contacts[i]
+    if (contact.index === index && contact.fraction >= elapsed - 1e-10) return true
+  }
+  return false
+}
+
 // After each impulse, retest the remaining path before accepting an exit.
 export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { start, end, spent, ankles, surfaces }: Feet,
   last: Team, restart?: Restart, field: Pitch = small, home: Direction = 1,
@@ -149,7 +157,7 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       const p = players[i], command = intents[i], boot = end[i]
       if (restart && (p.id !== restart.taker || command.swing <= 0)) continue
       // Allow a returning ball to hit the same boot again only after another impact.
-      if (contacts.some(c => c.index === i && c.fraction >= elapsed - 1e-10)) continue
+      if (touchedAt(contacts, i, elapsed)) continue
       const dx = boot.x - start[i].x, dy = boot.y - start[i].y
       const x = a.x - start[i].x - elapsed * dx, y = a.y - start[i].y - elapsed * dy
       // A swing can start in contact but still needs positive closing speed.
