@@ -325,16 +325,22 @@ await withBrowser(async page => {
     const grid = document.querySelector('#grid')
     const ctx = grid.querySelector('canvas').getContext('2d')
     const fill = ctx.fillRect.bind(ctx)
-    let paints = 0, mutations = 0
+    const frame = window.requestAnimationFrame
+    let requests = 0, paints = 0, mutations = 0
+    window.requestAnimationFrame = callback => { requests++; return frame(callback) }
     ctx.fillRect = (...args) => { paints++; fill(...args) }
     const observer = new MutationObserver(records => { mutations += records.length })
     observer.observe(grid, {subtree:true, childList:true, attributes:true, characterData:true})
-    for (let i=0; i<3; i++) await new Promise(requestAnimationFrame)
+    for (let i=0; i<3; i++) await new Promise(frame)
     observer.disconnect()
+    window.requestAnimationFrame = frame
     ctx.fillRect = fill
-    return {paints, mutations}
+    return {requests, paints, mutations}
   })
-  assert.deepEqual(idle, {paints:0, mutations:0})
+  assert.deepEqual(idle, {requests:0, paints:0, mutations:0})
+  // Selecting even the same checkpoint must start a fresh play.
+  await page.click('#latest')
+  await page.locator('#grid i').waitFor({state:'hidden'})
 
   // A partial update must be retried. Only the complete epoch survives a toggle.
   const zeros = Array(146).fill(0)
@@ -473,7 +479,14 @@ await withBrowser(async page => {
   assert.equal(await page.textContent('#state'), 'PAUSED')
   await page.clock.fastForward(3000)
   assert.equal(await page.textContent('#count'), '')
+  // Reviewing a play can wake the field without waking training.
   await page.dispatchEvent('#epochs', 'input')
+  const field = () => page.locator('#grid canvas').evaluate(canvas => canvas.toDataURL())
+  await page.clock.runFor(64)
+  const firstFrame = await field()
+  await page.clock.runFor(64)
+  assert.notEqual(await field(), firstFrame)
+  assert.equal(await page.textContent('#count'), '')
   await page.dispatchEvent('#pause', 'click')
   await page.clock.resume()
   await page.locator('#count', {hasText:'Step 8 / 8'}).waitFor()
