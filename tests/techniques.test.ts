@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { gzipSync } from 'node:zlib'
 import { SkinnedMesh, Vector3 } from 'three'
 import { readAthlete } from '../src/body/athlete.ts'
 import { Animator, makeClips } from '../src/body/animation.ts'
@@ -12,11 +13,29 @@ import { createSkeleton } from '../src/body/rig.ts'
 import { performances, technique } from '../src/body/techniques.ts'
 import { displayRadius } from '../src/match-view/stage.ts'
 import type { MatchEvent } from '../src/small-match/model.ts'
+import { packAthlete } from '../tools/pack-athlete.ts'
 
-const athlete = readAthlete(new Response(readFileSync('src/body/athlete.bin')))
+const exported = readFileSync('src/body/athlete.bin')
+const athlete = readAthlete(new Response(exported))
 const runner = {id:'seven',team:0 as const,number:7,keeper:false,x:0,y:0,facing:0}
 const ball = {x:.61,y:0,z:0}
 const event: MatchEvent = {player:runner.id,team:0,position:ball,time:.025,kind:'strike'}
+
+test('the smaller match download restores every clip and both fitted meshes', async () => {
+  const packed = packAthlete(exported)
+  assert(packed.length < exported.length)
+  const source = await athlete
+  const decoded = await readAthlete(new Response(packed))
+  assert.deepEqual(decoded.library, source.library)
+  for (const hair of ['Crop', 'Sweep'] as const) {
+    const a = source.geometry(hair), b = decoded.geometry(hair)
+    assert.deepEqual(b.index!.array, a.index!.array)
+    for (const [name, attr] of Object.entries(a.attributes))
+      assert.deepEqual(b.attributes[name].array, attr.array, hair + ' ' + name)
+  }
+  await assert.rejects(readAthlete(new Response(packed.subarray(0, -1))))
+  await assert.rejects(readAthlete(new Response(gzipSync('{"version":2}'))), /Unknown footballer format/)
+})
 
 test('the fitted skin keeps its four weights and both variants at match detail levels',async()=>{
   const {geometry} = await athlete

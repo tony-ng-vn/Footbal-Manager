@@ -2,12 +2,15 @@ import { BufferGeometry, Float32BufferAttribute, Uint16BufferAttribute } from 't
 import { jointNames } from './rig.ts'
 import type { Haircut } from './head.ts'
 import { slots, type Slot } from './surface.ts'
+import { restoreAthlete } from './athlete-data.ts'
+import athleteUrl from './athlete-url.ts'
 
 type Shape = { position: number[], normal: number[] }
 type Skin = {
   shapes: { Coil: Shape, Sweep: Shape }
   indices: number[], joints: number[], weights: number[], colors: number[], panels: (Slot|'back')[]
 }
+export type Athlete = Library & { skin: Skin }
 export type Take = { focus: number, rotations: number[] }
 export type Library = { bones: string[], hz: number, clips: Record<string,Take> }
 
@@ -17,7 +20,7 @@ const unpack = (values: number[], size: number) =>
 export async function readAthlete(response: Response) {
   if (!response.ok || !response.body) throw new Error('Could not load footballer')
   const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
-  const {skin,...library}: Library & {skin: Skin} = await new Response(stream).json()
+  const {skin,...library} = restoreAthlete(await new Response(stream).json())
   const indices = library.bones.map(name=>jointNames.indexOf(name))
   if (new Set(indices).size!==jointNames.length || indices.includes(-1)) throw new Error('Unexpected player rig')
   const joints = skin.joints.map(i=>indices[i])
@@ -58,5 +61,5 @@ export async function readAthlete(response: Response) {
 }
 
 export function loadAthlete() {
-  return fetch(new URL('./athlete.bin',import.meta.url)).then(readAthlete)
+  return fetch(athleteUrl).then(readAthlete)
 }
