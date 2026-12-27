@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { withBrowser } from '../tools/body-browser.mjs'
+import { checkPausedRestore } from './webgl-restore.mjs'
 import sharp from 'sharp'
 import { watch } from '../src/small-match/index.ts'
 import { TICK_HZ } from '../src/types.ts'
@@ -13,6 +14,7 @@ await withBrowser(async page => {
     window.__THREE_DEVTOOLS__ = new EventTarget()
     window.__THREE_DEVTOOLS__.addEventListener('observe', ({detail}) => {
       if (detail.isScene) window.matchScene = detail
+      if (detail.isWebGLRenderer) window.renderer = detail
     })
   })
   const checkPlayers = async count => {
@@ -207,6 +209,7 @@ await withBrowser(async page => {
   assert.deepEqual(frame,sample(scenarios[0],80,seed))
   const after = await shot('moved')
   assert(!before.equals(after))
+  await checkPausedRestore(page)
   await page.click('#reset')
   assert.deepEqual(await state(),initial)
   await page.locator('#seek').press('End')
@@ -246,6 +249,7 @@ await withBrowser(async page => {
     if (pixels[i] > 190 && pixels[i+1] > 220 && pixels[i+2] < 115) trail++
   }
   assert(trail > 150, 'Expected a visible yellow trail after seeking')
+  await checkPausedRestore(page)
   // Moving within the same snapped point still resets a replay stepped mid-drag.
   const contact = await page.locator('#contact').boundingBox()
   const x = contact.x + contact.width / 2, y = contact.y + contact.height / 2
