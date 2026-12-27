@@ -69,9 +69,12 @@ test('pose differences preserve Float32 bits at width changes and fall back on e
 
 test('compressed packets reject damaged transfers and seek across earlier keeper traces', () => {
   const config = reference(42)
-  config.halfSeconds = 2
+  config.halfSeconds = 3.5
   const raw = new Archive(), archive = new Archive()
-  for (const packet of record(config)) raw.append(packet)
+  for (const packet of record(config, 72)) {
+    assert.equal(packet.deltas, undefined)
+    raw.append(packet)
+  }
   const [first, next, ...rest] = Array.from(record(config, 21), p =>
     structuredClone(p, { transfer: packetArrays(p).map(a => a.buffer) }))
   assert.equal(first.deltas, undefined)

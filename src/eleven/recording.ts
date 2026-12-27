@@ -131,6 +131,9 @@ export function* record(config: Fixture, size = defaultPacketRows): Generator<Pa
   let previous: MatchFrame['intents'] = []
   // Copy only used storage so transferring a packet leaves the scratch buffers intact.
   const ticks = Math.min(size, last + 1), capacity = ticks * n
+  // One decoded packet costs roughly the savings on four to five packed ones.
+  // Keep short recordings raw, including a large first packet with a small tail.
+  const packLater = last + 1 >= 6 * ticks
   const decisions = new Float32Array(capacity * (decisionStride(ticks, n) + kick + sight))
   const codes = new Uint32Array(decisions.buffer)
   const ages = new Uint8Array(capacity * n)
@@ -238,7 +241,7 @@ export function* record(config: Fixture, size = defaultPacketRows): Generator<Pa
     packet.decisions = new Float32Array(codes.slice(0, used).buffer)
     packet.ages = ages.slice(0, ageBytes)
     // Leave kickoff and packets shorter than a second on the direct path.
-    if (first && count >= TICK_HZ) {
+    if (packLater && first && count >= TICK_HZ) {
       const packed = packPoses(poses, count, stride)
       if (packed) {
         packet.poses = packed.poses
