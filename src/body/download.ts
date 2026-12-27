@@ -1,12 +1,16 @@
-// Bound silence, not total load time. A background tab may stop receiving
-// stream callbacks, so give it a fresh interval when it becomes visible.
-export async function download<T>(url: string | URL, read: (response: Response) => Promise<T>, cache?: RequestCache) {
+// A slow connection can repeat the same gap on both attempts. Allow twice
+// as much silence on the last attempt before giving up on required motion.
+export async function download<T>(url: string | URL, read: (response: Response) => Promise<T>, { retry = false } = {}) {
+  const idleMs = retry ? 14_000 : 7000
+  const cache = retry ? 'reload' : undefined
   const request = new AbortController()
   const page = globalThis.window?.document
   let timer: ReturnType<typeof setTimeout> | undefined
+  // Background tabs can stop receiving stream callbacks. Start a fresh
+  // interval when the page becomes visible again.
   function progress() {
     clearTimeout(timer)
-    if (!page?.hidden) timer = setTimeout(() => request.abort(), 5000)
+    if (!page?.hidden) timer = setTimeout(() => request.abort(), idleMs)
   }
 
   page?.addEventListener('visibilitychange', progress)

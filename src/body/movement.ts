@@ -43,7 +43,7 @@ export async function loadMotion(name: 'actions' | 'recordings', error: string) 
   // bypassing a failed preload, and only decode a complete response.
   const buffer = await download(url, read).catch(cause => {
     if (!(cause instanceof TypeError)) throw cause
-    return download(url, read, 'reload')
+    return download(url, read, { retry: true })
   })
   return asset ? unpackMotion(new Uint8Array(buffer), asset.checksum) : buffer
 }

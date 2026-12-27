@@ -49,7 +49,7 @@ test('the fitted player survives a slow download and time in a hidden tab', asyn
   body!.close()
   assert.deepEqual((await result).library, (await athlete).library)
   assert.equal(request.mock.callCount(), 1)
-  t.mock.timers.tick(5000)
+  t.mock.timers.tick(7000)
   assert.equal(signal!.aborted, false)
 })
 
