@@ -1,3 +1,4 @@
+import { Color } from 'three'
 import { TICK_HZ, type Player } from '../types.ts'
 import { skyAndRed } from '../body/match.ts'
 import { reference, type Command, type Fixture } from '../eleven/match.ts'
@@ -34,6 +35,8 @@ let workerUrl = new URL(workerAsset, import.meta.url)
 let retryWorker: ((reason: 'cut' | 'stall') => void) | undefined
 let silentMs: number | undefined
 let prior = 0, lastInput = performance.now(), failed = false
+let graphics: 'lost' | 'restored' | undefined
+let graphicsTimeout: number | undefined
 // A crossing and the following kickoff can share a tick. Keep the visible
 // hold and its remaining display time with the replay return point.
 type Hold = { remainingMs: number, goal?: MatchEvent }
@@ -75,7 +78,9 @@ function freshWorkerUrl() {
 }
 
 function fail(error: unknown) {
+  if (failed) return
   failed = true
+  clearTimeout(graphicsTimeout)
   root.dataset.state = 'failed'
   stopWorkers()
   loading.hidden = false
@@ -91,7 +96,7 @@ function wake() {
 }
 
 function schedule() {
-  if (pending || failed || !live) return
+  if (pending || failed || graphics === 'lost' || !live) return
   pending = true
   requestAnimationFrame(animate)
 }
@@ -102,7 +107,7 @@ function invalidate() {
 }
 
 function syncPlayback() {
-  if (failed) return
+  if (failed || graphics) return
   // A requested seek can outrun the simulation. Only the displayed last
   // frame ends the match, and moving away from it clears that state.
   const state = drawn?.absolute !== Math.floor(at) || waiting() ? 'buffering'
@@ -367,7 +372,22 @@ function markGoals(now: number) {
 
 function animate(now: number) {
   if (failed) return
+  // A frame can already be queued when the context goes away.
+  if (graphics === 'lost' || (graphics && document.hidden)) {
+    pending = false
+    return
+  }
   try {
+    const restored = graphics === 'restored'
+    if (restored) {
+      graphics = undefined
+      prior = 0
+      if (ready) {
+        loading.hidden = true
+        panel.hidden = false
+        syncPlayback()
+      }
+    }
     // The browser may have timestamped this frame before the Play input.
     now = Math.max(now, prior)
     const elapsed = prior ? now - prior : 0
@@ -437,7 +457,8 @@ function animate(now: number) {
     // Later packets update the buffered range without changing a paused view.
     pending = false
     if (!paused || !ready || !available || noticeUntil > now) {
-      prior = now
+      // Like kickoff, the restored frame must upload the scene again.
+      prior = restored ? 0 : now
       schedule()
     } else prior = 0
   } catch (error) { fail(error) }
@@ -509,7 +530,7 @@ function controls(navigate: () => void) {
   window.addEventListener('pointermove', wake)
   window.addEventListener('resize', invalidate)
   window.addEventListener('keydown', e => {
-    if (!ready || options.open || e.altKey || e.ctrlKey || e.metaKey) return
+    if (!ready || graphics || failed || options.open || e.altKey || e.ctrlKey || e.metaKey) return
     const sliderStep = !inspector.hidden && e.target === seek && e.code.startsWith('Arrow')
     if (!sliderStep && (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement)) return
     if (e.code === 'Space') toggle()
@@ -638,10 +659,51 @@ function startWorker(orient: ReturnType<typeof ballOrientation>, retry?: 'cut' |
   source.postMessage({ ...config, viewTick: at })
 }
 
+function watchGraphics() {
+  const status = loading.querySelector('span')!
+  const preparing = status.textContent
+  function checkGraphics() {
+    clearTimeout(graphicsTimeout)
+    if (failed || document.hidden) return
+    if (graphics === 'lost') {
+      graphicsTimeout = window.setTimeout(() => fail('The graphics device did not recover. Reload the match.'), 15_000)
+    } else if (graphics === 'restored') invalidate()
+  }
+  document.addEventListener('visibilitychange', checkGraphics)
+  canvas.addEventListener('webglcontextlost', event => {
+    // The context can be lost while the players load, before Three listens.
+    event.preventDefault()
+    if (failed) return
+    graphics = 'lost'
+    root.dataset.state = 'buffering'
+    panel.hidden = true
+    status.textContent = 'Waiting for graphics to recover. Reload if the pitch does not return.'
+    loading.hidden = false
+    checkGraphics()
+  })
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (failed || graphics !== 'lost') return
+    graphics = 'restored'
+    status.textContent = preparing
+    checkGraphics()
+  })
+}
+
 async function boot() {
   const orient = startMatch()
-  canvas.addEventListener('webglcontextlost', () => fail('The graphics device lost its context. Reload to resume.'))
-  const scene = await matchScene(canvas, config.pitch)
+  if (failed) return
+  watchGraphics()
+  const scene = await matchScene(canvas, config.pitch).catch(async error => {
+    // Three cannot construct a renderer on a lost context. Retry just the
+    // scene once, keeping the original worker and its recording.
+    if (failed || !canvas.getContext('webgl2')?.isContextLost()) throw error
+    await new Promise<void>(resolve => canvas.addEventListener('webglcontextrestored', () => resolve(), { once: true }))
+    if (!failed) return matchScene(canvas, config.pitch)
+  })
+  if (failed || !scene) return
+  // Three rebuilds its GL state on restore, including the default background.
+  const clearColor = scene.renderer.getClearColor(new Color())
+  canvas.addEventListener('webglcontextrestored', () => scene.renderer.setClearColor(clearColor))
   live = presentation(scene, archive, config, orient)
   controls(() => {
     if (failed) return location.reload()

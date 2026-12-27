@@ -33,6 +33,12 @@ await withBrowser(async page => {
       constructor(...args) {
         super(...args)
         const log = window.recording = { end: -1, events: [], hits: [], changes: [] }
+        // Interrupt startup after the canvas opens, while players load.
+        if (location.hash === '#slow') queueMicrotask(() => {
+          const gl = document.querySelector('#pitch').getContext('webgl2')
+          window.interruption = gl.getExtension('WEBGL_lose_context')
+          window.interruption.loseContext()
+        })
         this.addEventListener('message', event => {
           const { data } = event
           if (location.hash === '#resume' && data.first > 0) {
@@ -56,6 +62,7 @@ await withBrowser(async page => {
     window.__THREE_DEVTOOLS__ = new EventTarget()
     window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail }) => {
       if (detail.isScene) window.world = detail
+      if (detail.isWebGLRenderer) window.renderer = detail
     })
   }, { until: full ? finish : prefix, full })
 
@@ -558,8 +565,61 @@ await withBrowser(async page => {
     await page.waitForFunction(() => window.recording.end >= 0)
     const end = await page.evaluate(() => window.recording.end)
     assert(end >= linked + lookahead && (end + 1) * 22 <= 4096)
+    await page.locator('#loading', { hasText: 'Reload' }).waitFor()
+    await page.evaluate(() => window.interruption.restoreContext())
     await page.waitForSelector('#play')
     assert.equal(Number(await seek.inputValue()), linked)
+
+    // This worker has stopped after its first packet. Recover twice using
+    // only that recording, first asleep and then with a frame in flight.
+    const starts = workers.length
+    const recovery = await page.evaluate(async () => {
+      const pitch = document.querySelector('#pitch'), seek = document.querySelector('#seek')
+      const world = window.world, renderer = window.renderer
+      const frame = window.requestAnimationFrame
+      const next = () => new Promise(frame)
+      const event = name => new Promise(resolve => pitch.addEventListener(name, resolve, { once: true }))
+      const state = () => document.querySelector('#match').dataset.state
+      const color = () => renderer.getClearColor({ copy: c => c.getHex() })
+      const background = color(), previous = world.onAfterRender
+      let draws = 0, requests = 0, delay = 0
+      world.onAfterRender = () => draws++
+      window.requestAnimationFrame = callback => {
+        requests++
+        return frame(now => callback(now + delay))
+      }
+      const results = []
+      for (const playing of [false, true]) {
+        const ext = pitch.getContext('webgl2').getExtension('WEBGL_lose_context')
+        if (playing) document.querySelector('#play').click()
+        const lost = event('webglcontextlost')
+        ext.loseContext()
+        await lost
+        await next()
+        draws = requests = 0
+        const tick = seek.valueAsNumber
+        dispatchEvent(new Event('resize'))
+        await next()
+        const asleep = !draws && !requests && document.querySelector('#panel').hidden
+        // Charge a full second to the interruption, independent of GPU speed.
+        delay = 1000
+        const restored = event('webglcontextrestored')
+        ext.restoreContext()
+        await restored
+        await next()
+        delay = 0
+        results.push({ asleep, draws, requests, state: state(), sameTick: tick === seek.valueAsNumber,
+          sameScene: world === window.world && renderer === window.renderer && color() === background })
+      }
+      world.onAfterRender = previous
+      window.requestAnimationFrame = frame
+      return results
+    })
+    assert.deepEqual(recovery, ['paused', 'playing'].map((state, i) =>
+      ({ asleep: true, draws: 1, requests: 1 + i, state, sameTick: true, sameScene: true })))
+    await page.waitForFunction(tick => document.querySelector('#seek').valueAsNumber > tick, linked)
+    await page.click('#play')
+    assert.equal(workers.length, starts)
 
     // Isolate expected failures. Successful starts still use the real worker.
     const broken = await page.context().browser().newPage({ baseURL: new URL(page.url()).origin })
