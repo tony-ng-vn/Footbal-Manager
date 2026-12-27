@@ -188,6 +188,13 @@ type Phase = {
   offer?: ReturnType<typeof opening>, offset?: Point
 }
 
+// Either axis bounds the distance from below. Age can only increase a normal
+// sighting's gap. Keep ties and unusual ages on the exact path.
+function controlGap(p: Seen, point: Point, range: number) {
+  if (p.age >= 0 && Math.max(Math.abs(point.x - p.x), Math.abs(point.y - p.y)) > range) return Infinity
+  return observedGap(p, point)
+}
+
 // Judge proximity and the race for a moving ball from the same private sightings.
 function readControl(state: Phase, view: Belief, pitch: Ground, race?: Race) {
   const { self, others, restart } = view
@@ -200,7 +207,10 @@ function readControl(state: Phase, view: Belief, pitch: Ground, race?: Race) {
   const end = moving ? roll(ball, pursuitSeconds) : ball
   const left = Math.min(ball.x, end.x) - radius, right = Math.max(ball.x, end.x) + radius
   const low = Math.min(ball.y, end.y) - radius, high = Math.max(ball.y, end.y) + radius
-  const nearby = [Infinity, Infinity], eligible = [Infinity, Infinity], times = [Infinity, Infinity]
+  // Proximity fades to zero at six metres and a two-metre advantage saturates it.
+  // Nearby includes restricted players and is only tested out to four metres.
+  const range = 6, advantage = 2
+  const nearby = [Infinity, Infinity], eligible = [range + advantage, range + advantage], times = [Infinity, Infinity]
   function check(p: Runner, age: number, gap: number) {
     nearby[p.team] = Math.min(nearby[p.team], gap)
     if (!canPlay(view, p)) return
@@ -214,9 +224,10 @@ function readControl(state: Phase, view: Belief, pitch: Ground, race?: Race) {
   check(self, 0, gapToBall)
   let mark: Seen | undefined, nearest = 4
   for (const p of others) {
-    check(p, p.age, observedGap(p, ball))
+    // A closer eligible player also counts as nearby. Still race every contender.
+    check(p, p.age, controlGap(p, ball, eligible[p.team]))
     if (p.team === us || p.age >= .8) continue
-    const gap = observedGap(p, self)
+    const gap = controlGap(p, self, nearest)
     if (gap < nearest) { nearest = gap; mark = p }
   }
 
@@ -225,8 +236,8 @@ function readControl(state: Phase, view: Belief, pitch: Ground, race?: Race) {
     const first = Math.min(times[us], times[them])
     const next = first >= pursuitSeconds ? 0
       : limit((times[them] - times[us]) / lead, 1) * Math.min(1, pursuitSeconds - first)
-    const proximity = clamp((6 - Math.min(eligible[us], eligible[them])) / 4, 0, 1)
-    const near = proximity ? limit((eligible[them] - eligible[us]) / 2, 1) * proximity : 0
+    const proximity = clamp((range - Math.min(eligible[us], eligible[them])) / 4, 0, 1)
+    const near = proximity ? limit((eligible[them] - eligible[us]) / advantage, 1) * proximity : 0
     // As the ball speeds up, switch from proximity to the race for the next touch.
     const estimate = near + moving * (next - near)
     const evidence = estimate / (1 + 3 * ball.age)
