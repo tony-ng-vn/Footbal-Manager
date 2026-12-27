@@ -168,9 +168,9 @@ test('transferred decisions agree across the packet reason limit', () => {
   assert.equal(bytes(wide) - bytes(compact), 12 * decisions)
 })
 
-test('layout 2 reads a compact decision independently of the current writer', () => {
+test('layout 3 reads a compact decision independently of the current writer', () => {
   const [packet] = record(reference(42), 161)
-  assert.equal(packet.layout, 2)
+  assert.equal(packet.layout, 3)
   // After eight players with distinct kicks and sightings, the ninth player's
   // kick is 4 * (22 - 8) + 9 * 8 = 128 words from its row. The sight follows.
   const row = packet.rows[160] + 8 * 4

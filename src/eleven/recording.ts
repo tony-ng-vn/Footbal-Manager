@@ -2,6 +2,7 @@ import { TICK_HZ, type Player } from '../types.ts'
 import { cos, sin } from '../small-match/angles.ts'
 import { substeps } from '../small-match/engine.ts'
 import { OFFSET, type Action, type Belief, type Boot, type FrameImpact, type MatchEvent, type MatchFrame, type Runner } from '../small-match/model.ts'
+import { checkDeltas, header, packPoses, unpackPoses } from './poses.ts'
 import { match, type Command, type Fixture, type HalfEnd } from './match.ts'
 
 // Keep exact events and the final frame. Sample decisions every four ticks and at key actions.
@@ -9,7 +10,7 @@ export const traceStep = 4
 const requiredTrace = (tick: number, last?: number) => tick % traceStep === 0 || tick === last
 const turnStride = 3 * substeps
 // Record achieved gaze at the body rate, independent of sparse decision traces.
-const bearing = 6, body = bearing + 1, header = 6
+const bearing = 6, body = bearing + 1
 // One payload offset per tick. Each group of 32 boots has three masks
 // (plant magnitude, plant sign, swing present) and one correction byte per boot.
 const bootWords = 3 + 32 / 4
@@ -39,6 +40,7 @@ function corrected(predicted: number, code: number) {
 
 const kick = 4, sight = 5
 const poseStride = (n: number) => header + n * body
+const storedStride = (packet: Packet, n: number) => packet.deltas ? header : poseStride(n)
 const readBearing = (value: number) => Number.isNaN(value) ? undefined : value
 const absent = 255
 const actions: Action[] = ['scan','chase','receive','carry','pass','shoot','support','cover','press','hold']
@@ -88,18 +90,22 @@ function packAges(ages: Uint8Array, start: number, tracks: Uint8Array, n: number
 
 type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
 // Bump when the same buffers would decode differently in an older reader.
-const packetLayout = 2
+const packetLayout = 3
 export type Packet = {
   layout: number, first: number, count: number, roster?: Identity[]
   turns: Float32Array // x, y, z in radians for each 120 Hz interval following the pose
   rows: Int32Array // decision offsets by tick (-1 if skipped), then age offsets (complemented if dense)
   bootIndex: Uint32Array, bootValues: Float32Array // explicit x, y and swing in roster order, when present
-  poses: Float32Array, decisions: Float32Array, ages: Uint8Array, reasons: string[]
+  poses: Float32Array // full rows, or just the six header values per tick when deltas are present
+  deltas?: Uint8Array
+  decisions: Float32Array, ages: Uint8Array, reasons: string[]
   events: MatchEvent[], hits: FrameImpact[], changes: Command[], halfEnd?: HalfEnd, final?: MatchFrame
 }
 
 export function packetArrays(p: Packet) {
-  return [p.poses, p.bootIndex, p.bootValues, p.turns, p.rows, p.decisions, p.ages]
+  const arrays = [p.poses, p.bootIndex, p.bootValues, p.turns, p.rows, p.decisions, p.ages]
+  if (p.deltas !== undefined) arrays.push(p.deltas)
+  return arrays
 }
 
 export function* record(config: Fixture, size = defaultPacketRows): Generator<Packet> {
@@ -231,6 +237,14 @@ export function* record(config: Fixture, size = defaultPacketRows): Generator<Pa
     // Copy as words. Some integer bit patterns would be NaNs as floats.
     packet.decisions = new Float32Array(codes.slice(0, used).buffer)
     packet.ages = ages.slice(0, ageBytes)
+    // Leave kickoff and packets shorter than a second on the direct path.
+    if (first && count >= TICK_HZ) {
+      const packed = packPoses(poses, count, stride)
+      if (packed) {
+        packet.poses = packed.poses
+        packet.deltas = packed.deltas
+      }
+    }
     yield packet
   }
 }
@@ -253,11 +267,13 @@ function checkedBytes(packet: Packet, n: number) {
     }
     bytes += array.byteLength
   }
-  const { first, count, rows, poses, turns, decisions, final, bootIndex, bootValues } = packet
-  if (!(poses instanceof Float32Array) || poses.length !== count * poseStride(n) ||
+  const { first, count, rows, poses, deltas, turns, decisions, final, bootIndex, bootValues } = packet
+  if ((deltas !== undefined && !(deltas instanceof Uint8Array)) ||
+    !(poses instanceof Float32Array) || poses.length !== count * storedStride(packet, n) ||
     !(bootIndex instanceof Uint32Array) || bootIndex.length !== bootSize(count, n) ||
     !(bootValues instanceof Float32Array) || turns.length !== count * turnStride || rows.length !== 2 * count)
     throw new Error('Invalid match recording dimensions.')
+  if (deltas) checkDeltas(deltas, count, poseStride(n))
 
   // A missing explicit coordinate would shift every later value in the row.
   let values = 0
@@ -343,12 +359,28 @@ export class Archive {
   }
 
   ballX(tick: number) {
-    const { poses, first } = this.packet(tick)
-    return poses[(tick - first) * poseStride(this.roster.length)]
+    const packet = this.packet(tick)
+    return packet.poses[(tick - packet.first) * storedStride(packet, this.roster.length)]
+  }
+
+  // No packet or public picture aliases the one reusable decode buffer.
+  #decoded?: { packet: Packet, poses: Float32Array }
+
+  #readPoses(packet: Packet) {
+    if (!packet.deltas) return packet.poses
+    if (this.#decoded?.packet !== packet) {
+      const stride = poseStride(this.roster.length)
+      const poses = this.#decoded?.poses ?? new Float32Array(this.packets[0].count * stride)
+      unpackPoses(packet.poses, packet.deltas, stride, poses)
+      this.#decoded = { packet, poses }
+    }
+    return this.#decoded.poses
   }
 
   frame(tick: number): Picture {
-    const { poses: a, first, count, bootIndex, bootValues } = this.packet(tick)
+    const packet = this.packet(tick)
+    const { first, count, bootIndex, bootValues } = packet
+    const a = this.#readPoses(packet)
     const row = tick - first, n = this.roster.length
     let i = row * poseStride(n), value = bootIndex[row]
     const ball = { x: a[i++], y: a[i++], z: a[i++] }
@@ -407,13 +439,17 @@ export class Archive {
     const word = codes[i+3]
     const b = i + (mind === 4 ? word >>> 24 : codes[i+6])
     const ball = b === i ? undefined : { age: a[b], x: a[b+1], y: a[b+2], vx: a[b+3], vy: a[b+4] }
-    return { i, packet, pose, period: poses[pose + header - 1], ball, mind, word, codes }
+    // A keeper can consult a trace in the preceding packet mid-frame.
+    // Reading just its header leaves the current player's poses intact.
+    const start = (tick - first) * storedStride(packet, n)
+    return { i, packet, pose, period: poses[start + header - 1], ball, mind, word, codes }
   }
 
   inspect(at: number, index: number) {
     const tick = this.traceTick(at)
     const { i, packet, pose, ball, mind, word, codes } = this.trace(tick, index)
-    const { decisions: a, reasons, ages, poses } = packet
+    const { decisions: a, reasons, ages } = packet
+    const poses = this.#readPoses(packet)
     const n = this.roster.length
     const start = packet.rows[packet.count + tick - packet.first]
     const dense = start < 0 ? ~start * ageUnit(packet.count, n) : 0
