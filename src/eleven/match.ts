@@ -1,5 +1,6 @@
 import { TICK_HZ } from '../types.ts'
 import { streamWithRoles, type MatchState, type ReadTurn, type Sample } from '../small-match/engine.ts'
+import { periodPursuit } from '../small-match/player.ts'
 import { attacks } from '../small-match/rules/boundary.ts'
 import { offsideBounds } from '../small-match/rules/offside.ts'
 import { arrival, danger, gradedPassSwing, passTime } from '../small-match/perception/reach.ts'
@@ -124,8 +125,9 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
     const report = options.observe
     const observe: Observe | undefined = !second && report
       ? (view, intent) => { if (view.tick < cut) report(view, intent) } : report
+    const pursuit = periodPursuit(pitch)
     const policy = (team: Team) => squadPolicy(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside,
-      options.tune?.[team])
+      options.tune?.[team] ?? pursuit)
     for (const sample of streamWithRoles({ seed, period, seconds: duration, policies: [policy(0), policy(1)],
       turn: options.turn,
       coach(state) {
