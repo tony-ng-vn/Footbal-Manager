@@ -378,7 +378,7 @@ function animate(now: number) {
 }
 
 function toggle() {
-  closeInspection()
+  if (!inspector.hidden) closeInspection()
   if (at >= finish && drawn?.absolute === finish && !hold) go(0)
   pause(!paused)
 }
