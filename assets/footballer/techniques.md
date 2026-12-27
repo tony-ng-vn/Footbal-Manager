@@ -32,6 +32,11 @@ The match palette supplies team colours and numbers for both fitted shapes.
 The close mesh has 11,281 triangles. The viewer builds and shares reduced
 meshes for smaller projected sizes.
 
+Development reads the export directly. Both Vite builds store differences
+between poses, shapes and successive indices in a separate, content-hashed
+download. The build restores it and checks the full result against the export.
+There is no extra file to generate or commit.
+
 ## Replay
 
 A resolved strike or touch supplies the time and foot. Technique labels are
