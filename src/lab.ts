@@ -32,8 +32,10 @@ try {
     // A failed context request can be transient. Retry after loading just the
     // drill styles so the alert needs neither the renderer nor the simulation.
     if (!webgl) await import('./style.css')
-    if (webgl || hasWebGL()) await import('./main.ts')
-    else document.getElementById('error')!.hidden = false
+    if (webgl || hasWebGL()) {
+      const { mount } = await import('./main.ts')
+      await mount()
+    } else document.getElementById('error')!.hidden = false
   } else {
     // Keep navigation available while the renderer loads and if it fails.
     const scenario = document.querySelector<HTMLSelectElement>('#scenario')!
