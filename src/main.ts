@@ -7,6 +7,7 @@ import { passTrial, stages } from './pass-policy.ts'
 import { magnitude } from './physics/shot.ts'
 import { TICK_HZ } from './types.ts'
 import { createView, type ViewAngle } from './view.ts'
+import { redrawOnRestore } from './webgl-restore.ts'
 import { matchPlayers } from './body/match.ts'
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -326,6 +327,7 @@ export async function mount() {
     }
     if (!clock.paused) schedule()
   }
+  redrawOnRestore(view.renderer, schedule)
   new ResizeObserver(fit).observe(canvas)
   document.addEventListener('visibilitychange', () => { last = performance.now() })
   const requested = Number(params.get('seed'))

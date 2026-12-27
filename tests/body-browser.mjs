@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { withBrowser } from '../tools/body-browser.mjs'
+import { checkPausedRestore } from './webgl-restore.mjs'
 
 await mkdir('artifacts/body',{recursive:true})
 await withBrowser(async page=>{
@@ -38,6 +39,7 @@ await withBrowser(async page=>{
   assert.deepEqual(paused,{requests:1,draws:1,fps:'Paused'})
   await page.keyboard.press('ArrowRight')
   assert.equal((await state()).frame,1)
+  await checkPausedRestore(page)
   await page.keyboard.press('ArrowLeft')
   assert.equal((await state()).frame,0)
   await page.click('#rates button:text-is("0.25×")')
