@@ -256,7 +256,7 @@ function field(){
   let paint: ReturnType<typeof drawPossession>
   const tag=tile.querySelector('span')!, result=tile.querySelector('i')!
   let run:Sample[]=[]
-  let recordedAction:ReturnType<typeof choose> | undefined
+  const runs:Sample[][]=[]
   let shown=-1, broadcast=""
   const clock=new Playback(possession,0,(_,tick)=>run[tick].frame)
   function start(){
@@ -267,11 +267,9 @@ function field(){
     const world=passStart(id)
     const scores=predict(model!,reflect(passInput(world)))
     const action=choose(scores)
-    // Weights can change the estimate without changing the play.
-    if(clock.seed!==id || recordedAction!==action){
-      run=recordPossession(world,passOptions(timings[action]))
-      recordedAction=action
-    }
+    // Comparing checkpoints can switch back and forth between actions on one play.
+    if(clock.seed!==id) runs.length=0
+    run=runs[action]??=recordPossession(world,passOptions(timings[action]))
     clock.restart(possession,id,run.length-1)
     clock.setPaused(false)
     paint=drawPossession(tile.querySelector('canvas')!,run)
