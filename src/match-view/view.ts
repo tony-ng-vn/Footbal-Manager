@@ -12,6 +12,7 @@ const recordMatch = import.meta.env.DEV ? watch : watchForView
 type Match = ReturnType<typeof recordMatch>
 type MatchFrame = Match['frames'][number]
 type Scene = Awaited<ReturnType<typeof scene>>
+export type Viewport = { width: number, height: number, portrait: boolean, pixelRatio: number }
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const select = (id: string) => byId<HTMLSelectElement>(id)
@@ -150,9 +151,23 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
     schedule()
   }
 
-  function fit() {
+  let viewport: Viewport | undefined
+  function fit(reason: 'change' | 'resize' = 'change') {
     if (!run || !error.hidden) return
-    view.fit(camera.value as Angle, run.replay.frames, run.replay.events)
+    const width = canvas.clientWidth, height = canvas.clientHeight
+    if (!width || !height) {
+      viewport = undefined
+      return
+    }
+    // The inspector can resize the pitch without changing which end is up.
+    const portrait = innerWidth < .94 * innerHeight
+    const pixelRatio = view.flat ? 1 : devicePixelRatio
+    // A panel change already fitted the pitch before its resize notification.
+    // Controls, a new recording and WebGL restoration still need a fresh draw.
+    if (reason === 'resize' && viewport?.width === width && viewport.height === height &&
+      viewport.portrait === portrait && viewport.pixelRatio === pixelRatio) return
+    viewport = { width, height, portrait, pixelRatio }
+    view.fit(viewport, camera.value as Angle, run.replay.frames, run.replay.events)
     byId('numbers').classList.toggle('labelled', !panel.hidden || view.flat || camera.value === 'Tactical')
     refresh()
   }
@@ -328,7 +343,7 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
 
   function draw(now: number) {
     pending = false
-    if (!error.hidden) return
+    if (!viewport || !error.hidden) return
     try {
       const { clock, replay } = run
       const elapsed = last ? Math.max(0, now - last) : 0
@@ -522,7 +537,7 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
   button('inspect').onclick = () => open(panel.hidden)
   button('close').onclick = () => { open(false); button('inspect').focus() }
   subject.onchange = () => refresh('player')
-  camera.onchange = fit
+  camera.onchange = () => fit()
   const full = button('fullscreen')
   full.hidden = !document.fullscreenEnabled
   full.onclick = async () => {
@@ -597,6 +612,16 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
         restart: (value = run.clock.seed) => load(value),
       } })
     }
-    new ResizeObserver(fit).observe(canvas)
+    const resize = () => fit('resize')
+    new ResizeObserver(resize).observe(canvas)
+    window.addEventListener('resize', resize)
+    // Moving between displays can change density without resizing the canvas.
+    function watchDensity() {
+      matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => {
+        watchDensity()
+        resize()
+      }, { once: true })
+    }
+    if (!view.flat) watchDensity()
   } catch (e) { button('apply').disabled = true; fail(e) }
 }

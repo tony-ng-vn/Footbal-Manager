@@ -6,6 +6,7 @@ import type { Pose } from './timeline.ts'
 import type { Frame } from '../types.ts'
 import { broadcast, fixed, type Angle } from './camera.ts'
 import { stage, displayRadius } from './stage.ts'
+import type { Viewport } from './view.ts'
 export { mount } from './view.ts'
 
 export async function scene(canvas: HTMLCanvasElement) {
@@ -14,29 +15,41 @@ export async function scene(canvas: HTMLCanvasElement) {
   let camera: THREE.Camera
   let shot: (tick: number) => THREE.Camera
   let recording: Frame[] | undefined
+  const tracks: { aspect: number, portrait: boolean, at: ReturnType<typeof broadcast> }[] = []
 
   const projected = new THREE.Vector3()
   let width = 0, height = 0, density = 1
   let samples = 0, late = 0, scale = 1
-  function fit(angle: Angle, frames: Frame[], events: MatchEvent[]) {
-    if (!canvas.clientWidth || !canvas.clientHeight) return
+  function fit(viewport: Viewport, angle: Angle, frames: Frame[], events: MatchEvent[]) {
     if (recording !== frames) {
       cast.prepare(frames, false, { events, radius: displayRadius })
       recording = frames
+      tracks.length = 0
     }
-    if (width !== canvas.clientWidth || height !== canvas.clientHeight) {
-      width = canvas.clientWidth
-      height = canvas.clientHeight
-      density = Math.min(devicePixelRatio, 2, Math.sqrt(2_200_000 / (width * height)))
-      renderer.setPixelRatio(density)
-      renderer.setSize(width, height, false)
+    const { portrait, pixelRatio } = viewport
+    const ratio = Math.min(pixelRatio, 2, Math.sqrt(2_200_000 / (viewport.width * viewport.height)))
+    if (width !== viewport.width || height !== viewport.height || density !== ratio) {
+      width = viewport.width
+      height = viewport.height
+      density = ratio
+      renderer.setDrawingBufferSize(width, height, density)
       samples = late = 0
       scale = 1
     }
     const aspect = width / height
-    // Opening the inspector changes the canvas, but should never swap the ends.
-    const portrait = innerWidth < .94 * innerHeight
-    shot = angle === 'Broadcast' ? broadcast(frames, aspect, portrait) : fixed(angle, aspect, portrait)
+    if (angle !== 'Broadcast') {
+      shot = fixed(angle, aspect, portrait)
+      return
+    }
+    // Keep room for both inspector layouts. Each track owns its camera and
+    // draw samples it at the current replay time, including after a seek.
+    let track = tracks.find(t => t.aspect === aspect && t.portrait === portrait)
+    if (!track) {
+      track = { aspect, portrait, at: broadcast(frames, aspect, portrait) }
+      if (tracks.length === 2) tracks.shift()
+      tracks.push(track)
+    }
+    shot = track.at
   }
 
   function draw(pose: Pose, elapsed: number, paused: boolean) {

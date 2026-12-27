@@ -3,6 +3,7 @@ import { RADIUS as displayRadius } from '../physics/types.ts'
 import type { Point } from '../small-match/model.ts'
 import { paint, smallPitch as field } from './pitch.ts'
 import type { Pose } from './timeline.ts'
+import type { Viewport } from './view.ts'
 export { mount } from './view.ts'
 
 // WebGL can be blocked on managed devices. Still expose the same match, player
@@ -14,10 +15,13 @@ export function scene(canvas: HTMLCanvasElement) {
   const { turfWidth, turfDepth } = field
   const map = paint(field, grassColour(turfWidth, turfDepth))
   let scale = 1, portrait = false, width = 0, height = 0
-  function fit() {
-    width = canvas.width = canvas.clientWidth
-    height = canvas.height = canvas.clientHeight
-    portrait = innerWidth < .94 * innerHeight
+  function fit(viewport: Viewport) {
+    width = viewport.width
+    height = viewport.height
+    if (canvas.width !== width) canvas.width = width
+    if (canvas.height !== height) canvas.height = height
+    if (portrait !== viewport.portrait) c.clearRect(0, 0, width, height)
+    portrait = viewport.portrait
     scale = Math.min((portrait ? height : width) / (field.length + 4), (portrait ? width : height) / (field.width + 2))
   }
   function project(p: Point) {
