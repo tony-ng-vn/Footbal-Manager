@@ -442,7 +442,7 @@ export function roleBrain(policy: RolePolicy): Brain {
   }
 }
 
-export function makeBrain(support: Support, options: Options = {}) {
+export function makeBrain(support: Support, options: Options = {}, recordBelief?: (belief: Belief) => void) {
   if (options.placeContact && !options.timedRoutes) throw new RangeError('placeContact requires timedRoutes')
   const shared = sharedPursuit.get(options)
   const { observe, adapt = true, release, pitch: field = small, contest, attention } = options
@@ -627,6 +627,8 @@ export function makeBrain(support: Support, options: Options = {}) {
         gaze.target = target
       }
       if (observe) observe(structuredClone(belief))
+      // Replay already receives detached intents in the engine frame.
+      recordBelief?.(belief)
       options.record?.(belief, copyIntent(intent))
       return intent
     }

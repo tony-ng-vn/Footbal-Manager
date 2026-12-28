@@ -58,6 +58,17 @@ test('refreshing a sighting replaces both records in caller and restored memory'
   }
 })
 
+test('a recorder using rest arguments still receives a detached intent', () => {
+  const sight = scene(player('me', 0), 4)
+  let recorded = false
+  const decide = makeBrain(support, { record(_view, ...[intent]) {
+    recorded = true
+    intent.target.x = Infinity
+  } })()
+  assert.deepEqual(decide(sight), makeBrain(support)()(sight))
+  assert.ok(recorded)
+})
+
 test('private sightings refresh changed runners without sharing records with a policy', () => {
   const views: Belief[] = []
   const decide = makeBrain(support, { record: view => views.push(view) })()
