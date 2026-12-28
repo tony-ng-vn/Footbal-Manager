@@ -7,6 +7,7 @@ import { buffer } from 'node:stream/consumers'
 import test from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import { createServer } from 'vite'
+import { readUpdate } from '../src/training-history.ts'
 import config from '../vite.config.ts'
 
 test('large Watch updates and training histories negotiate gzip and preserve the original JSON', async t => {
@@ -43,6 +44,7 @@ test('large Watch updates and training histories negotiate gzip and preserve the
     assert.equal(response.statusCode, 200)
     assert.equal(response.headers['cache-control'], 'no-store')
     assert.equal(response.headers['content-encoding'], compressed ? 'gzip' : undefined)
+    assert.equal(response.headers['x-watch-update'], undefined)
     const body = compressed ? gunzipSync(bytes) : bytes
     if (body.length >= 64 * 1024) {
       const vary = response.headers.vary?.split(/,\s*/)
@@ -59,6 +61,31 @@ test('large Watch updates and training histories negotiate gzip and preserve the
   }
   assert.equal(await download('/updates/2', 'gzip'), '{}')
   assert.equal(await download('/updates/3', 'gzip'), 'null')
+  // A direct download and an older reader still see the trainer's original bytes.
+  const row = Array.from({ length: 146 }, (_, i) => Math.fround((i + 1) / 147))
+  const weights = { w1: [row], b1: [1], w2: [[2]], b2: [3] }
+  const batch = { gradient: row, m: row, v: row, weights, indices: [17], loss: 0.1 }
+  const raw = JSON.stringify({ id: 'run', lr: 0.01, batches: Array(8).fill(batch) }).replace('"b1":[1]', '"b1":[-0]')
+  const file = 'artifacts/intelligence/updates-4.json'
+  await writeFile(file, raw)
+  const optIn = { 'X-Watch-Update': 'f32' }
+  assert.equal(await download('/updates/4', 'gzip', true), raw)
+  assert.equal(await download('/updates/4', 'identity', false, optIn), raw)
+  const request = globalThis.fetch
+  t.mock.method(globalThis, 'fetch', async (path: string, init: RequestInit) => {
+    const response = await request(new URL(path, server.resolvedUrls!.local[0]), init)
+    assert.equal(response.headers.get('X-Watch-Update'), 'f32')
+    assert.match(response.headers.get('Vary')!, /X-Watch-Update/i)
+    return response
+  })
+  assert.deepEqual(await readUpdate(4, new AbortController().signal, { open: true }), JSON.parse(raw))
+
+  for (const fallback of [raw.slice(0, -1), raw.replace('"b2":[3]', '"b2":[0.1]'),
+    raw.replace('"loss":0.1', '"loss":-0'), raw.replace('"m":[', '"m":[null,')]) {
+    await writeFile(file, fallback)
+    assert.equal(await download('/updates/4', 'gzip', true, optIn), fallback)
+  }
+
   for (const path of ['/steps.json', '/stopping/steps.json']) {
     assert.equal(await download(path, 'gzip', true), history)
     const range = { 'X-Training-Epochs': '0-0' }

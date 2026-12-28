@@ -25,6 +25,14 @@ test('an update retries a broken body once, without retrying HTTP or JSON errors
   }
 })
 
+test('a corrupt packed row is a data error, not a broken transfer', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({
+    batches: [{ gradient: 'AA==' }],
+  }, { headers: { 'X-Watch-Update': 'f32' } }))
+  await assert.rejects(readUpdate(1, new AbortController().signal, { open: true }), /Incomplete update row/)
+  assert.equal(fetch.mock.callCount(), 1)
+})
+
 test('an update bounds silence on both attempts, before headers and between chunks', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const signals: AbortSignal[] = []

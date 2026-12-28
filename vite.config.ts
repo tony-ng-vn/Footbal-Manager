@@ -9,6 +9,7 @@ import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { promisify } from 'node:util'
 import { constants, gzip } from 'node:zlib'
+import { packUpdate } from './tools/pack-update.ts'
 import { packWeights } from './tools/pack-weights.ts'
 
 const liveFile = 'artifacts/intelligence/live.json'
@@ -50,10 +51,15 @@ async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
   if (size >= 64 * 1024) {
     if (res.destroyed) return
     res.appendHeader('Vary', 'Accept-Encoding')
+    const update = path?.startsWith(watchUpdates)
+    if (update) res.appendHeader('Vary', 'X-Watch-Update')
     if (acceptsGzip(req.headers['accept-encoding'])) {
-      const encoded = await compress(body, { level: 1 }).catch(() => undefined)
+      const packed = update && req.headers['x-watch-update'] === 'f32' && Buffer.isBuffer(body)
+        ? packUpdate(body) : undefined
+      const encoded = await compress(packed ?? body, { level: 1 }).catch(() => undefined)
       if (res.destroyed) return
       if (encoded && encoded.length < size) {
+        if (packed) res.setHeader('X-Watch-Update', 'f32')
         res.setHeader('Content-Encoding', 'gzip')
         return res.end(encoded)
       }
