@@ -54,9 +54,10 @@ test('sole height matches the full skin blend even with the boot rolled over', (
       return point.set(Math.fround(position.getX(i)-x),Math.fround(position.getY(i)-y),
         Math.fround(position.getZ(i)-z)).applyMatrix4(joints[name].matrixWorld).y
     }
-    // The lowest vertex has zero, full or partial toe weight. The last pose
-    // also catches rounding differences from replacing a full blend with k.
-    for (const n of [0,1,3,25]) {
+    // The lowest vertex has zero, full or partial toe weight. Pose 24 needs
+    // the largest weight when the toe lowers a layer. Pose 25 catches
+    // rounding differences from replacing a full blend with k.
+    for (const n of [0,1,3,24,25]) {
       foot.rotation.set(n*.39,n*.1,n*.317)
       toe.rotation.set(n*.21,n*.33,n*.24)
       foot.updateMatrixWorld(true)
