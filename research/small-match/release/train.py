@@ -3,6 +3,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from itertools import groupby
 import json
+import os
 from pathlib import Path
 import subprocess
 import torch
@@ -72,8 +73,12 @@ def collect(folder, data, seeds):
 
     blocks = [[seed for _, seed in group]
               for _, group in groupby(enumerate(missing), key=lambda p: p[1] - p[0])]
-    with ThreadPoolExecutor(max_workers=2) as workers:
-        generated = records(list(workers.map(sample, blocks)))
+    if os.environ.get('FM_COMPUTE_SLOT'):
+        paths = [sample(block) for block in blocks]
+    else:
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            paths = list(workers.map(sample, blocks))
+    generated = records(paths)
     if sorted(generated) != missing:
         raise ValueError('Incomplete practice round')
     data.update(generated)

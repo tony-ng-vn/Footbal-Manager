@@ -191,9 +191,12 @@ FM_COMPUTE_WAIT=300 npm run build:queued
 npm run compute -- --lane exclusive --wait 0 -- node simulation-engine/run.ts --pilot --workers 1
 ```
 
-For independent benchmark cases, repeat `--each` to release all slots between cases. Each value becomes one final argument in a fresh process. For example, these two seeds get separate reservations.
+For simulation experiments, including standalone archives, run only one CPU simulation worker at a time across the entire reservation. This applies in compute and exclusive too. Both `--lane exclusive` and `FM_COMPUTE_SERIAL=1` reserve all scheduler slots, but neither limits arbitrary child processes or threads. Honor `FM_COMPUTE_SLOT` in custom launchers. Avoid outer Python pools and parallel shell jobs.
+
+Pass independent batches directly to the scheduler with repeated `--each` arguments. It runs them serially and releases the slots between batches. Each value becomes one final argument in a fresh process. For example, run two short headless openings or benchmark two seeds in separate reservations.
 
 ```sh
+python3 tools/compute.py --lane exclusive --each=--seed=83167 --each=--seed=42 -- node tools/play-match.ts --seconds 1
 python3 tools/compute.py --lane exclusive --wait 300 --each=--seed=83167 --each=--seed=42 -- node tools/bench-eleven.mjs
 ```
 
