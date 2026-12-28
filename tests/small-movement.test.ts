@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { DT } from '../src/physics/types.ts'
 import { clearPosts } from '../src/small-match/ankle.ts'
-import { length2D, outfield, resolvePhysical, type Boot, type Intent, type Point, type Runner } from '../src/small-match/model.ts'
+import { accelerate, length2D, outfield, resolvePhysical, type Boot, type Intent, type Point, type Runner } from '../src/small-match/model.ts'
 import { arrival } from '../src/small-match/perception/reach.ts'
 import { sprintTime } from '../src/small-match/perception/sprint.ts'
 import { bootAt, motor, type Legs } from '../src/small-match/movement.ts'
@@ -18,6 +18,19 @@ test('planar lengths preserve native rounding, signed zeros and extreme componen
     -.05, 2, -3, 6.25, 1e200, Number.MAX_VALUE, Infinity, -Infinity, NaN]
   for (const x of values) for (const y of values)
     assert.equal(length2D(x, y), Math.hypot(x, y), `length of (${x}, ${y})`)
+})
+
+test('small velocity changes preserve rounding and respect tapered acceleration', () => {
+  const braking = body('a', 0, .03125)
+  braking.vy = -0
+  accelerate(braking, Number.MIN_VALUE, -0)
+  assert.equal(braking.vx, 0)
+  assert.equal(braking.vy, 0)
+
+  const sprinting = body('b', 0, outfield.speed)
+  sprinting.physical = outfield
+  accelerate(sprinting, outfield.speed + .01, 0)
+  assert.equal(sprinting.vx, outfield.speed)
 })
 
 test('boots follow the current turn and individual gait when runners change slots', () => {

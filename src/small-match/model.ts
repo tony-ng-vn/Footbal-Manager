@@ -96,10 +96,18 @@ export function inControlRange(p: Runner, { position, velocity }: Ball) {
 export function accelerate(p: Pick<Runner, 'vx' | 'vy' | 'physical'>, vx: number, vy: number) {
   const ax = vx - p.vx, ay = vy - p.vy
   const body = limits(p)
+  const budget = body.acceleration * DT
+  // Well inside a fixed budget the change is unclipped. Keep the
+  // additions for rounding and signed zero even when already on pace.
+  if (!body.tapered && Math.abs(ax) + Math.abs(ay) < budget / 2) {
+    p.vx += ax
+    p.vy += ay
+    return
+  }
   const delta = length2D(ax, ay) || 1
   const along = (ax * p.vx + ay * p.vy) / delta
-  const budget = body.acceleration * DT * (body.tapered ? propulsion(along, body.speed) : 1)
-  const change = Math.min(1, budget / delta)
+  const available = body.tapered ? budget * propulsion(along, body.speed) : budget
+  const change = Math.min(1, available / delta)
   p.vx += ax * change
   p.vy += ay * change
 }
