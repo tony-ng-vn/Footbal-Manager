@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Quaternion, Vector3 } from 'three'
 import { ballOrientation } from '../src/eleven-view/ball.ts'
-import { opening } from '../src/eleven-view/opening.ts'
+import { opening, restoreOpening } from '../src/eleven-view/opening.ts'
 import { substeps } from '../src/small-match/engine.ts'
 import type { Belief } from '../src/small-match/model.ts'
 import { match, reference } from '../src/eleven/match.ts'
@@ -219,8 +219,30 @@ test('a return keeps only the whole packets needed for the linked view, within t
   const large = new Uint8Array(4 * 1024 * 1024)
   large.set(second.ages)
   second.ages = large.subarray(0, second.ages.length)
+  const weak = opening(archive, stripTicks + 1)
+  assert(weak && 'weak' in weak)
+  assert.deepEqual(restoreOpening(weak), [first, second])
+  assert.deepEqual(opening(archive, stripTicks), [first])
+  second.ages = new Uint8Array(2 * large.length).subarray(0, second.ages.length)
   assert.equal(opening(archive, stripTicks + 1), undefined)
-  assert.equal(opening(archive, stripTicks)?.length, 1)
+})
+
+test('long links can reuse a complete opening weakly, with bounded restore work', () => {
+  const archive = new Archive()
+  const rows = 160 // A multiple of traceStep keeps repeated decision samples aligned.
+  const [first, next] = record(reference(83167), rows)
+  archive.append(first)
+  // Repeat a valid non-roster packet to exercise packet boundaries cheaply.
+  while (archive.end < 8192) archive.append({ ...next, first: archive.end + 1 })
+  const link = (count: number) => opening(archive, count * rows - 1 - lookahead)
+  assert(Array.isArray(link(25)))
+  const weak = link(26)
+  assert(weak && 'weak' in weak)
+  assert.deepEqual(restoreOpening(weak), archive.packets.slice(0, 26))
+  weak.weak[12].deref = () => undefined
+  assert.deepEqual(restoreOpening(weak), [])
+  assert(link(51))
+  assert.equal(opening(archive, 51 * rows - lookahead), undefined)
 })
 
 test('transferred decisions agree across the packet reason limit', () => {

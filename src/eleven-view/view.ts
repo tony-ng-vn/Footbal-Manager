@@ -5,7 +5,7 @@ import { reference, type Command, type Fixture } from '../eleven/match.ts'
 import { lookahead } from '../eleven/playback.ts'
 import { Archive, type Packet } from '../eleven/recording.ts'
 import workerAsset from '../eleven/worker.ts?worker&url'
-import { opening } from './opening.ts'
+import { opening, restoreOpening, type Opening } from './opening.ts'
 import { ballOrientation } from './ball.ts'
 import { labelShape, shirt } from './shape.ts'
 import { matchScene, presentation } from './presentation.ts'
@@ -24,7 +24,7 @@ const inspector = $('inspect'), announcement = $('announcement')
 const options = $<HTMLDialogElement>('options'), number = $<HTMLInputElement>('number')
 let search: string, config: Fixture, archive: Archive
 let setup: Fixture & { viewTick: number }
-let previous: { key: string, packets: Packet[] } | undefined
+let previous: { key: string, packets: Opening } | undefined
 let half: number, finish: number
 const clamp = (n: number, end = finish) => Math.min(end, Math.max(0, n))
 const delay = (t: number) => Math.floor(t).toString().padStart(2, '0')
@@ -571,7 +571,7 @@ function startMatch(historyReturn = false) {
   at = clamp(Math.round(Number(args.get('tick')) || 0))
   // Match the full worker input, including the tick that chose the packet stride.
   const next = { ...config, viewTick: at }
-  const saved = historyReturn && previous?.key === JSON.stringify(next) ? previous.packets : []
+  const saved = historyReturn && previous?.key === JSON.stringify(next) ? restoreOpening(previous.packets) : []
   const packets = archive && opening(archive, setup.viewTick)
   previous = packets ? { key: JSON.stringify(setup), packets } : undefined
   setup = next
