@@ -200,9 +200,13 @@ function step(world: World, decisions: Decision[], sweep: Sweep, time: number): 
 
 // Record a short trial for the same random-access player used by Match Lab.
 // Control is an observation after sustained proximity, never a constraint.
-export function recordPossession(start: World, approach?: Approach): Sample[] {
+// An optional last tick includes its decisions unless the trial ends earlier.
+export function recordPossession(start: World, approach?: Approach, throughTick?: number): Sample[] {
+  if (throughTick !== undefined && (!Number.isSafeInteger(throughTick) || throughTick < 0)) {
+    throw new RangeError('Expected a nonnegative whole recording tick')
+  }
   const samples: Sample[] = []
-  finishPossession(start, approach, samples)
+  simulate(start, approach, { samples, throughTick })
   return samples
 }
 
@@ -231,9 +235,9 @@ export function compareApproaches(start: World, options: Omit<Approach, 'waitTic
   return { views, ends }
 }
 
-type Recording = { samples?: Sample[], branches?: Branches, from?: Snapshot }
+type Recording = { samples?: Sample[], throughTick?: number, branches?: Branches, from?: Snapshot }
 
-function simulate(start: World, approach: Approach | undefined, { samples, branches, from }: Recording): Sample {
+function simulate(start: World, approach: Approach | undefined, { samples, throughTick, branches, from }: Recording): Sample {
   if (approach && (!Number.isInteger(approach.waitTicks) || approach.waitTicks < 0 ||
     !start.players.some(p => p.id === approach.passerId))) {
     throw new RangeError('Expected a known passer and a nonnegative whole number of wait ticks')
@@ -305,7 +309,7 @@ function simulate(start: World, approach: Approach | undefined, { samples, branc
         players: world.players.map(({ vx, vy, ...p }) => ({ ...p, speed: Math.hypot(vx, vy) })) }
       const sample = { frame, decisions, ball: copyBall(world.ball), touches: [...touches], control }
       samples?.push(sample)
-      if (done) return sample
+      if (done || tick === throughTick) return sample
     }
     for (let s = 0; s < substeps; s++) {
       const contact = step(world, decisions, sweep, tick / TICK_HZ + s * DT)

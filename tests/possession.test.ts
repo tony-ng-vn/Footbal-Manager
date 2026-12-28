@@ -97,6 +97,31 @@ test('a headless policy can keep and edit sightings without changing later decis
   assert.deepEqual(start, initial)
 })
 
+test('recording through a tick includes its live decision and stops before the next one', () => {
+  const start = passStart(74000088)
+  for (const tick of [0, 4]) {
+    let calls = 0
+    const prefix = recordPossession(start, { ...passOptions(0, 2), shouldStart() {
+      return ++calls === 3
+    } }, tick)
+    assert.equal(calls, tick / 2 + 1)
+    assert.deepEqual(prefix, recordPossession(start, passOptions(4, 2)).slice(0, tick + 1))
+  }
+  for (const invalid of [-1, 1.5, NaN, Infinity]) {
+    assert.throws(() => recordPossession(start, undefined, invalid), RangeError)
+  }
+})
+
+test('a recording limit cannot extend play beyond early control', () => {
+  const start = startingWorld(1, 0)
+  start.players[2].x = -5.8
+  const options = passOptions(20, 0)
+  const full = recordPossession(start, options)
+  assert.equal(full.at(-1)!.control, 'away-3')
+  assert.ok(full.at(-1)!.frame.tick < 20)
+  assert.deepEqual(recordPossession(start, options, 20), full)
+})
+
 test('reconsideration sees only live snapshots, commits once, and can miss the opportunity', () => {
   const start = passStart(501)
   const fixed = recordPossession(start, passOptions(8))
