@@ -60,6 +60,14 @@ export class Pool {
 
   // Workers keep their imported modules for the lifetime of this pool.
   #sources = new Map<string, string>()
+
+  sourcesCurrent() {
+    for (const [file, digest] of this.#sources) {
+      if (fingerprint(file) !== digest) return false
+    }
+    return true
+  }
+
   #key(job: Job) {
     const hash = createHash('sha256').update(JSON.stringify(job))
     const modules = [job.home, job.away].flatMap(t => (t.modules ?? []).map(m => m.module))
