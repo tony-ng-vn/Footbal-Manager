@@ -1,14 +1,74 @@
+import json
 import os
 import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bridge import Bridge, indexed_jobs, job, paired_fitness, paired_jobs
+from bridge import REPO, Bridge, indexed_jobs, job, paired_fitness, paired_jobs
 
 
 class BridgeTests(unittest.TestCase):
+    def test_verified_batch_reuses_only_identical_evaluations(self):
+        with TemporaryDirectory(dir=REPO) as folder, patch.dict(os.environ, FM_RL_CACHE_DIR=folder):
+            policy = Path(folder) / "policy.ts"
+            policy.write_text("export const create = () => ({})")
+            module = {"hook": "value", "module": str(policy.relative_to(REPO)), "params": {"w": [1]}}
+            home, away = {"label": "a", "modules": [module]}, {"label": "b"}
+            first = job("3v3", home, away, 948200002, seconds=1)
+            reverse = dict(first, home=away, away=home)
+
+            def approved(m):
+                return m["module"] == module["module"]
+
+            with Bridge(1) as bridge:
+                a, b, duplicate = bridge.run([first, reverse, first], cache_module=approved)
+                self.assertGreater(min(a["ms"], b["ms"]), 0)
+                self.assertEqual(duplicate, dict(a, ms=0))
+                self.assertEqual(bridge.games, 3)
+                self.assertAlmostEqual(bridge.cpu_seconds, (a["ms"] + b["ms"]) / 1000)
+                fresh = bridge.run([first, reverse])
+                self.assertTrue(all(r["ms"] > 0 for r in fresh))
+                self.assertEqual([dict(r, ms=0) for r in fresh], [duplicate, dict(b, ms=0)])
+            with Bridge(1) as bridge:
+                hits = bridge.run([reverse, first], cache_module=approved)
+                self.assertEqual(hits, [dict(b, ms=0), dict(a, ms=0)])
+                self.assertEqual(bridge.cpu_seconds, 0)
+                self.assertEqual(bridge.procs, [])
+                module["params"]["w"][0] += 1
+                self.assertGreater(bridge.run([first], cache_module=approved)[0]["ms"], 0)
+                module["params"]["w"][0] -= 1
+                changes = [dict(first, seed=948200001), dict(first, seconds=2)]
+                self.assertTrue(all(r["ms"] > 0 for r in bridge.run(changes, cache_module=approved)))
+                policy.write_text("export const create = () => ({}) // edited")
+                self.assertGreater(bridge.run([first], cache_module=approved)[0]["ms"], 0)
+                self.assertGreater(bridge.run([first], cache_module=lambda m: False)[0]["ms"], 0)
+                extra = dict(first, explore=True, noise=2, events=True)
+                results = bridge.run([first, extra, extra], cache_module=approved)
+                self.assertTrue(all(r["ms"] > 0 for r in results))
+                self.assertIn("events", results[1])
+
+    def test_damaged_or_misfiled_results_are_recomputed(self):
+        team = {"label": "baseline"}
+        jobs = [job("3v3", team, team, seed, seconds=1) for seed in (948200002, 948200001)]
+        with TemporaryDirectory() as folder, patch.dict(os.environ, FM_RL_CACHE_DIR=folder), Bridge(1) as bridge:
+            def evaluate():
+                return bridge.run(jobs, cache_module=lambda m: False)
+
+            original = evaluate()
+            a, b = Path(folder).rglob("*.json")
+            b.write_bytes(a.read_bytes())
+            entry = json.loads(a.read_text())
+            entry["result"]["score"][0] += 1
+            a.write_text(json.dumps(entry))
+            repaired = evaluate()
+            self.assertTrue(all(r["ms"] > 0 for r in repaired))
+            expected = [dict(r, ms=0) for r in original]
+            self.assertEqual([dict(r, ms=0) for r in repaired], expected)
+            self.assertEqual(evaluate(), expected)
+
     def test_capacity_tracks_jobs_and_keeps_order(self):
         team = {"label": "baseline"}
         jobs = [job("3v3", team, team, seed, seconds=1) for seed in (948200002, 948200001)]
