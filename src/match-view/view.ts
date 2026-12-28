@@ -100,6 +100,7 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
   const subject = select('subject'), events = select('event'), panel = byId('panel')
   const error = byId('error')
   let view: Scene, run: ReturnType<typeof timeline<Match>>
+  let previousReplay: { seed: number, replay: WeakRef<Match> } | undefined
   const camera = select('camera')
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const highlights = button('highlights'), clips = byId('clips')
@@ -127,6 +128,7 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
   }
 
   function fail(reason: unknown) {
+    previousReplay = undefined
     dismiss(false)
     run?.clock.setPaused(true)
     enable(false)
@@ -222,12 +224,23 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
     }
   }
 
+  function recording(value: number) {
+    if (!run || !error.hidden) return recordMatch(value)
+    const current = run.replay
+    if (current.seed === value) return current
+    if (typeof WeakRef === 'undefined') return recordMatch(value)
+
+    // Only the seed varies here. Allow a quick comparison without pinning a second minute.
+    const saved = previousReplay?.seed === value ? previousReplay.replay.deref() : undefined
+    previousReplay = { seed: current.seed, replay: new WeakRef(current) }
+    return saved ?? recordMatch(value)
+  }
+
   function load(value: number) {
     try {
       dismiss(false)
-      // Only the seed varies here. Keep the recording, but reset the clock, event and reel.
-      const replay = error.hidden && run?.replay.seed === value ? run.replay : recordMatch(value)
-      const next = timeline(replay)
+      // Even a reused recording needs a fresh clock, event selection and reel.
+      const next = timeline(recording(value))
       const { players } = next.replay.frames[0]
       const previous = subject.value
       run = next
