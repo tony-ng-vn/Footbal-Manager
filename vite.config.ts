@@ -1,3 +1,4 @@
+import { deferDevMaps } from './tools/defer-dev-maps.ts'
 import { entryRecovery } from './tools/entry-recovery.ts'
 import { createHistoryRange } from './tools/history-range.ts'
 import { packedAthlete } from './tools/pack-athlete.ts'
@@ -181,7 +182,7 @@ const labs = defineConfig({
       server.middlewares.use('/training.json', (req, res) => serve(req, res, liveFile))
       server.middlewares.use('/steps.json', (req, res) => serve(req, res, watchSteps))
     },
-  }, packedMotion(['actions', 'recordings']), packedAthlete(), entryRecovery],
+  }, deferDevMaps(), packedMotion(['actions', 'recordings']), packedAthlete(), entryRecovery],
   build: {
     rolldownOptions: {
       input: ['index.html', 'eleven.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html'],
