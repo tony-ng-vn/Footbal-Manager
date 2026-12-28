@@ -31,6 +31,17 @@ export function completeBatches(batches:Batch[], checkpoint:{epoch:number,hits:s
     flatten(last.weights).every((value,i)=>value===params[i])
 }
 
+function trainingExample(index:number){
+  const seed=1000+Math.floor(index/2)
+  const world=passStart(seed,Boolean(index%2))
+  const x=reflect(passInput(world))
+  const y=timings.map(t=>{
+    const end=finishPossession(world,passOptions(t))
+    return Number(end.control==='home-7' && end.touches[0]?.player==='home-8' && end.touches[0]?.action==='pass')
+  })
+  return {index,seed,x,y}
+}
+
 const select=(id:string)=>document.getElementById(id) as HTMLSelectElement
 const actionName=['Go now','Wait']
 export function showMath(batch:Batch, old:Network, lr:number, play:number){
@@ -43,16 +54,13 @@ export function showMath(batch:Batch, old:Network, lr:number, play:number){
   options(row,batch.indices.map((_,i)=>'Example '+(i+1)))
   options(unit,old.b1.map((_,i)=>'Unit '+(i+1)))
   options(parameter,['Go weight','Wait weight',...names.map(n=>n+' weight'),'Unit bias','Go bias','Wait bias'])
+  // Unit and parameter changes share one example. Its index includes the mirror bit.
+  let example:ReturnType<typeof trainingExample>|undefined
   function render(){
     const index=batch.indices[row.selectedIndex], j=unit.selectedIndex, k=parameter.selectedIndex
-    const seed=1000+Math.floor(index/2)
-    const world=passStart(seed,Boolean(index%2))
-    const x=reflect(passInput(world))
+    if(!example || example.index!==index) example=trainingExample(index)
+    const {seed,x,y}=example
     const {hidden,logits,scores}=forward(old,x)
-    const y=timings.map(t=>{
-      const end=finishPossession(world,passOptions(t))
-      return Number(end.control==='home-7' && end.touches[0]?.player==='home-8' && end.touches[0]?.action==='pass')
-    })
     const d=scores.map((s,i)=>s-y[i])
     const dz=(d[0]*old.w2[0][j]+d[1]*old.w2[1][j])*(1-hidden[j]**2)
     // PyTorch parameter order: 16×6, 16, 2×16, 2.
