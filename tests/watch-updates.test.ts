@@ -79,8 +79,19 @@ test('large Watch updates and training histories negotiate gzip and preserve the
     return response
   })
   const read = async () => (await readUpdate(4, new AbortController().signal, { open: true })).data
-  assert.deepEqual(await read(), JSON.parse(raw))
-  assert.deepEqual(await read(), JSON.parse(raw))
+  // Packing parses the original file. The clients parse the smaller, packed JSON.
+  const expected = JSON.parse(raw)
+  const parse = t.mock.method(JSON, 'parse')
+  const packs = () => parse.mock.calls.filter(call => call.arguments[0] === raw).length
+  const readers = await Promise.all([read(), read(), read(), read()])
+  for (const data of readers) assert.deepEqual(data, expected)
+  assert.deepEqual(await read(), expected)
+  assert.equal(packs(), 1)
+  // After eviction a settled job must no longer be available to join.
+  assert.equal(await download('/updates/1', 'gzip', true), large)
+  assert.deepEqual(await read(), expected)
+  assert.equal(packs(), 2)
+  parse.mock.restore()
   assert.equal(await download('/updates/4', 'identity', false, optIn), raw)
   assert.equal(await download('/updates/4', 'gzip', true), raw)
 
