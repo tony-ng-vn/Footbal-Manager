@@ -15,6 +15,11 @@ test('large development modules negotiate compression and preserve cache validat
   await mkdir(join(root, 'src'))
   await writeFile(join(root, 'src/large.ts'), `export const text: string = '${'pass '.repeat(3000)}'`)
   await writeFile(join(root, 'src/small.ts'), 'export const n = 1')
+  const result = '/research/test/results/model.json'
+  const json = JSON.stringify({ text: 'pass '.repeat(3000) })
+  await mkdir(join(root, 'research/test/results'), { recursive: true })
+  await writeFile(join(root, result), json)
+  await writeFile(join(root, 'research/test/results/small.json'), '{"n":1}')
   const server = await createServer({
     ...config({ command: 'serve', mode: 'development' }), root, configFile: false,
     server: { host: '127.0.0.1', port: 0, watch: null, hmr: false },
@@ -29,7 +34,7 @@ test('large development modules negotiate compression and preserve cache validat
     return { headers: res.headers, status: res.statusCode, bytes: await buffer(res) }
   }
 
-  for (const path of ['/src/large.ts', '/@vite/client']) {
+  for (const path of ['/src/large.ts', '/@vite/client', result + '?import']) {
     const plain = await download(path, 'identity')
     const zipped = await download(path, 'gzip')
     assert.equal(plain.status, 200)
@@ -60,9 +65,15 @@ test('large development modules negotiate compression and preserve cache validat
     }
     assert.equal((await download(path, 'gzip', { Range: 'bytes=0-49' })).headers['content-encoding'], undefined)
   }
-  const update = await download('/@vite/client?t=1234567890123', 'gzip')
-  assert.equal(update.status, 200)
-  assert.equal(update.headers['content-encoding'], undefined)
+  const raw = await download(result, 'gzip')
+  assert.equal(raw.bytes.toString(), json)
+  assert.equal(raw.headers['content-encoding'], undefined)
+  assert.equal((await download('/research/test/results/small.json?import', 'gzip')).headers['content-encoding'], undefined)
+  for (const path of ['/@vite/client?t=1234567890123', result + '?import&t=1234567890123', result + '?raw']) {
+    const update = await download(path, 'gzip')
+    assert.equal(update.status, 200)
+    assert.equal(update.headers['content-encoding'], undefined)
+  }
   assert.equal((await download('/src/small.ts', 'gzip')).headers['content-encoding'], undefined)
   const map = await download('/src/large.ts.map', 'gzip')
   assert.equal(map.status, 200)
