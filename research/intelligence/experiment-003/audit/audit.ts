@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { hash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { readPass, type Forecast } from '../../../../src/pass-forecast.ts'
+import { frozenOpening, type Forecast } from '../../../../src/pass-forecast.ts'
 import { passOptions, passStart } from '../../../../src/pass-scenarios.ts'
 import { decisionTicks, observe, recordPossession, type Sample } from '../../../../src/possession.ts'
 import { timingInput, trainingRuns } from '../../../../src/stopping.ts'
@@ -57,12 +57,13 @@ export function pilot(seed: number) {
   const check = checkHistory()
   const openingView = timingInput(observe(world, world.players.find(p => p.id === 'home-8')!, false))
   const prefix = [openingView]
+  const { reader: createReader } = frozenOpening(policy)
   // Exploratory clock control. Repeating the first view tells the reader
   // that speed is unchanged, which is itself evidence about the opponent.
-  const clock = readPass(policy)
+  const clock = createReader()
   const staleStart = decisionTicks.find(() => clock.look(openingView).go)!
   return [...trainingRuns, ...neighbors].map(run => {
-    const reader = readPass(policy)
+    const reader = createReader()
     const history: number[][] = []
     let plan = -1, start = -1
     const live = inspect(recordPossession(world, {
