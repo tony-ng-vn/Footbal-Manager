@@ -69,9 +69,11 @@ async function downloadJson(
       throw new Error('Download unavailable')
     }
     progress()
+    let bytes = 0
     const body = response.body.pipeThrough(new TransformStream({
       transform(chunk, output) {
         if (chunk.byteLength) {
+          bytes += chunk.byteLength
           progress()
           options.onChunk?.()
         }
@@ -80,7 +82,7 @@ async function downloadJson(
     }), { signal })
     const data = await new Response(body).json()
     signal.throwIfAborted()
-    return { data, response }
+    return { data, response, bytes }
   } finally {
     clearTimeout(timer)
   }
@@ -122,14 +124,14 @@ export async function readUpdate(epoch: number, signal: AbortSignal, view: Pick<
     const headers = new Headers({ 'X-Watch-Update': 'f32' })
     return downloadJson('/updates/' + epoch, signal, { status: 200, headers })
   }
-  const { data, response } = await load().catch(error => {
+  const { data, response, bytes } = await load().catch(error => {
     signal.throwIfAborted()
     if (!(error instanceof TypeError || error instanceof DOMException && error.name === 'TimeoutError')) throw error
     return load()
   })
   // Older monitors ignore the opt-in and return ordinary arrays.
   if (response.headers.get('X-Watch-Update') === 'f32') data.batches = mapUpdateRows(data.batches, decode)
-  return data
+  return { data, bytes }
 }
 
 async function fetchHistory(url: string, range: string, live: Live, prefix?: string, monitor?: Monitor) {

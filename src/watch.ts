@@ -79,21 +79,24 @@ const btn=(id:string)=>el(id) as HTMLButtonElement
 const batchView=el('batchView') as HTMLDetailsElement
 const batchSlider=el('batch') as HTMLInputElement
 const mathView=el('mathView') as HTMLDetailsElement
-let batches:Batch[]=[], learningRate=0
 let download:AbortController|undefined
 // The trainer publishes each epoch once per run. Appends preserve both
 // checkpoints used by the math, but a full history replacement can change them.
-let saved:{id:string,previous:Snapshot,checkpoint:Snapshot,batches:Batch[],lr:number,counts:number[]}|undefined
+type Details={id:string,previous:Snapshot,checkpoint:Snapshot,batches:Batch[],lr:number,counts:number[],bytes:number}
+let recent:Details[]=[]
+let active:Details|undefined
 const percent=(p:number)=>Number((p*100).toFixed(3))+'%'
 const hits=(s:string)=>s.split('1').length-1
 function closeBatch(){
   download?.abort()
-  saved=undefined
-  batches=[]
+  active=undefined
+  // Keep large responses only for a direct reopen, never as a second epoch.
+  recent=recent.filter(entry=>entry.bytes<=1024*1024)
+  for(const id of ['row','unit','parameter']) el(id).onchange=null
   batchView.open=false
 }
 function stepTo(i:number){
-  if(!batches.length) return
+  if(!active) return
   batchSlider.value=String(i)
   group='same'
   before=false
@@ -102,12 +105,12 @@ function stepTo(i:number){
 batchSlider.oninput=()=>stepTo(batchSlider.valueAsNumber)
 el('less').onclick=()=>stepTo(batchSlider.valueAsNumber-1)
 el('more').onclick=()=>stepTo(batchSlider.valueAsNumber+1)
-mathView.ontoggle=()=>{if(batches.length) review(slider.valueAsNumber)}
+mathView.ontoggle=()=>{if(active) review(slider.valueAsNumber)}
 batchView.ontoggle=async()=>{
   download?.abort()
   const id=runId, n=slider.valueAsNumber
   if(!batchView.open){
-    batches=[]
+    active=undefined
     if(inspecting) review(n)
     return
   }
@@ -116,31 +119,30 @@ batchView.ontoggle=async()=>{
   download=new AbortController()
   const {signal}=download
   try{
-    if(saved?.id!==id || saved.checkpoint!==snapshots[n] || saved.previous!==snapshots[n-1]){
-      saved=undefined
+    const checkpoint=snapshots[n], previous=snapshots[n-1]
+    let saved=recent.find(entry=>entry.id===id && entry.checkpoint===checkpoint && entry.previous===previous)
+    if(!saved){
       el('stepLabel').textContent='Loading…'
       batchSlider.disabled=btn('less').disabled=btn('more').disabled=mathView.hidden=true
       el('stepsCurve').style.visibility='hidden'
       const {readUpdate}=await import('./training-history.ts')
-      const data=await readUpdate(n,signal,batchView)
+      const {data,bytes}=await readUpdate(n,signal,batchView)
       if(signal.aborted || !batchView.open) return
-      if(!id || data?.id!==id || snapshots[n]?.epoch!==n || (data.epoch!==undefined && data.epoch!==n) ||
-        !Number.isFinite(data.lr) || data.lr<=0 || !completeBatches(data.batches,snapshots[n])) throw Error()
+      if(!id || data?.id!==id || checkpoint?.epoch!==n || (data.epoch!==undefined && data.epoch!==n) ||
+        !Number.isFinite(data.lr) || data.lr<=0 || !completeBatches(data.batches,checkpoint)) throw Error()
       // Index zero is the starting checkpoint, followed by one total per update.
-      const previous=snapshots[n-1]
       const counts=[hits(previous.hits),...data.batches.map((b:Batch)=>hits(b.hits))]
-      saved={id,previous,checkpoint:snapshots[n],batches:data.batches,lr:data.lr,counts}
+      saved={id,previous,checkpoint,bytes,batches:data.batches,lr:data.lr,counts}
     }
-    batches=saved.batches
-    learningRate=saved.lr
-    batchSlider.max=String(batches.length)
+    recent=[saved,...recent.filter(entry=>entry!==saved)].slice(0,2)
+    active=saved
+    batchSlider.max=String(saved.batches.length)
     stepTo(1)
     batchSlider.disabled=mathView.hidden=false
     el('stepsCurve').style.visibility=''
   }catch{
     if(signal.aborted || !batchView.open) return
-    saved=undefined
-    batches=[]
+    active=undefined
     el('stepLabel').textContent='Update details unavailable'
   }
 }
@@ -165,8 +167,9 @@ function review(n:number){
   const checkpoint=snapshots[n]
   if(!checkpoint) return
   const i=batchSlider.valueAsNumber
+  const batches=active?.batches??[]
   const batch=batches[i-1]
-  const counts=batch && saved?.counts
+  const counts=batch && active?.counts
   const now=batch??checkpoint
   const prev=batch && i>1?batches[i-2]:snapshots[n-1]??checkpoint
   el('explain').hidden=!cloud || !n
@@ -215,7 +218,7 @@ function review(n:number){
   if(batch){
     el('epoch').textContent=String(n)+' · '+(before?i-1:i)+'/'+batches.length
     el('loss').textContent=batch.loss.toFixed(5)
-    if(mathView.open) showMath(batch,prev.weights,learningRate,playSeed)
+    if(mathView.open && active) showMath(batch,prev.weights,active.lr,playSeed)
   }
   el('loss').previousElementSibling!.textContent=batch?'Training loss before update':'Validation loss'
   el('finish').textContent=rates.length===totalEpochs+1?
@@ -374,6 +377,17 @@ let runId='', historyTime=0
 type Live=Pick<Snapshot,'epoch'|'weights'|'bce'|'reception'> & {id:string,total:number,rates:number[],time:number}
 let lastLive:{tag:string,data:Live}|undefined
 let displayedLiveTag:string|undefined
+function showLive(data:Live){
+  rates=data.rates
+  prepareHistory()
+  el('review').hidden=el('explain').hidden=true
+  el('finish').textContent=''
+  el('loss').previousElementSibling!.textContent='Validation loss'
+  update(data,data.total)
+  // A failed history request can leave the displayed fallback behind the cached response.
+  displayedLiveTag=lastLive?.tag
+  field.replay()
+}
 if(cloud){
   const monitor={url:'/training.json'}
   pollTraining(250,async()=>{
@@ -386,25 +400,37 @@ if(cloud){
         ? lastLive.data
         : response.ok?await response.json():null
       lastLive=data && tag?.startsWith('"watch-')?{tag,data}:undefined
-      if(!data) state('WAITING')
+      if(!data?.id) state('WAITING')
       else {
         const changed=data.id!==runId
         const republished=data.epoch===snapshots.length-1 && data.time>historyTime
         let pending=changed || republished || snapshots.length<=data.epoch
         if(pending){
+          // A new run can be visible before its history is available.
+          if(changed && snapshots.length){
+            recent=[]
+            closeBatch()
+            snapshots=[]
+            inspecting=before=false
+            group='same'
+            playSeed=12690
+            showLive(data)
+          }
           const {readHistory,checkpointChanged}=await import('./training-history.ts')
           const next=await readHistory('/steps.json',data,changed || republished?[]:snapshots,monitor)
           if(next===undefined) return
           if(next){
             const first=!runId
             const selected=slider.valueAsNumber
-            const refresh=inspecting && !changed && (checkpointChanged(snapshots,next,selected) ||
+            // Only a verified append preserves the original history prefix.
+            const replaced=next[0]!==snapshots[0]
+            const refresh=inspecting && !changed && replaced && (batchView.open ||
+              checkpointChanged(snapshots,next,selected) ||
               checkpointChanged(snapshots,next,selected-1))
             pending=false
             historyTime=data.time
-            if(changed){closeBatch();runId=data.id;inspecting=false;group='same'}
-            // A new publication can replace updates even if the final weights are identical.
-            else if(republished) closeBatch()
+            if(replaced && snapshots.length){recent=[];closeBatch()}
+            runId=data.id
             totalEpochs=data.total
             rates=data.rates
             snapshots=next
@@ -419,13 +445,7 @@ if(cloud){
               btn('forward').disabled=slider.valueAsNumber===data.epoch
             }
           }else if(!snapshots.length && (epoch!==data.epoch || !model || displayedLiveTag!==lastLive?.tag)){
-            rates=data.rates
-            prepareHistory()
-            el('review').hidden=true
-            update(data,data.total)
-            // A failed history request can leave the displayed fallback behind the cached response.
-            displayedLiveTag=lastLive?.tag
-            field.replay()
+            showLive(data)
           }
         }
         if(inspecting) state('REVIEW')
