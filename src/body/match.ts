@@ -116,12 +116,7 @@ export async function matchPlayers(colours?: MatchKits) {
   const wardrobe = new Wardrobe(athlete?.geometry,athlete?.levels)
   if (!athlete?.levels) {
     // Do not let a stalled optional import hold up a match on the fallback model.
-    let timer: ReturnType<typeof setTimeout> | undefined
-    wardrobe.reduce = await Promise.race([
-      optionalSimplifier(),
-      new Promise<undefined>(resolve=>{ timer = setTimeout(()=>resolve(undefined),1500) }),
-    ])
-    clearTimeout(timer)
+    wardrobe.reduce = await optionalSimplifier(1500)
   }
   const library = athlete?.library
   const group = new Group()
