@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { hash } from 'node:crypto'
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -91,3 +93,64 @@ test('a queued batch honors one slot and matches the published cache', () =>
       else process.env.FM_COMPUTE_SLOT = old
     }
   }))
+
+test('linked roots share verified blocks, while local controls and archives stay isolated', {
+  skip: !process.getuid,
+}, t => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'pass blocks-')))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const a = join(root, 'main'), b = join(root, 'linked')
+  const common = join(a, '.git'), admin = join(common, 'worktrees/b')
+  mkdirSync(admin, { recursive: true, mode: 0o700 })
+  mkdirSync(join(common, 'objects'))
+  writeFileSync(join(common, 'HEAD'), 'ref: refs/heads/main\n')
+  writeFileSync(join(admin, 'commondir'), '../..\n')
+  writeFileSync(join(admin, 'gitdir'), join(b, '.git') + '\n')
+  for (const cwd of [a, b]) {
+    cpSync(join(import.meta.dirname, '../src'), join(cwd, 'src'), { recursive: true })
+    mkdirSync(join(cwd, 'simulation-engine'))
+    cpSync(join(import.meta.dirname, 'batch.ts'), join(cwd, 'simulation-engine/batch.ts'))
+    writeFileSync(join(cwd, 'probe.mjs'), `
+      import { batch } from './simulation-engine/batch.ts'
+      const [first, count, extra, refresh] = JSON.parse(process.argv[2])
+      console.log(JSON.stringify(await batch(first, count, extra, { workers: 1, refresh })))
+    `)
+  }
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(GIT_|NODE_|FM_PASS_)/.test(k)))
+  function run(cwd: string, first: number, extra = false, refresh = false, local = '') {
+    const args = ['probe.mjs', JSON.stringify([first, 3, extra, refresh])]
+    return JSON.parse(execFileSync(process.execPath, args, {
+      cwd, env: { ...env, FM_PASS_LOCAL_ONLY: local }, encoding: 'utf8',
+    }))
+  }
+  const clear = () => rmSync(join(b, 'artifacts'), { recursive: true, force: true })
+  const fresh = run(a, 102185)
+  assert.equal(fresh.reused, 0)
+  assert.equal(run(b, 102185).reused, 0) // An archive nested inside another repository.
+  clear()
+  writeFileSync(join(b, '.git'), 'gitdir: ' + admin + '\n')
+  assert.equal(run(b, 102185, false, false, '1').reused, 0)
+  clear()
+  const shifted = run(b, 102186)
+  assert.equal(shifted.reused, 2)
+  assert.deepEqual(shifted.rows.slice(0, 2), fresh.rows.slice(1))
+  assert.deepEqual(run(b, 102185, false, false, '1'), { ...fresh, reused: 3, workers: 0 })
+  assert.deepEqual(run(b, 102185, false, true), fresh)
+  const extra = run(b, 102185, true)
+  assert.equal(extra.reused, 0)
+  assert.deepEqual(run(a, 102185, true), { ...extra, reused: 12, workers: 0 })
+
+  const key = simulationFingerprint(), name = '102185-3.block'
+  const block = join(common, 'football-pass-blocks', key, name)
+  const valid = readFileSync(block, 'utf8')
+  const wrong = JSON.stringify(JSON.parse(valid.slice(65)).reverse())
+  for (const damaged of [valid.slice(0, -1), hash('sha256', 'artifacts/stopping/cache/' + key + '/' + name + wrong) + '\n' + wrong]) {
+    clear()
+    writeFileSync(block, damaged)
+    assert.deepEqual(run(b, 102185), fresh)
+    assert.equal(readFileSync(block, 'utf8'), valid)
+  }
+  clear()
+  appendFileSync(join(b, 'src/small-match/model.ts'), '\n')
+  assert.equal(run(b, 102185).reused, 0)
+})
