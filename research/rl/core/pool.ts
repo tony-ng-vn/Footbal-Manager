@@ -6,7 +6,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { claim } from '../../../tools/cache-claim.ts'
@@ -30,21 +30,19 @@ export function fingerprint(entry = serve) {
   return hash.digest('hex')
 }
 
-function cachePath(key: string) {
+function cachePath(key: string, verified: boolean) {
   const shared = process.env.FM_RL_CACHE_DIR
   if (shared && !isAbsolute(shared)) throw new Error('FM_RL_CACHE_DIR must be an absolute path')
   const dir = shared ? join(shared, process.platform + '-' + process.arch) : resolve(root, 'artifacts/rl/cache')
-  return join(dir, key.slice(0, 2), key + '.json')
+  return join(dir, verified ? 'verified' : '', key.slice(0, 2), key + '.json')
 }
 
-function cached(path: string) {
-  try {
-    const hit = JSON.parse(readFileSync(path, 'utf8')) as JobResult
-    if (hit) return { ...hit, ms: 0 }
-  } catch { /* Missing or incomplete cache entry. */ }
+// Bind the complete record to its job key, including across trusted worktrees.
+function checksum(path: string, result: JobResult) {
+  return createHash('sha256').update(basename(path)).update(JSON.stringify(result)).digest('hex')
 }
 
-type Options = { workers?: number, cache?: boolean, progress?: (done: number, total: number) => void }
+type Options = { workers?: number, cache?: boolean | 'verified', progress?: (done: number, total: number) => void }
 
 export class Pool {
   #children: ChildProcess[] = []
@@ -130,11 +128,20 @@ export class Pool {
     // Lookups for a batch happen before its first match can finish. Share a
     // lookup by the exact disk key, but give callers independent results.
     const pending = new Map<string, Promise<JobResult>>()
+    const verified = cache === 'verified'
+    const cached = (path: string): JobResult | undefined => {
+      try {
+        const entry = JSON.parse(readFileSync(path, 'utf8'))
+        if (verified && entry.checksum !== checksum(path, entry.result)) return
+        const hit = verified ? entry.result : entry
+        if (hit) return { ...hit, ms: 0 }
+      } catch { /* Missing or incomplete cache entry. */ }
+    }
     const load = async (job: Job, path: string) => {
       const result = await this.one(job)
       mkdirSync(dirname(path), { recursive: true })
       const partial = path + '.' + randomUUID() + '.tmp'
-      writeFileSync(partial, JSON.stringify(result))
+      writeFileSync(partial, JSON.stringify(verified ? { checksum: checksum(path, result), result } : result))
       renameSync(partial, path)
       return result
     }
@@ -158,7 +165,7 @@ export class Pool {
     }
     const resolveJob = (job: Job) => {
       if (!cache || job.frames) return this.one(job)
-      const path = cachePath(this.#key(job))
+      const path = cachePath(this.#key(job), verified)
       const running = pending.get(path)
       // Only the request that ran the simulation pays its CPU cost.
       if (running) return running.then(result => structuredClone({ ...result, ms: 0 }))
