@@ -315,6 +315,28 @@ await withBrowser(async page => {
 
   // Keep the expected network errors off the clean page's console.
   const errors = []
+  // Learn cannot initialize until its static model import finishes.
+  const learn = await page.context().browser().newPage()
+  learn.on('pageerror', error => errors.push(error.message))
+  let models = 0
+  await learn.route('**/results/epochs.json*', route => {
+    if (++models > 4) return route.fulfill({ status: 500 })
+    return models === 2 ? route.continue() : route.abort('connectionreset')
+  })
+  await learn.goto(new URL('/learn.html', page.url()).href)
+  await learn.locator('#wait[aria-pressed=true]').waitFor()
+  assert.equal(models, 2)
+  assert.equal(await learn.locator('#unit option').count(), 16)
+  await learn.reload()
+  await learn.getByRole('button', { name: 'Reload' }).waitFor()
+  assert.equal(models, 4)
+  // A transform error belongs to Vite even before its overlay arrives.
+  await learn.reload()
+  assert.equal(models, 5)
+  assert.equal(await learn.locator('dialog').count(), 0)
+  assert.deepEqual(errors, [])
+  await learn.close()
+
   for (const entry of ['main', 'forecast-trial']) {
     const drill = await page.context().browser().newPage()
     drill.on('pageerror', error => errors.push(error.message))
