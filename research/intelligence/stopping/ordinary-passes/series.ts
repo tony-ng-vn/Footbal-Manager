@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { forecast, readPass, type Forecast } from '../../../../src/pass-forecast.ts'
+import { frozenOpening, type Forecast } from '../../../../src/pass-forecast.ts'
 import { passInput, reflect } from '../../../../src/pass-model.ts'
 import { passOptions, passStart } from '../../../../src/pass-scenarios.ts'
 import { recordPossession, type World } from '../../../../src/possession.ts'
@@ -37,8 +37,8 @@ function memory() {
 
 // The live forecaster can change its mind. Once it starts, any fixed
 // choice of that same start has the same physical trajectory and sights.
-function replays(world: World, ticks: number) {
-  const reader = readPass(policy as Forecast)
+function replays(world: World, ticks: number, opening: ReturnType<typeof frozenOpening>) {
+  const reader = opening.reader()
   let slot: number | undefined
   const samples = recordPossession(world, { ...passOptions(0, ticks), shouldStart(seen) {
     const choice = reader.look(timingInput(seen))
@@ -65,7 +65,8 @@ function episode(first: number) {
     ({ panel, setting, before: memory(), through: memory() })))
   for (let i = 0; i < length; i++) {
     const world = passStart(first + i)
-    const values = forecast(policy as Forecast, reflect(passInput(world)))
+    const opening = frozenOpening(policy as Forecast)
+    const values = opening.forecast(reflect(passInput(world)))
     const neutral = plan(values, .5)
     const choices = players.map(player => ({
       player, before: player.before.decide(values), through: player.through.decide(values),
@@ -77,7 +78,7 @@ function episode(first: number) {
       if (i === 0) assert(before.slot === neutral && through.slot === neutral)
       const { panel, setting } = player
       const ticks = schedule.rounds[Math.floor(i / 2)][panel][i % 2 ? 'target' : 'probe'][setting]
-      if (!results.has(ticks)) results.set(ticks, replays(world, ticks))
+      if (!results.has(ticks)) results.set(ticks, replays(world, ticks, opening))
       const play = results.get(ticks)!
       const early = play.start(before.slot), full = play.start(through.slot)
       player.before.learn(early.before)

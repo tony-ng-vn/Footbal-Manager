@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { hash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { readPass, type Forecast } from '../../../src/pass-forecast.ts'
+import { frozenOpening, type Forecast } from '../../../src/pass-forecast.ts'
 import { pairedTrial } from '../stopping/comparison.ts'
 import type { Observation } from '../../../src/possession.ts'
 import { timingInput } from '../../../src/stopping.ts'
@@ -43,8 +43,9 @@ export function attention(look: Look, every: number, stale = false) {
 
 export function play(seed: number, runTicks: number) {
   const trial = pairedTrial(seed, runTicks)
+  const { reader: createReader } = frozenOpening(policy)
   function watch(every: number, stale = false) {
-    const reader = attention(readPass(policy).look, every, stale)
+    const reader = attention(createReader().look, every, stale)
     const { slot, result } = trial.live(reader.shouldStart)
     const { opening, looks } = reader
     assert.ok(reader.slot === slot && opening >= 0)
