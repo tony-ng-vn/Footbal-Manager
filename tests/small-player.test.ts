@@ -97,6 +97,26 @@ test('private runner order survives edited tracks and a consumer changing its vi
   assert.equal(memory.runners.size, 0)
 })
 
+test('private copies match measured fields in order and supplied tracks keep their extras', () => {
+  const memory: Partial<SensorMemory> = {}
+  const look = makeSensor(memory)
+  const me = player('me', 0)
+  const mate = { ...player('a', 2), facing: -0, speed: 6 }
+  const sight = scene(me, 4, [mate])
+  const [own] = look(sight).others
+  memory.runners = new Map()
+  const [supplied] = look(sight).others
+  assert.deepEqual(own, supplied)
+  assert.deepEqual(Object.keys(own), Object.keys(supplied))
+  assert.equal(own.facing, -0)
+  assert.equal('speed' in own, false)
+
+  memory.runners = new Map([['a', { tick: 0, seen: mate }]])
+  const [remembered] = look(scene(me, 4, [], 1)).others
+  assert.deepEqual(remembered, { ...mate, age: 1 / TICK_HZ })
+  assert.deepEqual(Object.keys(remembered), [...Object.keys(mate), 'age'])
+})
+
 test('switching runner maps preserves private sightings and expires shared tracks by key', () => {
   const memory: Partial<SensorMemory> = {}
   const look = makeSensor(memory)
