@@ -23,8 +23,8 @@ export function opening(seed: number, priorTicks = 4): { world: World, sights: n
     && defender.id === options.runnerId && passer.team === receiver.team && defender.team !== passer.team,
     'Expected the 2v1 pass roles')
 
-  const prefix = recordPossession(start, options).slice(0, 5)
-  const release = prefix[4]
+  const prefix = recordPossession(start, options, options.waitTicks)
+  const release = prefix[options.waitTicks]
   // Without a contact there is no hidden touch or control history to carry over.
   assert(release?.frame.tick === 4 && !release.touches.length && !release.control, 'Expected a touch-free opening')
   for (const sample of prefix) {
