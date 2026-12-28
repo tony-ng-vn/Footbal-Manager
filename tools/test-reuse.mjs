@@ -92,6 +92,7 @@ function dependencies(file) {
   const tree = ts.createSourceFile(file, record.source, ts.ScriptTarget.Latest)
   if (tree.parseDiagnostics.length) throw Error('Unresolved syntax')
   const edges = []
+  const isProcess = node => ts.isIdentifier(node) && node.text === 'process'
   function visit(node) {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
       const name = node.moduleSpecifier.text
@@ -101,6 +102,12 @@ function dependencies(file) {
       if (name.endsWith('.json') && !checkpoint.test(path)) throw Error('Unknown data')
       edges.push(path)
     }
+    // The runner is Node and its version is in the fingerprint. Stop only at
+    // typeof process or process.versions?.node, never at the process object.
+    if (ts.isTypeOfExpression(node) && isProcess(node.expression)) return
+    if (ts.isPropertyAccessExpression(node) && node.questionDotToken && node.name.text === 'node' &&
+        ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'versions' &&
+        isProcess(node.expression.expression)) return
     if (node.kind === ts.SyntaxKind.ImportKeyword || ts.isImportEqualsDeclaration(node) ||
         ts.isMetaProperty(node) || (ts.isPropertyAccessExpression(node) && ['random', 'skip', 'only', 'todo'].includes(node.name.text)) ||
         (ts.isIdentifier(node) &&
