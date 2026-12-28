@@ -1,8 +1,12 @@
+import os
 import unittest
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import numpy as np
 
 from adapt import switch_games
+from common import BASELINE, Bridge, fixed_dna, switching, team, versus, with_genes
 from league import meet
 
 
@@ -19,6 +23,29 @@ class Matches:
 
 
 class LeagueBatchTest(unittest.TestCase):
+    def test_only_fixed_lever_evaluations_reuse_matches(self):
+        dna = with_genes(wait=.6)
+        us = team("wait", dna)
+        self.assertFalse(fixed_dna(switching("switch", dna, dna)["modules"][0]))
+        module = us["modules"][0]
+        self.assertFalse(fixed_dna(dict(module, module="other.ts")))
+        self.assertFalse(fixed_dna(dict(module, params={"dna": dna, "noise": 1})))
+        with TemporaryDirectory() as folder, patch.dict(os.environ, FM_RL_CACHE_DIR=folder), Bridge(1) as bridge:
+            def play(**options):
+                return versus(bridge, us, BASELINE, [848000000], seconds=1, **options)["results"]
+
+            first = play(reuse_fixed=True)
+            self.assertTrue(all(r["ms"] > 0 for r in first))
+            cpu = bridge.cpu_seconds
+            again = play(reuse_fixed=True)
+            self.assertEqual(again, [dict(r, ms=0) for r in first])
+            self.assertEqual(bridge.games, 4)
+            self.assertEqual(bridge.cpu_seconds, cpu)
+            dna["wait"] = .3
+            self.assertTrue(all(r["ms"] > 0 for r in play(reuse_fixed=True)))
+            self.assertTrue(all(r["ms"] > 0 for r in play()))
+            self.assertTrue(all(r["ms"] > 0 and "events" in r for r in play(reuse_fixed=True, events=True)))
+
     def test_scores_across_batches(self):
         teams = [{"label": "7"}, {"label": "9"}]
         opponents = [{"label": "1"}, {"label": "2"}]

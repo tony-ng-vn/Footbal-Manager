@@ -50,12 +50,12 @@ def main():
     out = {"seeds": {"split": "train (development)", "first": dev[0], "last": dev[-1], "count": len(dev)},
            "opponent": "hand-written", "measures": MEASURES, "settings": []}
     with Bridge() as bridge, Meter(bridge, "levers"):
-        mirror = versus(bridge, BASELINE, BASELINE, dev)
+        mirror = versus(bridge, BASELINE, BASELINE, dev, reuse_fixed=True)
         base = rows(mirror["results"], mirror["sides"])
         out["baseline"] = {m: round(float(v), 3) for m, v in zip(MEASURES, base.mean(0))}
 
         def test(gene, value, dna, reference=base, note=None):
-            r = versus(bridge, team(f"{gene}={value}", dna), BASELINE, dev)
+            r = versus(bridge, team(f"{gene}={value}", dna), BASELINE, dev, reuse_fixed=True)
             mine = rows(r["results"], r["sides"])
             # Paired by opening: average the two sides, then compare with the reference on the same opening.
             diff = (mine - reference).reshape(len(dev), 2, -1).mean(1)
