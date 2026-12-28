@@ -115,10 +115,11 @@ await withBrowser(async page => {
   // Restart from a shared frame. Read kickoff before the next animation frame advances play.
   await page.selectOption('#subject', 'away-7')
   await page.selectOption('#speed', '2')
-  const kickoff = await page.evaluate(() => {
+  const restart = () => page.evaluate(() => {
     document.querySelector('#apply').click()
     return window.__MATCH__.getState()
   })
+  const kickoff = await restart()
   assert.equal(kickoff.tick, 0)
   assert.equal(kickoff.paused, false)
   assert.equal(kickoff.speed, 2)
@@ -151,6 +152,11 @@ await withBrowser(async page => {
   await page.click('#apply')
   await page.locator('#seek').press('End')
   assert.deepEqual((await state()).ball, watch(43).frames.at(-1).ball)
+  // Returning from another match's final frame must still start at the original kickoff.
+  await page.fill('#seed', '42')
+  assert.deepEqual(await restart(), kickoff)
+  await page.selectOption('#event', String(index))
+  assert.deepEqual((await state()).beliefs, strike.beliefs)
   await page.selectOption('#scenario', '?layout=possession')
   await page.waitForFunction(() => window.__MATCH__?.getState().scenario === 'possession')
   await page.evaluate(() => window.__MATCH__.pause())
