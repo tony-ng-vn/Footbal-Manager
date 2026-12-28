@@ -4,7 +4,7 @@ import { Surface, slots, type Slot } from './surface.ts'
 import { head, hair, type Haircut } from './head.ts'
 import { jersey, shorts, arm, leg } from './kit.ts'
 import { boot } from './boots.ts'
-import { simplify, type Detail } from './detail.ts'
+import { simplify, type Detail, type Simplifier } from './detail.ts'
 import type { Levels } from './athlete-data.ts'
 
 export const kits = {
@@ -104,6 +104,7 @@ export class Wardrobe {
   private worn = new WeakMap<THREE.SkinnedMesh,string>()
   private roughness = palette(defaultLook,true)
 
+  reduce?: Simplifier
   private readonly source: typeof geometry
   private readonly levels?: Record<Haircut, Partial<Levels[Haircut]>>
 
@@ -120,7 +121,10 @@ export class Wardrobe {
       this.meshes.set(hair+'close',full)
       if (detail!=='close') {
         const pending = this.levels?.[hair]
-        this.meshes.set(key,simplify(full,detail,pending?.[detail]))
+        const mesh = simplify(full,detail,this.reduce,pending?.[detail])
+        // Body Lab can draw the full mesh while the simplifier loads.
+        if (mesh===full) return full
+        this.meshes.set(key,mesh)
         if (pending) delete pending[detail]
       }
     }

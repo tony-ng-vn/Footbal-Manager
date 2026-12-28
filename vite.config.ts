@@ -188,6 +188,11 @@ const labs = defineConfig({
   build: {
     rolldownOptions: {
       input: ['index.html', 'eleven.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html'],
+      // Keep the loader for optional imports in the existing preload request.
+      // Otherwise even a packed match must fetch another script before it can draw.
+      output: { codeSplitting: { groups: [
+        { name: 'preload', test: /vite\/(modulepreload-polyfill|preload-helper)\.js$/ },
+      ] } },
       // Only skip the simulation imports reached through fixtures and recordings.
       // New modules need normal side-effect analysis, including setup-only imports.
       treeshake: { moduleSideEffects: [

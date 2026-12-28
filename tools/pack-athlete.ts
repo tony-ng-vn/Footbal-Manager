@@ -4,7 +4,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import type { Plugin } from 'vite'
 import { fittedAthlete, type Athlete } from '../src/body/athlete.ts'
 import { mapAthleteArrays, parseAthlete, restoreAthlete, rightPartner, transpose, type Residuals } from '../src/body/athlete-data.ts'
-import { ready, simplifiedIndices } from '../src/body/detail.ts'
+import { loadSimplifier } from '../src/body/detail.ts'
 import { mirrorChannels } from '../src/body/mirror.ts'
 import { motionChecksum } from '../src/body/motion-data.ts'
 
@@ -39,7 +39,7 @@ export async function packAthlete(bytes: Uint8Array) {
   const json = gunzipSync(bytes).toString()
   const athlete: Athlete = JSON.parse(json)
   // Reduce the exact fitted meshes before changing the source data for storage.
-  await ready
+  const simplifiedIndices = await loadSimplifier()
   const { geometry } = fittedAthlete(athlete)
   const crop = geometry('Crop'), sweep = geometry('Sweep')
   function blocks(level: 'middle' | 'tactical') {

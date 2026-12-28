@@ -1,6 +1,5 @@
 import type { AnimationClip } from 'three'
 import { DT } from '../physics/types.ts'
-import { ready } from './detail.ts'
 import { makeClips } from './animation.ts'
 import type { Input, Point } from './controller.ts'
 import { defaultLook, kits, skinTones, type Kit, type Look } from './footballer.ts'
@@ -31,7 +30,7 @@ function pressed(id: string, selected: string) {
 }
 
 function init(motion: Movements) {
-  const view = createBodyView(canvas,makeClips(motion))
+  const view = createBodyView(canvas,makeClips(motion),{invalidate})
   let session = new Session(motion)
   let review: Review | undefined
   let recordings: AnimationClip[] | undefined
@@ -462,4 +461,4 @@ function failed(e: unknown) {
   $('status').textContent = e instanceof Error ? e.message : 'Check that WebGL 2 is available.'
   console.error(e)
 }
-Promise.all([loadMovements(),ready]).then(([motion])=>init(motion)).catch(failed)
+loadMovements().then(init).catch(failed)

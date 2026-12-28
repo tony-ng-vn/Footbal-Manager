@@ -19,10 +19,9 @@ await withBrowser(async page=>{
     const {formation} = await import('/src/body/session.ts')
     const {makeClips} = await import('/src/body/animation.ts')
     const {createBodyView} = await import('/src/body/view.ts')
-    const {ready} = await import('/src/body/detail.ts')
-    await ready
+    const {loadSimplifier} = await import('/src/body/detail.ts')
     const motion = await loadMovements()
-    const view = createBodyView(document.querySelector('canvas'),makeClips(motion))
+    const view = createBodyView(document.querySelector('canvas'),makeClips(motion),{reduce:await loadSimplifier()})
     const gl = view.renderer.getContext()
     const info = gl.getExtension('WEBGL_debug_renderer_info')
     const renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)

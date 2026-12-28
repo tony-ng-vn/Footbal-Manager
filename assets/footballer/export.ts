@@ -2,7 +2,7 @@ import { SkinnedMesh, AnimationMixer, Vector3, MeshStandardMaterial, LinearFilte
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { makeClips } from '../../src/body/animation.ts'
-import { ready, type Detail } from '../../src/body/detail.ts'
+import { loadSimplifier, type Detail } from '../../src/body/detail.ts'
 import { Wardrobe, defaultLook } from '../../src/body/footballer.ts'
 import { loadMovements } from '../../src/body/movement.ts'
 import { jointNames, prefix } from '../../src/body/rig.ts'
@@ -10,10 +10,10 @@ import { jointNames, prefix } from '../../src/body/rig.ts'
 const notice = 'The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.'
 
 export async function exportPlayer(detail: Detail) {
-  await ready
   const motion = await loadMovements()
   const clips = makeClips(motion)
   const wardrobe = new Wardrobe()
+  wardrobe.reduce = await loadSimplifier()
   const {mesh} = wardrobe.player(defaultLook,detail)
   // glTF carries only the base PNG. Don't ask loaders to generate levels
   // past our palette-safe cutoff and blend unrelated kit and skin colours.
