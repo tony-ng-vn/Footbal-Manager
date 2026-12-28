@@ -280,8 +280,9 @@ function createField(){
     tag.textContent=(action?'Wait 0.35 s':'Pass now')+' · Estimated chance of a completed pass · '+percent(scores[action])
     result.hidden=true
   }
+  const frozen=()=>paused && !inspecting
   function schedule(){
-    if(document.hidden || (paused && !inspecting)){
+    if(document.hidden || (frozen() && !restart)){
       if(pending!==undefined) cancelAnimationFrame(pending)
       pending=undefined
     }else if(pending===undefined && model && (restart || !clock.paused)){
@@ -294,6 +295,8 @@ function createField(){
     pending=undefined
     if(tile.clientWidth===0) return
     if(restart) start()
+    // A paused selection still needs its opening frame, then the field stays idle.
+    if(frozen()) return paint(clock.interpolated())
     clock.advance(Math.max(0,Math.min(250,now-last)))
     last=now
     if(clock.paused){
