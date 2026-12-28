@@ -19,14 +19,15 @@ const styleRecovery = `{
 // Run before the deferred module, even if its download has already failed.
 // Only the script element reports a failed fetch of its module graph. An
 // exception during evaluation goes to window and must never restart the app.
-const recovery = `document.head.querySelector('script[type=module][src]').addEventListener('error', function () {
+const buildEntry = "document.head.querySelector('script[type=module][src]')"
+const recovery = (entry: string, guard = '') => `${entry}.addEventListener('error', function () {${guard}
   const retry = document.createElement('script')
   retry.type = 'module'
   retry.crossOrigin = this.crossOrigin
   retry.integrity = this.integrity
   retry.nonce = this.nonce
   retry.src = this.src
-  retry.addEventListener('error', () => {
+  retry.addEventListener('error', () => {${guard}
     const message = document.createElement('p')
     message.role = 'alert'
     message.textContent = 'Unable to load this page. Reload to try again.'
@@ -41,12 +42,28 @@ const recovery = `document.head.querySelector('script[type=module][src]').addEve
   this.replaceWith(retry)
 }, { once: true })`
 
+// An entry can itself import the Vite client. Arm recovery only after the
+// client's own script succeeds. Transform errors return 500 before the
+// error overlay arrives over the socket, including on a second attempt.
+const devRecovery = `document.head.querySelector('script[src$="/@vite/client"]')?.addEventListener('load', () => {
+  const entry = document.body.querySelector('script[type=module][src*="/src/"]')
+  if (!entry || !('responseStatus' in PerformanceResourceTiming.prototype)) return
+  const devError = () => document.querySelector('vite-error-overlay') ||
+    performance.getEntriesByType('resource').some(r => r.initiatorType === 'script' && r.responseStatus >= 400)
+  ${recovery('entry', '\n    if (devError()) return')}
+}, { once: true })`
+
 export const entryRecovery: Plugin = {
   name: 'entry-recovery',
-  apply: 'build',
-  transformIndexHtml(html) {
+  transformIndexHtml(html, { server }) {
+    if (server) {
+      if (!html.includes(`<script type="module" src="${server.config.base}src/`)) return
+      const headers = server.config.server.headers ?? {}
+      if (!server.config.html?.cspNonce && Object.keys(headers).some(k => k.toLowerCase() === 'content-security-policy')) return
+      return [{ tag: 'script', injectTo: 'body', children: devRecovery }]
+    }
     if (!html.includes('<script type="module"')) return
-    const entry = { tag: 'script', injectTo: 'body' as const, children: recovery }
+    const entry = { tag: 'script', injectTo: 'body' as const, children: recovery(buildEntry) }
     if (!html.includes(stylesheet)) return [entry]
     return {
       html: html.replaceAll(stylesheet, stylesheet + ' data-retry'),
