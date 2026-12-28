@@ -140,7 +140,6 @@ export function createBodyView(canvas: HTMLCanvasElement, clips: T.AnimationClip
   }
 
   function squad(count:number) {
-    population=count
     while (others.length < count-1) {
       const i=others.length+1
       const look: Look = {
@@ -148,10 +147,13 @@ export function createBodyView(canvas: HTMLCanvasElement, clips: T.AnimationClip
         skin:(i*3)%5, hair:i%2?'Sweep':'Crop',
       }
       const other = new Animator(wardrobe.player(look,'tactical'),clips)
-      scene.add(other.mesh)
       others.push({actor:other,look})
     }
-    others.forEach((o,i)=>o.actor.mesh.visible = i<count-1)
+    // Three updates world matrices even for invisible bones. Keep inactive
+    // players in the pool and attach only the active prefix in formation order.
+    for (let i=count-1;i<population-1;i++) scene.remove(others[i].actor.mesh)
+    for (let i=population-1;i<count-1;i++) scene.add(others[i].actor.mesh)
+    population=count
     setPitch(count>1 || pitch)
     setCamera(count>1?'Broadcast':mode)
   }

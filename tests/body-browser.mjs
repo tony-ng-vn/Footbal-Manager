@@ -140,7 +140,23 @@ await withBrowser(async page=>{
   await step(50)
   assert.equal((await state()).population,22)
   assert.equal((await state()).camera,'Broadcast')
-  await page.click('#players button:text-is("1")')
+  // Only active players belong in the scene's matrix walk. Restore the same
+  // meshes in formation order when the squad grows again.
+  const counts = [6,1,6,22,22,1]
+  const squads = await page.evaluate(counts=>{
+    const {view,step} = window.__BODY__
+    const scene = view.actor.mesh.parent
+    const players = ()=>scene.children.filter(o=>o.isSkinnedMesh)
+    const roster = players()
+    return counts.map(count=>{
+      Array.from(document.querySelectorAll('#players button')).find(b=>+b.textContent===count).click()
+      step(2)
+      return players().map(mesh=>roster.indexOf(mesh))
+    })
+  },counts)
+  for (const [i,count] of counts.entries()) {
+    assert.deepEqual(squads[i],Array.from({length:count},(_,j)=>j))
+  }
   // A roster change and a separately ordered set of private observations
   // must produce the same bones, including the turn into the next frame.
   const {ordered,reordered,through} = await page.evaluate(async()=>{
