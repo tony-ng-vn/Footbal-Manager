@@ -314,12 +314,14 @@ function* streamWithViews({ seed, seconds = 60, brains, motor, period }: MatchOp
   }
 }
 
+export function appendSample(replay: Replay, { frame, events, frameHits }: Sample) {
+  replay.frames.push(frame)
+  replay.events.push(...events)
+  if (frameHits) (replay.frameHits ??= []).push(...frameHits)
+}
+
 export function simulate(options: MatchOptions, branch?: Branch): Replay {
   const replay: Replay = { seed: options.seed, frames: [], events: [] }
-  for (const { frame, events, frameHits } of stream(options, branch)) {
-    replay.frames.push(frame)
-    replay.events.push(...events)
-    if (frameHits) (replay.frameHits ??= []).push(...frameHits)
-  }
+  for (const sample of stream(options, branch)) appendSample(replay, sample)
   return replay
 }

@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
 import { sin, cos, atan2 } from '../src/small-match/angles.ts'
-import { play, trackBall, watch, watchForView } from '../src/small-match/index.ts'
+import { finish, play, recordView, trackBall, watch, watchForView } from '../src/small-match/index.ts'
 import type { Belief } from '../src/small-match/model.ts'
 import { TICK_HZ } from '../src/types.ts'
 
@@ -74,6 +74,19 @@ test('only frozen viewer labels are shared within a replay', () => {
   const fresh = watchForView(2, 0).frames[0].beliefs[0]
   assert.notEqual(first.self, fresh.self)
   assert.notEqual(first.others, fresh.others)
+})
+
+test('finishing a partial view continues the same decisions without replaying kickoff', () => {
+  const ticks: number[] = []
+  const recording = recordView(43, 2, { attention(view, action) {
+    ticks.push(view.tick)
+    return trackBall(view, action)
+  } })
+  for (let i = 0; i < 8; i++) assert.equal(recording.next().done, false)
+  assert.equal(ticks.length, 8 * 6)
+  const replay = finish(recording)
+  assert.deepEqual(ticks, replay.frames.flatMap(frame => frame.players.map(() => frame.tick)))
+  assert.deepEqual(replay, watchForView(43, 2, { attention: trackBall }))
 })
 
 test('attention cannot rewrite sightings during a decision or after replay', () => {
