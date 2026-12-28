@@ -662,11 +662,11 @@ await withBrowser(async page => {
 
     // Isolate expected failures. Successful starts still use the real worker.
     const broken = await page.context().browser().newPage({ baseURL: new URL(page.url()).origin })
-    if (built) {
+    {
       // Lose both attempts for each asset, then only the first after a manual reload.
       let requests = 0, styles = 0, starts = 0
-      const entry = '**/assets/eleven-*.js'
-      const stylesheet = '**/assets/eleven-*.css'
+      const entry = built ? '**/assets/eleven-*.js' : '**/src/eleven-view/view.ts'
+      const stylesheet = built ? '**/assets/eleven-*.css' : '**/src/eleven-view/style.css'
       broken.on('worker', () => starts++)
       await broken.route(entry, route => ++requests <= 3 ? route.abort('connectionreset') : route.continue())
       await broken.route(stylesheet, async route => {
@@ -693,6 +693,17 @@ await withBrowser(async page => {
       assert.equal(Number(await broken.inputValue('#seek')), linked)
       await broken.unroute(entry)
       await broken.unroute(stylesheet)
+      if (!built) {
+        // Vite reports transform errors over HTTP before the overlay arrives.
+        const failed = []
+        await broken.route('**/src/eleven-view/*', route => {
+          failed.push(route.request().resourceType())
+          return route.fulfill({ status: 500 })
+        })
+        await broken.reload()
+        assert.deepEqual(failed.sort(), ['script', 'stylesheet'])
+        await broken.unroute('**/src/eleven-view/*')
+      }
     }
     await broken.addInitScript(() => {
       const failure = new URLSearchParams(location.search).get('failure')
