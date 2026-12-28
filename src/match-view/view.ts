@@ -1,5 +1,5 @@
 import './style.css'
-import { watch, watchForView } from '../small-match/index.ts'
+import { finish, recordView, watch, watchForView } from '../small-match/index.ts'
 import { TICK_HZ, type Player } from '../types.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import type { Angle } from './camera.ts'
@@ -94,6 +94,35 @@ function inspect(frames: MatchFrame[], tick: number, i: number, event?: MatchEve
     (event.speed === undefined ? '.' : '. Ball speed after contact was ' + pace(event.speed) + '.') : 'No event yet.')
 }
 
+// Only an explicit link fixes the seed before the scene is ready. Leave the
+// editable default alone and give navigation a turn between short batches.
+async function prepare(scene: Promise<Scene>, seed: number) {
+  const steps = recordView(seed)
+  let initial: () => Match = () => finish(steps)
+  let timer = window.setTimeout(advance)
+  function advance() {
+    try {
+      const until = performance.now() + 16
+      do {
+        const step = steps.next()
+        if (step.done) {
+          initial = () => step.value
+          return
+        }
+      } while (performance.now() < until)
+      timer = window.setTimeout(advance)
+    } catch (cause) {
+      // Report recording errors through load(), after installing retry controls.
+      initial = () => { throw cause }
+    }
+  }
+  try {
+    return { view: await scene, initial }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | Promise<Scene>) {
   const canvas = byId<HTMLCanvasElement>('pitch')
   const seed = byId<HTMLInputElement>('seed'), seek = byId<HTMLInputElement>('seek')
@@ -111,8 +140,16 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
   const labels = new Map<string, HTMLButtonElement>()
   const hits = new Map<string, Point>()
 
+  const query = new URLSearchParams(location.search)
+  const raw = query.get('seed')
+  const value = Number(raw)
+  const linked = raw?.trim() && Number.isInteger(value) && value >= 0 && value <= Number(seed.max)
+  let initial: (() => Match) | undefined
   try {
-    view = await createScene(canvas)
+    const scene = createScene(canvas)
+    if (import.meta.env.PROD && linked && scene instanceof Promise) {
+      ({ view, initial } = await prepare(scene, value))
+    } else view = await scene
   } catch (cause) {
     error.textContent = cause instanceof Error ? cause.message : 'Unable to draw this match.'
     error.hidden = false
@@ -236,11 +273,11 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
     return saved ?? recordMatch(value)
   }
 
-  function load(value: number) {
+  function load(value: number, first?: () => Match) {
     try {
       dismiss(false)
       // Even a reused recording needs a fresh clock, event selection and reel.
-      const next = timeline(recording(value))
+      const next = timeline(first ? first() : recording(value))
       const { players } = next.replay.frames[0]
       const previous = subject.value
       run = next
@@ -608,12 +645,10 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
       fail(new Error('The 3D view was interrupted. Reload the page if it does not recover.'))
     })
     canvas.addEventListener('webglcontextrestored', () => { enable(true); fit() })
-    const query = new URLSearchParams(location.search)
     const angle = query.get('camera')
     if (!view.flat && angle && Array.from(camera.options).some(o => o.value === angle)) camera.value = angle
-    const raw = query.get('seed')
-    const value = Number(raw)
-    load(raw?.trim() && Number.isInteger(value) && value >= 0 && value <= Number(seed.max) ? value : seed.valueAsNumber)
+    load(linked ? value : seed.valueAsNumber, initial)
+    initial = undefined
     if (error.hidden) restoreFrame(query)
     if (import.meta.env.DEV) {
       Object.assign(window, { __MATCH__: {
