@@ -662,6 +662,22 @@ await withBrowser(async page => {
   await page.dispatchEvent('#pause', 'click')
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 3100))
   assert.equal(await page.textContent('#count'), 'Step 8 / 8')
+
+  // Latest replaces the inspected play even while paused, then the field stays still.
+  const inspected = await page.textContent('#grid span')
+  const inspectedFrame = await field()
+  await page.dispatchEvent('#latest', 'click')
+  await page.clock.runFor(64)
+  assert.equal(await page.textContent('#epoch'), '1 / 60')
+  assert.notEqual(await page.textContent('#grid span'), inspected)
+  const pausedFrame = await field()
+  assert.ok(pausedFrame !== inspectedFrame)
+  await page.clock.runFor(64)
+  assert.ok(await field() === pausedFrame)
+  assert.equal(await page.textContent('#state'), 'PAUSED')
+  assert.equal(await page.textContent('#count'), 'Step 8 / 8')
+  await page.dispatchEvent('#back', 'click')
+
   await page.evaluate(() => {
     const pause = document.getElementById('pause')
     for (let i = 0; i < 3; i++) pause.click()
