@@ -1,18 +1,35 @@
 import { lookahead } from '../eleven/playback.ts'
 import { type Archive, packetArrays, type Packet } from '../eleven/recording.ts'
 
-// Retain only whole packets needed for the original link, never the archive,
-// its decode buffer or a worker. Bound both the tick history and backing stores.
-export function opening(archive: Archive, tick: number) {
+const ticks = 4096, bytes = 4 * 1024 * 1024
+export type Opening = Packet[] | { weak: WeakRef<Packet>[] }
+
+// Keep one opening strongly within budget. Allow at most one more budget
+// of work on a weak hit: restore is synchronous and catch-up temporarily
+// validates a second copy. Never reference the archive or its later packets.
+export function opening(archive: Archive, tick: number): Opening | undefined {
   const through = tick + lookahead
-  if (through > archive.end || through >= 4096) return
+  if (through > archive.end || through >= 2 * ticks) return
   const packets: Packet[] = []
-  let remaining = 4 * 1024 * 1024
+  let size = 0
   for (const packet of archive.packets) {
-    if (packet.final || packet.first + packet.count > 4096) return
-    for (const array of packetArrays(packet)) remaining -= array.buffer.byteLength
-    if (remaining < 0) return
+    const end = packet.first + packet.count
+    if (packet.final || end > 2 * ticks) return
+    for (const array of packetArrays(packet)) size += array.buffer.byteLength
+    if (size > 2 * bytes) return
     packets.push(packet)
-    if (packet.first + packet.count > through) return packets
+    if (end > through) {
+      if (end <= ticks && size <= bytes) return packets
+      // A newly created list can be collected while the original packets survive.
+      if (typeof WeakRef !== 'undefined') return { weak: packets.map(p => new WeakRef(p)) }
+      return
+    }
   }
+}
+
+export function restoreOpening(saved: Opening): Packet[] {
+  if (Array.isArray(saved)) return saved
+  // Resolve the entire prefix before publishing even the roster.
+  const packets = saved.weak.map(ref => ref.deref())
+  return packets.every(packet => packet !== undefined) ? packets : []
 }
