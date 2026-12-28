@@ -70,5 +70,5 @@ export function fittedAthlete(athlete: Athlete) {
 }
 
 export function loadAthlete() {
-  return download(athleteUrl, readAthlete)
+  return download(athleteUrl, readAthlete, { optional: true })
 }

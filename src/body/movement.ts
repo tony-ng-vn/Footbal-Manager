@@ -1,7 +1,7 @@
 // No Three.js or DOM dependency. The fixed-step controller reads only the boot
 // samples and cadence. Rendering consumes the associated local rotations.
 import { actionWidth, motionHeader, unpackMotion } from './motion-data.ts'
-import { download } from './download.ts'
+import { download, temporaryGateway } from './download.ts'
 export { footWidth } from './motion-data.ts'
 
 export const actions = ['Idle','Walk','Jog','Sprint','SideLeft','SideRight','Kick'] as const
@@ -38,7 +38,7 @@ export async function loadMotion(name: 'actions' | 'recordings', error: string) 
   const asset = import.meta.env?.MOTION_ASSETS?.[name]
   const url = '/motion/' + name + (asset?.suffix ?? '.bin')
   function read(response: Response) {
-    if ((response.status === 502 || response.status === 504) && !response.headers.has('Retry-After')) {
+    if (temporaryGateway(response)) {
       throw new TemporaryGatewayError(error)
     }
     if (!response.ok) throw new Error(error)

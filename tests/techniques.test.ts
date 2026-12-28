@@ -55,6 +55,66 @@ test('the fitted player survives a slow download and time in a hidden tab', asyn
   assert.equal(signal!.aborted, false)
 })
 
+test('an interrupted footballer gets one fresh copy with the same recorded moves', async t => {
+  const request = t.mock.method(globalThis, 'fetch', async () => new Response(exported))
+  request.mock.mockImplementationOnce(async () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(exported.subarray(0, 4096)) },
+    pull(controller) { controller.error(new TypeError('Connection reset')) },
+  })))
+  assert.deepEqual((await loadAthlete()).library, (await athlete).library)
+  const [first, second] = request.mock.calls
+  assert.equal(request.mock.callCount(), 2)
+  assert.equal(first.arguments[0], second.arguments[0])
+  assert.equal(second.arguments[1]?.cache, 'reload')
+})
+
+test('invalid or unavailable footballers go straight to fallback', async t => {
+  const request = t.mock.method(globalThis, 'fetch', async () => { throw new TypeError('Offline') })
+  const responses = [
+    new Response(Uint8Array.of(1, 2, 3)),
+    new Response(exported.subarray(0, -1)),
+    new Response(gzipSync('{"version":4}')),
+    new Response(null, { status: 404 }),
+    new Response(null, { status: 502, headers: { 'Retry-After': '10' } }),
+  ]
+  for (const response of responses) {
+    request.mock.mockImplementationOnce(async () => response)
+    await assert.rejects(loadAthlete())
+  }
+  await assert.rejects(loadAthlete(), /Offline/)
+  assert.equal(request.mock.callCount(), responses.length + 1)
+})
+
+test('a replacement footballer cannot extend the silence timer or keep resetting its own limit', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const request = t.mock.method(globalThis, 'fetch', async (_: URL, { signal }: RequestInit) =>
+    new Response(new ReadableStream({
+      start(controller) {
+        t.mock.timers.tick(5)
+        controller.enqueue(exported.subarray(0, 4096))
+        signal!.onabort = () => controller.error(signal!.reason)
+      },
+    })))
+  for (const gap of [0, 6990, 7000]) {
+    request.mock.mockImplementationOnce(async (_: URL, { signal }: RequestInit) => {
+      t.mock.timers.tick(gap)
+      signal!.throwIfAborted()
+      return new Response(null, { status: 504 })
+    })
+    const failed = assert.rejects(loadAthlete())
+    await setImmediate()
+    if (gap < 7000) {
+      const signal = request.mock.calls.at(-1)!.arguments[1]!.signal!
+      t.mock.timers.tick(Math.min(50, 7000 - gap) - 6)
+      assert.equal(signal.aborted, false)
+      t.mock.timers.tick(1)
+      assert.equal(signal.aborted, true)
+    }
+    await failed
+  }
+  assert.equal(request.mock.callCount(), 5)
+})
+
 test('the smaller match download restores every clip and both fitted meshes', async () => {
   const packed = await packAthlete(exported)
   assert(packed.length < exported.length)
