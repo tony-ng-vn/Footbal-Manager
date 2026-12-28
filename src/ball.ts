@@ -2,7 +2,7 @@ import { group } from './button-group.ts'
 import { createBallView, type Camera } from './ball-view.ts'
 import { redrawOnRestore } from './webgl-restore.ts'
 import { BallReplay } from './ball-replay.ts'
-import { drawContact } from './contact-map.ts'
+import { createContactMap } from './contact-map.ts'
 import { magnitude, presets, record } from './physics/shot.ts'
 import { DT, type Environment, type Swing } from './physics/types.ts'
 
@@ -20,6 +20,7 @@ const view = pitch.getContext('webgl2', { antialias: true }) ? createBallView(pi
 el('error').hidden = !!view
 
 let swing: Swing = { ...presets.Lofted }
+const drawContact = createContactMap(contact, () => swing)
 const env: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
 let replay: BallReplay
 let camera: Camera = 'Sideline'
@@ -116,7 +117,7 @@ function load() {
   const shot = record(swing, env)
   replay = new BallReplay(shot)
   view?.load(shot)
-  drawContact(contact, swing)
+  drawContact()
   for (const sync of sliders) sync()
   showPreset(presetNames.find(name =>
     (Object.keys(swing) as (keyof Swing)[]).every(key => swing[key] === presets[name][key])))
@@ -219,8 +220,8 @@ new ResizeObserver(() => {
   view?.fit()
   draw()
 }).observe(pitch)
-new ResizeObserver(() => drawContact(contact, swing)).observe(contact)
 document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) drawContact()
   last = performance.now()
   schedule()
 })

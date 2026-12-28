@@ -256,6 +256,23 @@ await withBrowser(async page => {
   }
   assert(trail > 150, 'Expected a visible yellow trail after seeking')
   await checkPausedRestore(page)
+  // A new shot resets playback, but only a new offset needs another contact image.
+  const map = page.locator('#contact')
+  const original = await map.evaluate(canvas => canvas.toDataURL())
+  const resets = await map.evaluateHandle(canvas => {
+    let count = 0
+    new MutationObserver(records => { count += records.length }).observe(canvas, { attributeFilter:['width','height'] })
+    return () => count
+  })
+  await page.locator('#speed').press('ArrowRight')
+  assert.equal(await page.inputValue('#seek'), '0')
+  assert.equal(await resets.evaluate(read => read()), 0)
+  await page.locator('#side').press('End')
+  assert.match(await map.getAttribute('aria-label'), /Miss/)
+  const miss = await map.evaluate(canvas => canvas.toDataURL())
+  assert.notEqual(miss, original)
+  await map.evaluate(canvas => { canvas.width = canvas.width })
+  assert.equal(await map.evaluate(canvas => canvas.toDataURL()), miss)
   // Moving within the same snapped point still resets a replay stepped mid-drag.
   const contact = await page.locator('#contact').boundingBox()
   const x = contact.x + contact.width / 2, y = contact.y + contact.height / 2
