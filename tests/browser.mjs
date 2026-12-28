@@ -434,7 +434,7 @@ await withBrowser(async page => {
     gradient:zeros, m:zeros, v:zeros}
   let downloads = 0
   await page.route('**/updates/1', route => route.fulfill({json:{
-    id:live.id, lr:.01, batches:[{...batch, step:1, gradient:++downloads === 1 ? [] : zeros},
+    id:live.id, lr:.01, batches:[{...batch, step:1, indices:[0,15], gradient:++downloads === 1 ? [] : zeros},
       {...batch, step:2, hits:snapshots[1].hits}],
   }}))
   const toggle = () => page.click('#batchView > summary')
@@ -460,7 +460,17 @@ await withBrowser(async page => {
   await page.locator('#loss', {hasText:'0.25000'}).waitFor()
   assert.equal(downloads, 3)
   assert.equal(await page.textContent('#rate'), '100%')
+  // The mirrored second example only succeeds after waiting. Both menus must keep its targets.
+  await page.click('#mathView > summary')
+  await page.locator('#equations', {hasText:'Training play 1000'}).waitFor()
+  const targets = async () => (await page.textContent('#equations')).match(/actual [01]/g)
+  assert.deepEqual(await targets(), ['actual 1','actual 1'])
+  await page.selectOption('#row', '1')
+  await page.selectOption('#unit', '1')
+  await page.selectOption('#parameter', '2')
+  assert.deepEqual(await targets(), ['actual 0','actual 1'])
   await page.click('#more')
+  assert.deepEqual(await targets(), ['actual 1','actual 1'])
   assert.equal(await page.textContent('#rate'), '0%')
   await page.click('#losses')
   await page.click('#prior')
