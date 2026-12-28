@@ -39,6 +39,12 @@ export function projectRun<T extends Runner>(p: T, seconds: number, age = 0): T 
   return advanceRun({ ...p }, runTime(seconds, age))
 }
 
+// Only sensor-owned sightings have this fixed shape. A policy may retain or edit the copy.
+function privateTrack(seen: Runner, age: number): Belief['others'][number] {
+  const { id, team, number, keeper, facing, x, y, vx, vy } = seen
+  return { id, team, number, keeper, facing, x, y, vx, vy, age }
+}
+
 // Recover the sighting rather than treating a forecast as an observation.
 export const lastSeenX = (p: Belief['others'][number]) => p.x - p.vx * runTime(p.age, 0)
 
@@ -124,7 +130,8 @@ export function makeSensor(memory: Partial<SensorMemory> = {}, peripheral = 0,
         ordered = undefined
         return
       }
-      const track = advanceRun({ ...seen, age }, runTime(age, 0))
+      const copy = runners === local ? privateTrack(seen, age) : { ...seen, age }
+      const track = advanceRun(copy, runTime(age, 0))
       if ((belief.self.race || self.keeper) && !track.keeper) track.race = outfieldRun
       belief.others.push(track)
     }
