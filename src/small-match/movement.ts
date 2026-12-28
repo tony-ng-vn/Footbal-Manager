@@ -1,7 +1,7 @@
 import { nearbyPost } from './rules/frame.ts'
 import { sin, cos, wrap } from './angles.ts'
 import { DT } from '../physics/types.ts'
-import { OFFSET, accelerate, flightThreshold, swingLimit, limit, approachTime, bodyRadius, limits, type Boot, type Intent, type Motor, type Pitch, type Runner } from './model.ts'
+import { OFFSET, accelerate, flightThreshold, swingLimit, length2D, limit, approachTime, bodyRadius, limits, type Boot, type Intent, type Motor, type Pitch, type Runner } from './model.ts'
 
 const DIAMETER = 2 * bodyRadius
 const MAX_PASSES = 80
@@ -30,7 +30,7 @@ function steer(p: Runner, intent: Intent, step: Step) {
   step.facingY = sin(p.facing)
   if (step.gait.plant) {
     const dx = intent.target.x - p.x, dy = intent.target.y - p.y
-    const d = Math.hypot(dx, dy)
+    const d = length2D(dx, dy)
     const forward = (dx * step.facingX + dy * step.facingY) / (d || 1)
     // Leave braking room for the airborne part of a stride.
     const pace = body.speed * (.5 + .5 * Math.max(0, forward))
@@ -95,7 +95,7 @@ function collide(players: Runner[], fastest: number, pitch?: Pitch) {
 function advance(p: Runner, intent: Intent, { gait, facingX, facingY }: Step, ownGait: boolean): Boot {
   p.x += p.vx * DT
   p.y += p.vy * DT
-  const speed = Math.hypot(p.vx, p.vy)
+  const speed = length2D(p.vx, p.vy)
   p.speed = speed
   // Each half cycle is a step. Only running includes a flight phase.
   const stepLength = .45 + .21 * speed

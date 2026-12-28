@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { DT } from '../src/physics/types.ts'
 import { clearPosts } from '../src/small-match/ankle.ts'
-import { outfield, resolvePhysical, type Boot, type Intent, type Point, type Runner } from '../src/small-match/model.ts'
+import { length2D, outfield, resolvePhysical, type Boot, type Intent, type Point, type Runner } from '../src/small-match/model.ts'
 import { arrival } from '../src/small-match/perception/reach.ts'
 import { sprintTime } from '../src/small-match/perception/sprint.ts'
 import { bootAt, motor, type Legs } from '../src/small-match/movement.ts'
@@ -12,6 +12,13 @@ const body = (id: string, x = 0, vx = 0): Runner =>
 const aim = (x: number, facing = 0, swing = 0): Intent =>
   ({ action: 'hold', reason: 'test', target: { x, y: 0 }, facing, swing })
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+
+test('planar lengths preserve native rounding, signed zeros and extreme components', () => {
+  const values = [0, -0, Number.MIN_VALUE, -3 * Number.MIN_VALUE, 2 ** -1022, 1e-200,
+    -.05, 2, -3, 6.25, 1e200, Number.MAX_VALUE, Infinity, -Infinity, NaN]
+  for (const x of values) for (const y of values)
+    assert.equal(length2D(x, y), Math.hypot(x, y), `length of (${x}, ${y})`)
+})
 
 test('boots follow the current turn and individual gait when runners change slots', () => {
   const legs: Legs = new Map()
