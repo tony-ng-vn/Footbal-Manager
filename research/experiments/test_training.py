@@ -3,7 +3,7 @@ import json
 import math
 import sys
 import unittest
-from contextlib import redirect_stdout
+from contextlib import chdir, redirect_stdout
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,11 +13,39 @@ from unittest.mock import patch
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from intelligence import train as watch
 from intelligence.stopping.train import evaluate, fit, opening_labels, tensors
 from sweep import decision_counts
 
 
 class TrainingTest(unittest.TestCase):
+    def test_watch_encodes_each_snapshot_once_and_announces_complete_history(self):
+        rows = watch.tensors([dict(x=[1] * 6, y=[0, 1])] * 2)
+        args = SimpleNamespace(hidden=16, lr=.01, batch=2, epochs=2, live=True, interval=0,
+                               resume=False, out=Path("."), run_id="watch.17")
+        replace = Path.replace
+        published = []
+
+        def record(tmp, path):
+            if path.suffix == ".json":
+                self.assertEqual(tmp, path.with_name("live.watch.17.tmp"))
+                published.append(path.name)
+                if path.name == "live.json":
+                    epoch = json.loads(tmp.read_bytes())["epoch"]
+                    steps = json.loads(path.with_name("steps.json").read_bytes())
+                    self.assertEqual(steps["id"], args.run_id)
+                    self.assertEqual([s["epoch"] for s in steps["snapshots"]], list(range(epoch + 1)))
+            return replace(tmp, path)
+
+        with TemporaryDirectory() as root, chdir(root), redirect_stdout(StringIO()), \
+                patch.object(Path, "replace", record), patch.object(json, "dumps", wraps=json.dumps) as encode:
+            watch.fit(args, {}, 17, rows, rows)
+        snapshots = [call.args[0] for call in encode.call_args_list if isinstance(call.args[0], dict)
+                     and "decisions" in call.args[0]]
+        self.assertEqual([s["epoch"] for s in snapshots], [0, 1, 2])
+        self.assertEqual(published, ["steps.json", "live.json", "updates-1.json", "steps.json",
+                                     "live.json", "updates-2.json", "steps.json", "live.json"])
+
     def test_opportunities_separate_a_late_attempt_from_an_expiry_and_a_rescue(self):
         rows = [dict(y=[0, 0, 1] + [0] * 8, teacher=2) for _ in range(4)]
         rows.append(dict(y=[1] + [0] * 10, teacher=0))
