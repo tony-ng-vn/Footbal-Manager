@@ -19,6 +19,18 @@ function expand(originals: Row[]): Row[] {
   }))
 }
 
+async function expandTraining(train: Row[]) {
+  if (process.env.FM_COMPUTE_SLOT) return expand(train)
+
+  // Keep seed order independent of which half finishes first.
+  const half = train.length / 2
+  const second = new Promise<Row[]>((resolve, reject) => {
+    const worker = new Worker(new URL(import.meta.url), { workerData: train.slice(half) })
+    worker.once('message', resolve).once('error', reject)
+  })
+  return expand(train.slice(0, half)).concat(await second)
+}
+
 if (isMainThread) {
   const { train, validation }: { train: Row[], validation: Row[] } =
     JSON.parse(readFileSync('artifacts/stopping/data.json', 'utf8'))
@@ -29,13 +41,7 @@ if (isMainThread) {
     assert.equal(runTicks, defenseFor(seed))
   })
 
-  // Use two CPU threads, keeping seed order independent of which finishes first.
-  const half = train.length / 2
-  const second = new Promise<Row[]>((resolve, reject) => {
-    const worker = new Worker(new URL(import.meta.url), { workerData: train.slice(half) })
-    worker.once('message', resolve).once('error', reject)
-  })
-  const rows = expand(train.slice(0, half)).concat(await second)
+  const rows = await expandTraining(train)
   writeFileSync('artifacts/stopping/matched.json', JSON.stringify({ train: rows, validation }) + '\n')
   console.log('Wrote', rows.length, 'matched training rows and', validation.length, 'unchanged validation rows.')
 } else {
