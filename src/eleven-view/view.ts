@@ -5,6 +5,7 @@ import { reference, type Command, type Fixture } from '../eleven/match.ts'
 import { lookahead } from '../eleven/playback.ts'
 import { Archive, type Packet } from '../eleven/recording.ts'
 import workerAsset from '../eleven/worker.ts?worker&url'
+import { opening } from './opening.ts'
 import { ballOrientation } from './ball.ts'
 import { labelShape, shirt } from './shape.ts'
 import { matchScene, presentation } from './presentation.ts'
@@ -22,6 +23,8 @@ const camera = $<HTMLSelectElement>('camera'), choose = $<HTMLSelectElement>('pl
 const inspector = $('inspect'), announcement = $('announcement')
 const options = $<HTMLDialogElement>('options'), number = $<HTMLInputElement>('number')
 let search: string, config: Fixture, archive: Archive
+let setup: Fixture & { viewTick: number }
+let previous: { key: string, packets: Packet[] } | undefined
 let half: number, finish: number
 const clamp = (n: number, end = finish) => Math.min(end, Math.max(0, n))
 const delay = (t: number) => Math.floor(t).toString().padStart(2, '0')
@@ -456,7 +459,7 @@ function animate(now: number) {
     // Keep the startup watchdog ticking until the first packet. A paused
     // link can then sleep until playable, but still needs its post-draw frame.
     pending = false
-    if (!paused || archive.end < 0 || (available && !ready) || noticeUntil > now) {
+    if (!paused || silentMs !== undefined || archive.end < 0 || (available && !ready) || noticeUntil > now) {
       // Like kickoff, the restored frame must upload the scene again.
       prior = restored ? 0 : now
       schedule()
@@ -470,7 +473,7 @@ function toggle() {
   pause(!paused)
 }
 
-function controls(navigate: () => void) {
+function controls(navigate: (historyReturn: boolean) => void) {
   play.onclick = toggle
   $('back').onclick = () => go(at - 10 * TICK_HZ)
   camera.onchange = () => { closeInspection(); camera.blur() }
@@ -495,9 +498,9 @@ function controls(navigate: () => void) {
     url.search = '?seed=' + seed
     try { history.pushState(null, '', url) }
     catch { location.search = url.search; return }
-    navigate()
+    navigate(false)
   }
-  window.addEventListener('popstate', () => { if (search !== location.search) navigate() })
+  window.addEventListener('popstate', () => { if (search !== location.search) navigate(true) })
   $('new').onclick = () => newMatch(String(crypto.getRandomValues(new Uint32Array(1))[0]))
   $('settings').onsubmit = e => {
     e.preventDefault()
@@ -555,7 +558,7 @@ function controls(navigate: () => void) {
   })
 }
 
-function startMatch() {
+function startMatch(historyReturn = false) {
   if (silentMs !== undefined && !downloaded()) workerUrl = freshWorkerUrl()
   stopWorkers()
   search = location.search
@@ -563,12 +566,17 @@ function startMatch() {
   config = reference(args.has('seed') ? Number(args.get('seed')) : undefined)
   if (!Number.isSafeInteger(config.seed) || config.seed < 0 || config.seed > 0xffffffff)
     throw new RangeError('Use a whole-number seed from 0 to 4294967295.')
-  archive = new Archive()
-  // Packets can arrive before the scene finishes loading.
-  const orient = ballOrientation(archive)
   half = config.halfSeconds * TICK_HZ
   finish = 2 * half
   at = clamp(Math.round(Number(args.get('tick')) || 0))
+  // Match the full worker input, including the tick that chose the packet stride.
+  const next = { ...config, viewTick: at }
+  const saved = historyReturn && previous?.key === JSON.stringify(next) ? previous.packets : []
+  const packets = archive && opening(archive, setup.viewTick)
+  previous = packets ? { key: JSON.stringify(setup), packets } : undefined
+  setup = next
+  archive = new Archive()
+  const orient = ballOrientation(archive)
   drawn = review = hold = undefined
   ready = resume = false
   prior = noticeUntil = lastMark = 0
@@ -600,8 +608,26 @@ function startMatch() {
   const [home, away] = config.teams
   set('home', home.short)
   set('away', away.short)
+  for (const packet of saved) receive(packet, orient)
   startWorker(orient)
   return orient
+}
+
+function receive(data: Packet, orient: ReturnType<typeof ballOrientation>) {
+  // Graphics recovery already schedules a frame when visible again.
+  const pendingSeek = paused && !graphics && at > playableThrough()
+  archive.append(data)
+  orient.prepareNext()
+  if (data.roster) for (const p of data.roster) {
+    const team = config.teams[p.team]
+    const name = team.roster.find(r => r.number === p.number)!.name
+    const entry = new Option(team.short + '  ' + p.number + '  ' + name, p.id)
+    choose.add(entry)
+    labels.push(shirt(shape, p, entry.text, () => inspect(entry.index)))
+  }
+  for (const e of data.events) if (e.kind === 'goal') goals.push({ tick: Math.ceil(e.time * TICK_HZ - 1e-9), event: e })
+  seek.style.setProperty('--ready', (archive.end / finish * 100) + '%')
+  if (pendingSeek && at <= playableThrough()) schedule()
 }
 
 function startWorker(orient: ReturnType<typeof ballOrientation>, retry?: 'cut' | 'stall') {
@@ -613,6 +639,7 @@ function startWorker(orient: ReturnType<typeof ballOrientation>, retry?: 'cut' |
   retryWorker = retry ? undefined : reason => startWorker(orient, reason)
   // A delivery already queued by the previous worker cannot belong to this archive.
   const active = () => workers.has(source)
+  let catchingUp = archive.end < 0 ? undefined : new Archive()
   source.onerror = event => {
     if (!active()) return
     // A failed script fetch can emit a plain Event. Runtime errors use ErrorEvent.
@@ -632,34 +659,30 @@ function startWorker(orient: ReturnType<typeof ballOrientation>, retry?: 'cut' |
   })
   source.onmessage = ({ data }: MessageEvent<Packet | { error: string }>) => {
     if (!active()) return
-    if (archive.end < 0) {
+    if ((catchingUp ?? archive).end < 0) {
       // Let either attempt win and reuse its working URL on seed changes.
       workerUrl = url
       stopWorkers(source)
     }
     try {
       if ('error' in data) return fail(data.error)
-      // Graphics recovery already schedules a frame when visible again.
-      const pendingSeek = paused && !graphics && at > playableThrough()
-      archive.append(data)
-      orient.prepareNext()
-      if (data.roster) for (const p of data.roster) {
-        const team = config.teams[p.team]
-        const name = team.roster.find(r => r.number === p.number)!.name
-        const entry = new Option(team.short + '  ' + p.number + '  ' + name, p.id)
-        choose.add(entry)
-        labels.push(shirt(shape, p, entry.text, () => inspect(entry.index)))
+      if (catchingUp) {
+        // Validate the new worker from tick zero, without publishing the same
+        // roster, goals, or turns twice. Only join at a whole packet boundary.
+        catchingUp.append(data)
+        if (data.final || data.count !== archive.packets[0].count)
+          throw new Error('Inconsistent match recording length.')
+        if (catchingUp.end === archive.end) catchingUp = undefined
+        return
       }
-      for (const e of data.events) if (e.kind === 'goal') goals.push({ tick: Math.ceil(e.time * TICK_HZ - 1e-9), event: e })
-      seek.style.setProperty('--ready', (archive.end / finish * 100) + '%')
-      if (pendingSeek && at <= playableThrough()) schedule()
+      receive(data, orient)
       if (data.final) {
         performance.mark('match-full-time-ready')
         stopWorker(source)
       }
     } catch (error) { fail(error) }
   }
-  source.postMessage({ ...config, viewTick: at })
+  source.postMessage(setup)
 }
 
 function watchGraphics() {
@@ -708,10 +731,10 @@ async function boot() {
   const clearColor = scene.renderer.getClearColor(new Color())
   canvas.addEventListener('webglcontextrestored', () => scene.renderer.setClearColor(clearColor))
   live = presentation(scene, archive, config, orient)
-  controls(() => {
+  controls(historyReturn => {
     if (failed) return location.reload()
     try {
-      const orient = startMatch()
+      const orient = startMatch(historyReturn)
       live = presentation(scene, archive, config, orient)
     } catch (error) { fail(error) }
   })
