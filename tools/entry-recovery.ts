@@ -1,12 +1,18 @@
 import type { Plugin } from 'vite'
 
 // A stylesheet can fail before the parser reaches the body. Capture only
-// errors from the original build links, never a retry or a dynamic import.
+// errors from the original links, never a retry or a dynamic import.
 const stylesheet = '<link rel="stylesheet"'
-const styleRecovery = `{
+// Vite can send a transform error before its overlay appears. Check only
+// the failed link's latest response, and leave unknown statuses to Vite.
+const devStyleGuard = `
+    const status = performance.getEntriesByName(link.href, 'resource')
+      .findLast(r => r.initiatorType === 'link')?.responseStatus
+    if (status == null || status >= 400) return`
+const styleRecovery = (guard = '') => `{
   const initial = new AbortController()
   document.head.addEventListener('error', ({ target: link }) => {
-    if (!link.matches('link[rel=stylesheet][data-retry]')) return
+    if (!link.matches('link[rel=stylesheet][data-retry]')) return${guard}
     const retry = link.cloneNode()
     retry.removeAttribute('data-retry')
     // A paused renderer may already be asleep at the unstyled canvas size.
@@ -60,14 +66,13 @@ export const entryRecovery: Plugin = {
       if (!html.includes(`<script type="module" src="${server.config.base}src/`)) return
       const headers = server.config.server.headers ?? {}
       if (!server.config.html?.cspNonce && Object.keys(headers).some(k => k.toLowerCase() === 'content-security-policy')) return
-      return [{ tag: 'script', injectTo: 'body', children: devRecovery }]
-    }
-    if (!html.includes('<script type="module"')) return
-    const entry = { tag: 'script', injectTo: 'body' as const, children: recovery(buildEntry) }
+    } else if (!html.includes('<script type="module"')) return
+    const entry = { tag: 'script', injectTo: 'body' as const, children: server ? devRecovery : recovery(buildEntry) }
     if (!html.includes(stylesheet)) return [entry]
+    const style = styleRecovery(server ? devStyleGuard : '')
     return {
       html: html.replaceAll(stylesheet, stylesheet + ' data-retry'),
-      tags: [{ tag: 'script', injectTo: 'head-prepend', children: styleRecovery }, entry],
+      tags: [{ tag: 'script', injectTo: 'head-prepend', children: style }, entry],
     }
   },
 }
