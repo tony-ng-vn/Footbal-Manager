@@ -179,10 +179,18 @@ def flag_row(results: list[dict], sides: list[int]) -> dict:
             "outside": round(max((r["flags"][s]["outside"] for r, s in zip(results, sides)), default=0.), 3)}
 
 
-def versus(bridge: Bridge, us: dict, them: dict, seed_list: list[int], seconds: float = 60, **options) -> dict:
+def fixed_dna(module: dict) -> bool:
+    """Only the fixed style produced by team(). dna.ts imports genes.json directly."""
+    params = module.get("params")
+    return (module.keys() == {"module", "hook", "params"} and module["module"] == MODULE and module["hook"] == HOOKS
+            and isinstance(params, dict) and params.keys() == {"dna"} and isinstance(params["dna"], dict)
+            and params["dna"].keys() == set(NAMES))
+
+
+def versus(bridge: Bridge, us: dict, them: dict, seed_list: list[int], seconds: float = 60, *, reuse_fixed=False, **options) -> dict:
     """`us` against `them` on every seed from both sides. Per-seed mean goal difference and team metrics."""
     jobs, index = paired_jobs("3v3", [us], [them], seed_list, seconds=seconds, **options)
-    results = bridge.run(jobs)
+    results = bridge.run(jobs, cache_module=fixed_dna) if reuse_fixed else bridge.run(jobs)
     sides = [side for _, side in index]
     per_seed = [(gd(results[2 * i], 0) + gd(results[2 * i + 1], 1)) / 2 for i in range(len(seed_list))]
     keys = ["goals", "shots", "passes", "direct", "completed", "turnovers", "recoveries", "carries", "possession", "territory", "finalThird"]

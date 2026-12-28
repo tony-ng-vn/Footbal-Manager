@@ -37,6 +37,11 @@ class BridgeTests(unittest.TestCase):
                 self.assertEqual(hits, [dict(b, ms=0), dict(a, ms=0)])
                 self.assertEqual(bridge.cpu_seconds, 0)
                 self.assertEqual(bridge.procs, [])
+                evaluator = bridge._evaluator
+                self.assertIsNotNone(evaluator)
+                self.assertEqual(bridge.run([first] * 257, cache_module=approved), [duplicate] * 257)
+                self.assertIs(bridge._evaluator, evaluator)
+                self.assertEqual(bridge.games, 259)
                 module["params"]["w"][0] += 1
                 self.assertGreater(bridge.run([first], cache_module=approved)[0]["ms"], 0)
                 module["params"]["w"][0] -= 1
