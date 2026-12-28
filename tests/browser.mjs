@@ -468,6 +468,70 @@ await withBrowser(async page => {
   await page.click('#back')
   await page.locator('#grid i', {hasText:'#7 received'}).waitFor()
 
+  // Compare two epochs across an append, then displace the least recently opened one.
+  const compare = await page.context().browser().newPage()
+  compare.on('pageerror', error => errors.push(error.message))
+  const rows = epochs.slice(0, 5).map(row => ({...row, hits:'0'}))
+  let end = 2, run = 'comparison'
+  const requested = []
+  await compare.route('**/training.json', route => route.fulfill({json:{
+    ...rows[end], id:run, total:end, time:end, rates:rows.slice(0,end+1).map(row=>row.reception),
+  }}))
+  await compare.route('**/steps.json', route => {
+    const from = end === 3 ? Number(route.request().headers()['x-training-epochs'].split('-')[0]) : 0
+    return route.fulfill({json:{id:run, from:from || undefined, snapshots:rows.slice(from,end+1)}})
+  })
+  await compare.route('**/updates/*', route => {
+    const n = Number(route.request().url().split('/').pop())
+    requested.push(n)
+    return route.fulfill({json:{id:run, lr:.01, batches:[{...batch,...rows[n],step:n}]}})
+  })
+  const publish = async n => {
+    end = n
+    await compare.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await compare.waitForFunction(n => document.querySelector('#epochs').max === String(n), n)
+  }
+  const details = async n => {
+    await compare.locator('#epochs').evaluate((slider,n) => {
+      slider.value = String(n)
+      slider.dispatchEvent(new Event('input'))
+    }, n)
+    await compare.click('#batchView > summary')
+    await compare.locator('#epoch', {hasText:new RegExp('^'+n+' .*1/1$')}).waitFor()
+  }
+  await compare.goto(new URL('/watch.html?cloud=1', page.url()).href)
+  await compare.locator('#review').waitFor()
+  await details(1)
+  await details(2)
+  await publish(3)
+  await details(1)
+  await details(3)
+  await details(1)
+  await details(2)
+  assert.deepEqual(requested, [1,2,3,2])
+  // Only the preceding row changes. The first update must start from the new total.
+  rows[1].hits = '1'
+  await publish(4)
+  await details(2)
+  assert.match(await compare.textContent('#net'), /^1 .* 0 completed/)
+  // A new live run supersedes the open update even while its history is pending.
+  const pendingHistory = Promise.withResolvers()
+  await compare.route('**/steps.json', async route => {
+    await pendingHistory.promise
+    await route.fallback()
+  }, {times:1})
+  run = 'next'
+  const replacement = publish(2)
+  await compare.locator('#epoch', {hasText:'2 / 2'}).waitFor()
+  assert(await compare.isHidden('#review'))
+  assert(await compare.isHidden('#explain'))
+  pendingHistory.resolve()
+  await replacement
+  await details(2)
+  assert.deepEqual(requested, [1,2,3,2,2,2])
+  await compare.close()
+  assert.deepEqual(errors, [])
+
   // The same strike must be inspectable without downloading the 3D renderer.
   const disableWebGL = once => {
     const get = HTMLCanvasElement.prototype.getContext

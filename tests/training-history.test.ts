@@ -16,7 +16,7 @@ test('an update retries a broken body once, without retrying HTTP or JSON errors
     attempts++
     return attempts === 1 ? reply() : Response.json({ id: 'run' })
   })
-  assert.deepEqual(await read(), { id: 'run' })
+  assert.deepEqual(await read(), { data: { id: 'run' }, bytes: 12 })
   assert.equal(attempts, 2)
   for (reply of [() => new Response('{}', { status: 404 }), () => new Response('{')]) {
     attempts = 0

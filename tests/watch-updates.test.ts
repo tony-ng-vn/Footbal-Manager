@@ -78,7 +78,7 @@ test('large Watch updates and training histories negotiate gzip and preserve the
     assert.match(response.headers.get('Vary')!, /X-Watch-Update/i)
     return response
   })
-  assert.deepEqual(await readUpdate(4, new AbortController().signal, { open: true }), JSON.parse(raw))
+  assert.deepEqual((await readUpdate(4, new AbortController().signal, { open: true })).data, JSON.parse(raw))
 
   for (const fallback of [raw.slice(0, -1), raw.replace('"b2":[3]', '"b2":[0.1]'),
     raw.replace('"loss":0.1', '"loss":-0'), raw.replace('"m":[', '"m":[null,')]) {
