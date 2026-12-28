@@ -644,6 +644,30 @@ await withBrowser(async page => {
     }, {once:true})
   }, encodeLabels({first:12000, labels:'0'.repeat(400)}))
 
+  // The header accepts input before the simulator and its dependencies arrive.
+  const loadWatch = Promise.withResolvers()
+  await page.route('**/src/watch.ts*', async route => {
+    await loadWatch.promise
+    await route.continue()
+  }, {times:1})
+  await page.goto('/watch.html', {waitUntil:'commit'})
+  try {
+    await page.locator('script[src*="/src/watch.ts"]').waitFor({state:'attached'})
+    await page.dispatchEvent('#pause', 'click')
+    await page.dispatchEvent('#trace summary', 'click')
+    assert.equal(await page.textContent('#state'), 'PAUSED')
+  } finally {
+    loadWatch.resolve()
+  }
+  await page.waitForLoadState('domcontentloaded')
+  assert.equal(await page.getAttribute('#pause', 'aria-label'), 'Resume training')
+  assert.ok(await page.locator('#trace').evaluate(trace => trace.open))
+  assert.equal(await page.textContent('#state'), 'PAUSED')
+  await page.dispatchEvent('#pause', 'click')
+  await page.clock.runFor(1)
+  await page.locator('#review').waitFor({timeout:5000})
+  assert.equal(await page.textContent('#epoch'), '0 / 60')
+
   // A background tab can defer timers from the very first validation batch.
   await page.goto('/watch.html?trace')
   await page.locator('#review').waitFor({timeout:5000})

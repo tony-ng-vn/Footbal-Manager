@@ -17,7 +17,8 @@ source.hidden=location.protocol==='file:'
 source.onchange=()=>location.search=source.value==='cloud'?'?cloud=1':''
 el('again').onclick=()=>location.reload()
 el('again').hidden=el('pause').hidden=cloud
-let paused=false
+let paused=!cloud && el('pause').hasAttribute('data-paused')
+el('pause').removeAttribute('data-paused')
 let waitingForResume=false
 let inspecting=false
 let done=false
@@ -319,7 +320,7 @@ const history:Update[]=[]
 const trace=el('trace') as HTMLDetailsElement
 const scrub=el('scrub') as HTMLInputElement
 trace.hidden=cloud
-trace.open=!cloud && location.search.includes('trace')
+if(!cloud && location.search.includes('trace')) trace.open=true
 let follow=true
 let curves:ReturnType<typeof traceCurves>|undefined
 function traceCurves(){
