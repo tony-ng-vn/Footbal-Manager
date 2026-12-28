@@ -50,6 +50,9 @@ function destination(here: Estimate, focus: Point, situation: Situation) {
     let value = attack
       ? sign * (to.x - origin.x) * progress - .7 * Math.abs(pass - range) - .38 * distance(here, to)
       : -distance(to, focus) - .22 * distance(here, to)
+    // Pressure and blocked runs can only lower the score. Keep the first option on rounding ties.
+    const threshold = best + 1e-9
+    if (value <= threshold) return
     for (const p of runners) {
       if (p === here) continue
       const space = p.expected ?? p
@@ -60,8 +63,7 @@ function destination(here: Estimate, focus: Point, situation: Situation) {
     for (const p of nearby) {
       value -= 3 * Math.max(0, Math.min(distance(here, p), 1) - clearance(here, to, p) - p.uncertainty)
     }
-    // Keep the first option when boundary clipping leaves a rounding tie.
-    if (value > best + 1e-9) { best = value; target = to }
+    if (value > threshold) { best = value; target = to }
   }
   consider(here)
   if (!attack) consider(focus)
