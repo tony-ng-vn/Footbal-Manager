@@ -34,6 +34,7 @@ await withBrowser(async page => {
         super(...args)
         const log = window.recording = { end: -1, events: [], hits: [], changes: [] }
         const held = []
+        if (window.holdOpening) window.heldPackets = held
         // Interrupt startup after the canvas opens, while players load.
         if (location.hash === '#slow') queueMicrotask(() => {
           const gl = document.querySelector('#pitch').getContext('webgl2')
@@ -42,7 +43,7 @@ await withBrowser(async page => {
         })
         this.addEventListener('message', event => {
           const { data } = event
-          if (location.hash === '#resume' && data.first > 0) {
+          if (location.hash === '#resume' && (data.first > 0 || window.holdOpening)) {
             event.stopImmediatePropagation()
             held.push(() => this.onmessage(event))
             window.heldPackets = held
@@ -572,12 +573,26 @@ await withBrowser(async page => {
     await page.waitForFunction(() => document.querySelector('#seek').valueAsNumber > 0)
     await seek.press('Home')
     await picture(0, '1H', { shots: otherPictures })
+    // Neither return can use the new worker until we explicitly release it.
+    await page.evaluate(() => { window.holdOpening = true })
     await page.goBack()
     await page.waitForSelector('#play')
     assert.equal(await page.textContent('#seed'), 'Seed ' + fixture.seed)
     assert.equal(await page.inputValue('#camera'), 'Wide')
     assert.equal(await page.getAttribute('#match', 'data-state'), 'paused')
     await picture(0, '1H')
+    await page.waitForFunction(() => window.heldPackets.length >= 2)
+    await page.evaluate(tick => {
+      const seek = document.querySelector('#seek')
+      seek.valueAsNumber = tick
+      seek.dispatchEvent(new Event('input'))
+      window.heldPackets[0]()
+    }, stripTicks + 1)
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering')
+    await page.evaluate(() => window.heldPackets[1]())
+    await page.waitForFunction(() => document.querySelector('#match').dataset.state === 'paused')
+    assert.equal(await page.textContent('#clock'), '00:06')
+    assert.equal(await page.locator('#player option').count(), 22)
     await page.goForward()
     await page.waitForSelector('#play')
     assert.equal(await page.textContent('#seed'), 'Seed ' + otherSeed)

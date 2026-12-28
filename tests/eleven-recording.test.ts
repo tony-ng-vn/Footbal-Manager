@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Quaternion, Vector3 } from 'three'
 import { ballOrientation } from '../src/eleven-view/ball.ts'
+import { opening } from '../src/eleven-view/opening.ts'
 import { substeps } from '../src/small-match/engine.ts'
 import type { Belief } from '../src/small-match/model.ts'
 import { match, reference } from '../src/eleven/match.ts'
@@ -204,6 +205,22 @@ test('linked views keep compact decisions without waiting for a later tick', () 
   assert.equal(rows(2 * half), 186)
   game.halfSeconds = 4.65 // A single 187-row packet reaches full time.
   assert.equal(rows(186), 200)
+})
+
+test('a return keeps only the whole packets needed for the linked view, within the storage limit', () => {
+  const archive = new Archive()
+  const [first, second] = record(reference(83167), packetRows)
+  archive.append(first)
+  assert.equal(opening(archive, stripTicks + 1), undefined)
+  archive.append(second)
+  assert.deepEqual(opening(archive, stripTicks), [first])
+  assert.deepEqual(opening(archive, stripTicks + 1), [first, second])
+  // A small view into a large allocation would retain the whole allocation.
+  const large = new Uint8Array(4 * 1024 * 1024)
+  large.set(second.ages)
+  second.ages = large.subarray(0, second.ages.length)
+  assert.equal(opening(archive, stripTicks + 1), undefined)
+  assert.equal(opening(archive, stripTicks)?.length, 1)
 })
 
 test('transferred decisions agree across the packet reason limit', () => {
