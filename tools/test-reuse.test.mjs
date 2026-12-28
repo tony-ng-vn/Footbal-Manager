@@ -39,19 +39,38 @@ function run(cwd, status = 0, options = {}) {
 
 test('sibling worktrees share matching passes and rerun changes and failures', t => {
   const { a, b } = fixture(t)
+  const source = "export const n = typeof process !== 'undefined' && process.versions?.node ? 1 : -1"
+  for (const cwd of [a, b]) writeFileSync(join(cwd, 'src/value.ts'), source)
   assert.match(run(a), /0 reused, 1 executed/)
   assert.match(run(b, 0, { GIT_COMMON_DIR: join(a, '.git') }), /0 reused, 1 executed/)
   writeFileSync(join(b, 'src/unrelated.ts'), 'export const n = 2')
   assert.match(run(b), /1 reused, 0 executed/)
   writeFileSync(join(b, 'src/value.ts'), 'export const n = -1')
   for (let i = 0; i < 2; i++) assert.match(run(b, 1), /negative/)
-  writeFileSync(join(b, 'src/value.ts'), 'export const n = 1')
+  writeFileSync(join(b, 'src/value.ts'), source)
   assert.match(run(b), /1 reused, 0 executed/)
   writeFileSync(join(b, 'package-lock.json'), '{"version":1}')
   assert.match(run(b), /0 reused, 1 executed/)
   assert.match(run(b, 0, { NODE_OPTIONS: '--no-warnings' }), /0 reused, 1 executed/)
   writeFileSync(join(b, 'tests/pitch.test.ts'), "throw Error('changed')")
   assert.match(run(b, 1), /changed/)
+})
+
+test('a Node version probe does not excuse other runtime inputs', t => {
+  const { a } = fixture(t)
+  const inputs = {
+    pitch: 'process.env.TEST_KEY',
+    motion: 'const alias = process; alias.env.TEST_KEY',
+    fixtures: 'process.versions?.v8',
+    playback: 'const versions = process.versions; versions.node',
+    possession: 'import.meta.url',
+    strike: "import 'node:os'",
+  }
+  for (const [name, input] of Object.entries(inputs)) {
+    writeFileSync(join(a, 'tests', name + '.test.ts'),
+      `typeof process !== 'undefined' && process.versions?.node\n${input}`)
+  }
+  for (let i = 0; i < 2; i++) assert.match(run(a), /0 reused, 6 executed/)
 })
 
 test('unknown tests and file readers run fresh even after a pass', t => {
