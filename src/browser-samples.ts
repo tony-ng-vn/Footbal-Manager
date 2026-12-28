@@ -63,22 +63,34 @@ function assist(first: number, count: number) {
   }
 }
 
-// The dev server changes this stamp on every edit. Only complete sets
-// survive a reload. Storage can be unavailable, including in private tabs.
+export async function fetchRevision(signal?: AbortSignal) {
+  const response = await fetch('/watch-revision', { cache: 'no-store', signal })
+  if (response.ok) return response.text()
+}
+
 const revision = typeof document !== 'undefined' &&
   document.querySelector<HTMLMetaElement>('meta[name="watch-revision"]')?.content
-if (revision) {
-  for (const [name, set] of Object.entries(samples)) {
-    const key = 'watch:' + name
-    const prefix = revision + ':'
-    try {
+
+async function restore() {
+  if (!revision) return
+  const prefix = revision + ':'
+  let current: string | undefined
+  try {
+    for (const [name, set] of Object.entries(samples)) {
+      const key = 'watch:' + name
       const saved = sessionStorage.getItem(key)
-      if (saved?.startsWith(prefix)) set.labels = readLabels(saved.slice(prefix.length), set.first, set.count)
+      if (saved?.startsWith(prefix)) {
+        // An edit can land between the HTML and the simulator imports, before
+        // Vite reconnects. Check once, only when Reset could reuse labels.
+        current ??= await fetchRevision(AbortSignal.timeout(250))
+        if (current !== revision) return
+        set.labels = readLabels(saved.slice(prefix.length), set.first, set.count)
+      }
       if (!set.labels) set.save = labels => {
         try { sessionStorage.setItem(key, prefix + encodeLabels({ first: set.first, labels })) } catch { /* quota */ }
       }
-    } catch { /* storage disabled */ }
-  }
+    }
+  } catch { /* Sample locally if storage or the revision endpoint is unavailable. */ }
 }
 
-export default { ...samples, assist: import.meta.env?.DEV ? assist : undefined }
+export default { ...samples, restore, assist: import.meta.env?.DEV ? assist : undefined }

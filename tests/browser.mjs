@@ -6,6 +6,7 @@ import { watch } from '../src/small-match/index.ts'
 import { TICK_HZ } from '../src/types.ts'
 import { sample, scenarios } from '../src/fixtures.ts'
 import { recordPossession, startingWorld } from '../src/possession.ts'
+import { encodeLabels } from '../src/browser-samples.ts'
 import epochs from '../research/intelligence/results/epochs.json' with {type:'json'}
 
 await withBrowser(async page => {
@@ -559,10 +560,21 @@ await withBrowser(async page => {
   assert.equal(await page.evaluate(() => window.polls), 3)
   assert.equal(await page.textContent('#epoch'), '0 / 1')
 
+  // Reset got the old HTML before an edit. The server no longer vouches
+  // for that stamp, even though the saved outcomes have a valid checksum.
+  await page.addInitScript(value => {
+    Object.defineProperty(navigator, 'hardwareConcurrency', {value:1})
+    sessionStorage.setItem('watch:validation', 'old:' + value)
+    document.addEventListener('readystatechange', () => {
+      document.head.insertAdjacentHTML('beforeend', '<meta name="watch-revision" content="old">')
+    }, {once:true})
+  }, encodeLabels({first:12000, labels:'0'.repeat(400)}))
+
   // A background tab can defer timers from the very first validation batch.
   await page.goto('/watch.html?trace')
   await page.locator('#review').waitFor({timeout:5000})
   assert.equal(await page.textContent('#epoch'), '0 / 60')
+  assert.ok(parseFloat(await page.textContent('#rate')) > 0)
   await page.dispatchEvent('#pause', 'click')
   await page.dispatchEvent('#latest', 'click')
   assert.equal(await page.textContent('#state'), 'PAUSED')

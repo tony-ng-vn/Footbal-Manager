@@ -1,6 +1,7 @@
 import { drawPossession } from './possession-canvas.ts'
 import { completeBatches, showMath, type Batch } from './update-view.ts'
 import { fit, type Update } from './browser-fit.ts'
+import samples from './browser-samples.ts'
 import { passStart, passOptions } from './pass-scenarios.ts'
 import { recordPossession, possession, type Sample } from './possession.ts'
 import { passInput, predict, reflect, choose, timings, type Network } from './pass-model.ts'
@@ -435,7 +436,8 @@ if(cloud){
       }
     }catch{state('OFFLINE')}
   })
-}else train()
+}else if(import.meta.env.DEV) samples.restore().then(train)
+else train()
 
 function train(){
   if(paused){
