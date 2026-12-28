@@ -9,7 +9,7 @@ import { parseAthlete, restoreAthlete } from '../src/body/athlete-data.ts'
 import { Animator, makeClips } from '../src/body/animation.ts'
 import { contacts, leftFooted, type MatchPose } from '../src/body/contacts.ts'
 import { initialWorld } from '../src/body/controller.ts'
-import { ready, simplify } from '../src/body/detail.ts'
+import { loadSimplifier, simplify } from '../src/body/detail.ts'
 import { motionChecksum, motionHeader } from '../src/body/motion-data.ts'
 import { parseMovements } from '../src/body/movement.ts'
 import { createSkeleton } from '../src/body/rig.ts'
@@ -56,6 +56,7 @@ test('the fitted player survives a slow download and time in a hidden tab', asyn
 })
 
 test('the smaller match download restores every clip and both fitted meshes', async () => {
+  const reduce = await loadSimplifier()
   const packed = await packAthlete(exported)
   assert(packed.length < exported.length)
   const source = await athlete
@@ -66,8 +67,8 @@ test('the smaller match download restores every clip and both fitted meshes', as
   for (const hair of ['Crop', 'Sweep'] as const) {
     const original = source.geometry(hair), restored = decoded.geometry(hair)
     for (const detail of ['close','middle','tactical'] as const) {
-      const a = simplify(original,detail)
-      const b = simplify(restored,detail,detail==='close' ? undefined : decoded.levels[hair][detail])
+      const a = simplify(original,detail,reduce)
+      const b = simplify(restored,detail,undefined,detail==='close' ? undefined : decoded.levels[hair][detail])
       assert.deepEqual(b.index!.array, a.index!.array)
       for (const [name, attr] of Object.entries(a.attributes))
         assert.deepEqual(b.attributes[name].array, attr.array, hair + ' ' + detail + ' ' + name)
@@ -148,11 +149,11 @@ test('older packed takes store both feet independently', () => {
 
 test('the fitted skin keeps its four weights and both variants at match detail levels',async()=>{
   const {geometry} = await athlete
-  await ready
+  const reduce = await loadSimplifier()
   for (const haircut of ['Crop','Sweep'] as const) {
     const source = geometry(haircut)
     for (const detail of ['close','middle','tactical'] as const) {
-      const mesh = simplify(source,detail)
+      const mesh = simplify(source,detail,reduce)
       assert(mesh.index!.count/3 <= {close:12000,middle:6000,tactical:2300}[detail])
       const {skinIndex,skinWeight,position} = mesh.attributes
       for (let i=0;i<position.count;i++) {

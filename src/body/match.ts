@@ -9,7 +9,7 @@ import { Animator, makeClips } from './animation.ts'
 import { gait, initialWorld, sampleBoots, wrap } from './controller.ts'
 import { loadAthlete } from './athlete.ts'
 import { performances } from './techniques.ts'
-import { ready } from './detail.ts'
+import { optionalSimplifier } from './detail.ts'
 import { Wardrobe, kits, type Colours, type Look } from './footballer.ts'
 import { actions, loadMovements, type Movements } from './movement.ts'
 
@@ -109,11 +109,20 @@ export async function matchPlayers(colours?: MatchKits) {
   const [motion,athlete] = await Promise.all([loadMovements(),loadAthlete().catch(error=>{
     console.warn('Using the procedural footballer',error)
     return undefined
-  }),ready])
+  })])
   const clips = makeClips(motion)
   const mirrored = leftFooted(motion)
   const [leftKick] = makeClips(mirrored,['Kick'])
   const wardrobe = new Wardrobe(athlete?.geometry,athlete?.levels)
+  if (!athlete?.levels) {
+    // Do not let a stalled optional import hold up a match on the fallback model.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    wardrobe.reduce = await Promise.race([
+      optionalSimplifier(),
+      new Promise<undefined>(resolve=>{ timer = setTimeout(()=>resolve(undefined),1500) }),
+    ])
+    clearTimeout(timer)
+  }
   const library = athlete?.library
   const group = new Group()
   let firstTick = 0
