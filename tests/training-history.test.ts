@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { hash } from 'node:crypto'
 import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { createHistoryRange } from '../tools/history-range.ts'
@@ -303,6 +304,15 @@ test('only identical history requests share a serialized reply', t => {
     const bytes = Buffer.from(text)
     assert.equal(history(bytes, range, revision), createHistoryRange()(bytes, range, revision))
   }
+})
+
+test('a malformed replacement matching the previous fingerprint must still fail parsing', () => {
+  const history = createHistoryRange()
+  const snapshots = [{ epoch: 0 }, { epoch: 1, hits: '0'.repeat(1024 * 1024) }]
+  const file = Buffer.from(JSON.stringify({ id: 'trial', snapshots }))
+  assert.ok(history(file, '0-0'))
+  const replacement = Buffer.from(hash('sha256', file, 'base64url'))
+  assert.throws(() => history(replacement, '0-0'), SyntaxError)
 })
 
 test('large histories reuse small replies before decoding and detect same-size corrections', t => {

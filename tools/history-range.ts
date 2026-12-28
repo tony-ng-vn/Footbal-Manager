@@ -21,7 +21,7 @@ function sameJson(a: Json, b: Json): boolean {
 }
 
 const limit = 1024 * 1024
-type Reply = { key: string, range: string, prefix?: string, body: string }
+type Reply = { fileSize: number, key: string, range: string, prefix?: string, body: string }
 
 // Keep one verified prefix per feed and at most 1 MiB of request and reply text.
 export function createHistoryRange() {
@@ -33,7 +33,9 @@ export function createHistoryRange() {
     const text = file.length <= limit ? file.toString() : undefined
     let fingerprint: string | undefined
     const key = () => text ?? (fingerprint ??= hash('sha256', file, 'base64url'))
-    if (reply?.range === range && reply.prefix === prefix && reply.key === key()) return reply.body
+    // Equal sizes also ensure a literal file cannot match a large file's fingerprint.
+    if (reply?.range === range && reply.prefix === prefix && reply.fileSize === file.length &&
+        reply.key === key()) return reply.body
 
     const match = range.match(/^(\d{1,10})-(\d{1,10})$/)
     if (!match) return null
@@ -59,7 +61,7 @@ export function createHistoryRange() {
       ? { rows: snapshots.slice(0, through + 1), digest } : undefined
     const bytes = range.length + Buffer.byteLength(prefix ?? '') + Buffer.byteLength(body)
     reply = bytes < limit && bytes + Buffer.byteLength(key()) <= limit
-      ? { key: key(), range, prefix, body } : undefined
+      ? { fileSize: file.length, key: key(), range, prefix, body } : undefined
     return body
   }
 }
