@@ -5,13 +5,22 @@ import type { Rng } from './rng.ts'
 export type Layer = { w: number[][], b: number[] }
 export type Mlp = { layers: Layer[], activation?: 'tanh' | 'relu' }
 
+function finiteWeights(w: number[][], b: number[]) {
+  // Preserve native errors for malformed containers that passed the shape check.
+  if (!Array.isArray(w) || !Array.isArray(b)) return [...b, ...w.flat()].every(Number.isFinite)
+  // Spread visits missing biases as undefined. Flat skips holes at both
+  // levels and treats a non-array row as a single value.
+  for (const bias of b) if (!Number.isFinite(bias)) return false
+  return w.every(row => Array.isArray(row) ? row.every(Number.isFinite) : Number.isFinite(row))
+}
+
 export function check(net: Mlp, inputs?: number, outputs?: number) {
   if (!net?.layers?.length) throw new RangeError('Expected at least one layer')
   let width = inputs ?? net.layers[0].w[0]?.length
   for (const { w, b } of net.layers) {
     if (w.length !== b.length || !w.length || w.some(row => row.length !== width))
       throw new RangeError('Inconsistent layer shape')
-    if (![...b, ...w.flat()].every(Number.isFinite)) throw new RangeError('Non-finite weight')
+    if (!finiteWeights(w, b)) throw new RangeError('Non-finite weight')
     width = w.length
   }
   if (outputs !== undefined && width !== outputs) throw new RangeError(`Expected ${outputs} outputs, found ${width}`)

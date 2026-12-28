@@ -8,7 +8,7 @@ import { match, reference } from '../../../src/eleven/match.ts'
 import { play11, play3 } from './arena.ts'
 import { runJob, type Job } from './jobs.ts'
 import { fitElo } from './ladder.ts'
-import { categorical, forward, gaussian } from './mlp.ts'
+import { categorical, check, forward, gaussian } from './mlp.ts'
 import { fingerprint, Pool, runJobs } from './pool.ts'
 import { makeRng } from './rng.ts'
 import { assertOwned, experiments, owner, range, seeds, seedRecord } from './seeds.ts'
@@ -123,6 +123,28 @@ test('only identical local cache requests share a failure and a new batch can re
   await assert.rejects(pool.run(pair), /test worker failed/)
   await assert.rejects(pool.run(pair.map(j => ({ ...j, frames: true })), { cache: true }), /test worker failed/)
   assert.equal(worker.mock.callCount(), 7)
+})
+
+test('network checks preserve sparse weights but visit every bias and recheck edits', () => {
+  const layer = { w: [[-0], new Array<number>(1)], b: [0, -0] }
+  const model = { layers: [layer] }
+  assert.equal(check(model, 1, 2), model)
+  assert.ok(Object.is(layer.w[0][0], -0) && Object.is(layer.b[1], -0))
+  layer.w[1][0] = Infinity
+  assert.throws(() => check(model), /Non-finite weight/)
+  delete layer.w[1]
+  assert.equal(check(model), model)
+  delete layer.b[1]
+  assert.throws(() => check(model), /Non-finite weight/)
+})
+
+test('network checks preserve error order for bad shapes, rows and matrices', () => {
+  const layer = { w: [[NaN], [1, 2]], b: [0, 0] }
+  assert.throws(() => check({ layers: [layer] }), /Inconsistent layer shape/)
+  const row = { length: 1, 0: 42 } as unknown as number[]
+  assert.throws(() => check({ layers: [{ w: [row], b: [0] }] }, 1, 2), /Non-finite weight/)
+  const matrix = new Float64Array([1]) as unknown as number[][]
+  assert.throws(() => check({ layers: [{ w: matrix, b: [0] }] }), TypeError)
 })
 
 test('sampling heads report the log-probability of what they drew', () => {
