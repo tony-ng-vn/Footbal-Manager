@@ -41,6 +41,24 @@ async function monitorFile(path: string, req: IncomingMessage) {
   return historyRange(file, range, prefix) ?? 'null'
 }
 
+let lastGzip: { body: Buffer | string, f32: boolean, encoded: Buffer, packed: boolean } | undefined
+
+async function gzipMonitor(body: Buffer | string, size: number, f32: boolean) {
+  // Compare the fresh file or validated range. A run can replace an epoch in place.
+  if (lastGzip?.f32 === f32 && (lastGzip.body === body ||
+      Buffer.isBuffer(body) && Buffer.isBuffer(lastGzip.body) && body.equals(lastGzip.body))) return lastGzip
+
+  const packed = f32 && Buffer.isBuffer(body) ? packUpdate(body) : undefined
+  const encoded = await compress(packed ?? body, { level: 1 }).catch(() => undefined)
+  if (!encoded || encoded.length >= size) return
+
+  // Keep just one completed response. Count backing buffers and allow two bytes per string character.
+  const reply = { body, f32, encoded, packed: packed !== undefined }
+  const retained = typeof body === 'string' ? 2 * body.length : body.buffer.byteLength
+  if (retained + encoded.buffer.byteLength <= 2 * 1024 * 1024) lastGzip = reply
+  return reply
+}
+
 async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader('Content-Type', 'application/json')
@@ -54,14 +72,12 @@ async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
     const update = path?.startsWith(watchUpdates)
     if (update) res.appendHeader('Vary', 'X-Watch-Update')
     if (acceptsGzip(req.headers['accept-encoding'])) {
-      const packed = update && req.headers['x-watch-update'] === 'f32' && Buffer.isBuffer(body)
-        ? packUpdate(body) : undefined
-      const encoded = await compress(packed ?? body, { level: 1 }).catch(() => undefined)
+      const reply = await gzipMonitor(body, size, !!update && req.headers['x-watch-update'] === 'f32')
       if (res.destroyed) return
-      if (encoded && encoded.length < size) {
-        if (packed) res.setHeader('X-Watch-Update', 'f32')
+      if (reply) {
+        if (reply.packed) res.setHeader('X-Watch-Update', 'f32')
         res.setHeader('Content-Encoding', 'gzip')
-        return res.end(encoded)
+        return res.end(reply.encoded)
       }
     }
   }
