@@ -67,29 +67,64 @@ function footprint(side: Side) {
       samples.set([v.getX(i)-x,v.getY(i)-y,v.getZ(i)-z,
         v.getX(i)-tx,v.getY(i)-ty,v.getZ(i)-tz,weight],index*7)
     }
-    cached = {samples,rigidEnd:rigid*7}
+    cached = {samples,rigid:layers(samples,0,rigid*7),blended:layers(samples,rigid*7,samples.length)}
     footprints.set(side,cached)
   }
   return cached
 }
 
+type Layer = { indices: number[], min: Float32Array, max: Float32Array }
+const footprints = new Map<Side,{samples:Float32Array,rigid:Layer[],blended:Layer[]}>()
+
+// Visit the studs first on an upright boot. The centimetre bands only group
+// nearby samples. Bounds use the actual offsets, including on a rolled boot.
+function layers(samples: Float32Array, start: number, end: number) {
+  const bands = new Map<number,Layer>()
+  for (let i=start; i<end; i+=7) {
+    const band = Math.round(samples[i+1]*100)
+    let layer = bands.get(band)
+    if (!layer) {
+      layer = {indices:[],min:samples.slice(i,i+7),max:samples.slice(i,i+7)}
+      bands.set(band,layer)
+    }
+    layer.indices.push(i)
+    for (let j=0; j<7; j++) {
+      layer.min[j] = Math.min(layer.min[j],samples[i+j])
+      layer.max[j] = Math.max(layer.max[j],samples[i+j])
+    }
+  }
+  return [...bands.values()].sort((a,b)=>a.min[1]-b.min[1])
+}
+
+// Project the lowest box corner in the same arithmetic order as a vertex.
+// Swapping the corners gives the upper bound.
+function bound(m: number[], min: Float32Array, max: Float32Array, i: number) {
+  return m[1]*(m[1]<0?max:min)[i]+m[5]*(m[5]<0?max:min)[i+1]+m[9]*(m[9]<0?max:min)[i+2]+m[13]
+}
+
 export function soleHeight(side: Side, foot: Bone, toe: Bone) {
-  const {samples,rigidEnd} = footprint(side)
+  const {samples,rigid,blended} = footprint(side)
   const f = foot.matrixWorld.elements, t = toe.matrixWorld.elements
   let low = Infinity
-  for (let i=0; i<rigidEnd; i+=7) {
-    low = Math.min(low,f[1]*samples[i]+f[5]*samples[i+1]+f[9]*samples[i+2]+f[13])
+  for (const {indices,min,max} of rigid) {
+    if (bound(f,min,max,0)>low) continue
+    for (const i of indices) {
+      low = Math.min(low,f[1]*samples[i]+f[5]*samples[i+1]+f[9]*samples[i+2]+f[13])
+    }
   }
-  // Keep the original blend even at weight one to preserve rounding.
-  for (let i=rigidEnd; i<samples.length; i+=7) {
-    const h = f[1]*samples[i]+f[5]*samples[i+1]+f[9]*samples[i+2]+f[13]
-    const k = t[1]*samples[i+3]+t[5]*samples[i+4]+t[9]*samples[i+5]+t[13]
-    low = Math.min(low,h+(k-h)*samples[i+6])
+  for (const {indices,min,max} of blended) {
+    // Bound h + (k - h) * weight directly, even for weight one. A negative
+    // difference is smallest at the largest weight. Keep ties for signed zero.
+    const delta = bound(t,min,max,3)-bound(f,max,min,0)
+    if (bound(f,min,max,0)+delta*(delta<0?max[6]:min[6])>low) continue
+    for (const i of indices) {
+      const h = f[1]*samples[i]+f[5]*samples[i+1]+f[9]*samples[i+2]+f[13]
+      const k = t[1]*samples[i+3]+t[5]*samples[i+4]+t[9]*samples[i+5]+t[13]
+      low = Math.min(low,h+(k-h)*samples[i+6])
+    }
   }
   return low
 }
-
-const footprints = new Map<Side,{samples:Float32Array,rigidEnd:number}>()
 
 function studsAndUpper(side: Side) {
   return footprint(side).samples
