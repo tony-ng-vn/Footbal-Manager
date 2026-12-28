@@ -81,4 +81,24 @@ main{max-width:min(1180px,112vh)}
 <div><small>Passes completed across all plays</small><strong id="rate">—</strong></div>
 <canvas id="curve" width="640" height="120" aria-label="Validation reception over time"></canvas>
 <div><small>Average prediction loss</small><strong id="loss">—</strong></div></footer><div id="finish"></div>
-</main><script type="module" src="/src/watch.ts"></script></body></html>
+</main>
+<script>
+// The header is interactive while the training module is still downloading.
+{
+  const el=id=>document.getElementById(id)
+  const pause=el('pause')
+  if(location.protocol!=='file:' && new URLSearchParams(location.search).get('cloud')==='1'){
+    el('source').value='cloud'
+    el('again').hidden=pause.hidden=el('trace').hidden=true
+  }
+  el('source').onchange=event=>location.search=event.target.value==='cloud'?'?cloud=1':''
+  el('again').onclick=()=>location.reload()
+  pause.onclick=()=>{
+    const paused=pause.toggleAttribute('data-paused')
+    pause.textContent=paused?'\u25b6':'II'
+    pause.setAttribute('aria-label',paused?'Resume training':'Pause training')
+    el('state').textContent=paused?'PAUSED':'STARTING'
+  }
+}
+</script>
+<script type="module" src="/src/watch.ts"></script></body></html>
