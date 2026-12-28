@@ -45,10 +45,43 @@ export async function loadSimplifier() {
 
 export type Simplifier = Awaited<ReturnType<typeof loadSimplifier>>
 
-export async function optionalSimplifier() {
-  if (typeof WebAssembly !== 'object') return
+// Chrome also reports HTTP errors and script policy blocks as import
+// TypeErrors. Require a fresh, same-origin request with no HTTP response.
+function interrupted(error: unknown, started: number) {
+  if (!(error instanceof TypeError) || globalThis.navigator?.onLine === false) return false
+  const url = /^Failed to fetch dynamically imported module: (https?:\/\/.+)$/.exec(error.message)?.[1]
+  if (!url || !url.startsWith(location.origin+'/')) return false
+  const entries = performance.getEntriesByName(url,'resource') as PerformanceResourceTiming[]
+  const entry = entries.at(-1)
+  return entry && entry.initiatorType==='script' && entry.startTime>=started &&
+    entry.duration>0 && entry.responseStatus===0
+}
+
+// Body Lab can redraw later. A match needs its fallback in time for kickoff.
+async function attempt(wait?: number) {
+  if (wait===undefined) return loadSimplifier()
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    return await loadSimplifier()
+    return await Promise.race([
+      loadSimplifier(),
+      new Promise<undefined>(resolve=>{ timer = setTimeout(()=>resolve(undefined),wait) }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export async function optionalSimplifier(wait?: number) {
+  if (typeof WebAssembly !== 'object') return
+  const started = performance.now()
+  try {
+    return await attempt(wait).catch(error=>{
+      if (!interrupted(error,started)) throw error
+      if (wait===undefined) return loadSimplifier()
+      // As with the optional athlete download, allow only a fast replacement.
+      const remaining = wait-(performance.now()-started)
+      if (remaining>0) return attempt(Math.min(50,remaining))
+    })
   } catch (error) {
     console.warn('Using full player meshes',error)
   }

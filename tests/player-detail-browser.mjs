@@ -23,10 +23,11 @@ await withBrowser(async page=>{
       return counts.sort((a,b)=>a-b)
     }
   })
-  async function open(path, {policy=false, unpacked=false, stall=false}={}) {
+  async function open(path, {policy=false, unpacked=false, stall=false, cuts=0}={}) {
     let chunks = 0
     await page.route('**/assets/simplifier-*.js',route=>{
       chunks++
+      if (chunks<=cuts) return route.abort('aborted')
       if (!stall) return route.continue()
     })
     if (policy) await page.route('**/*.html*',async route=>{
@@ -39,9 +40,9 @@ await withBrowser(async page=>{
     await page.goto(path,{waitUntil:'commit'})
     await page.waitForFunction(()=>window.renderer?.info.render.frame>0,undefined,{timeout:10000})
     const meshes = () => page.evaluate(()=>window.triangles())
-    const close = async expected=>{
-      assert.equal(chunks,expected)
-      assert.equal(await page.evaluate(()=>window.compilations),stall ? 0 : expected)
+    const close = async (requests,compilations=requests)=>{
+      assert.equal(chunks,requests)
+      assert.equal(await page.evaluate(()=>window.compilations),compilations)
       await page.unrouteAll()
     }
     return {page,meshes,close}
@@ -57,13 +58,19 @@ await withBrowser(async page=>{
   const legacy = await open(path,{unpacked:true})
   assert.deepEqual(await legacy.meshes(),triangles)
   await legacy.close(1)
+  const recovered = await open(path,{unpacked:true,cuts:1})
+  assert.deepEqual(await recovered.meshes(),triangles)
+  await recovered.close(2,1)
+  const outage = await open(path,{unpacked:true,cuts:2})
+  assert((await outage.meshes()).every(n=>n>6000))
+  await outage.close(2,0)
   const stalled = await open(path,{unpacked:true,stall:true})
   assert((await stalled.meshes()).every(n=>n>6000))
-  await stalled.close(1)
+  await stalled.close(1,0)
 
   // A paused lab needs one redraw when the optional chunk becomes available.
-  for (const policy of [false,true]) {
-    const {page,meshes,close} = await open('/body.html',{policy})
+  for (const options of [{},{policy:true},{cuts:1}]) {
+    const {page,meshes,close} = await open('/body.html',options)
     assert.equal(await page.evaluate(()=>window.compilations),0)
     await page.evaluate(()=>{
       document.querySelector('#players button:last-child').click()
@@ -73,8 +80,8 @@ await withBrowser(async page=>{
       const counts = window.triangles()
       return counts.length===22 && window.compilations===1 &&
         counts.every(n=>blocked ? n>6000 : n<=2300)
-    },policy,{timeout:10000})
+    },options.policy,{timeout:10000})
     assert.equal((await meshes()).length,22)
-    await close(1)
+    await close(options.cuts ? 2 : 1,1)
   }
 },undefined,{previewMode:'production'})
