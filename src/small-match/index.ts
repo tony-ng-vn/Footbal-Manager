@@ -13,7 +13,7 @@ function run(seed: number, seconds: number, { attention }: Options, record?: (be
   const look: Attention | undefined = attention && record
     ? (view, action) => attention(structuredClone(view), action)
     : attention
-  const brain = makeBrain(support, { attention: look, record })
+  const brain = makeBrain(support, { attention: look }, record)
   return simulate({ seed, seconds, brains: [brain, brain], motor })
 }
 
