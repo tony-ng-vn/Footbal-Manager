@@ -99,13 +99,22 @@ function decide({ self, others, position: ball, velocity, justTouched }: Observa
   return { action: pass ? 'pass' : 'collect', target: shift(ball, bearing, -.5), facing: pass ? aim : bearing }
 }
 
+function movementRate(dx: number, dy: number, run: boolean) {
+  const rate = run ? 1 : 4
+  // Twice the sum of magnitudes leaves rounding room. If even this
+  // distance fits both limits, the exact norm cannot reduce the rate.
+  const bound = 2 * (Math.abs(dx) + Math.abs(dy))
+  if (bound * rate < MAX_SPEED && (run || bound * rate * rate < 2 * ACCEL)) return rate
+  const d = Math.hypot(dx, dy)
+  return d ? Math.min(MAX_SPEED / d, run ? rate : Math.min(rate, Math.sqrt(2 * ACCEL / d))) : 0
+}
+
 function move(p: Runner, intent: Intent) {
   // Continue a prior run at its requested velocity. Otherwise brake to
   // arrive at a destination. Speed, acceleration and turn limits are shared.
   const dx = intent.action === 'run' ? intent.vx : intent.target.x - p.x
   const dy = intent.action === 'run' ? intent.vy : intent.target.y - p.y
-  const d = Math.hypot(dx, dy)
-  const rate = d ? Math.min(MAX_SPEED / d, intent.action === 'run' ? 1 : Math.min(4, Math.sqrt(2 * ACCEL / d))) : 0
+  const rate = movementRate(dx, dy, intent.action === 'run')
   accelerate(p, dx * rate, dy * rate)
   p.x += p.vx * DT
   p.y += p.vy * DT
