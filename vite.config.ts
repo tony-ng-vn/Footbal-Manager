@@ -36,7 +36,7 @@ async function monitorFile(path: string, req: IncomingMessage) {
   const prefix = req.headers['x-training-prefix']
   if (typeof range !== 'string' || Array.isArray(prefix)) return 'null'
   const historyRange = path === watchSteps ? watchHistory : timingHistory
-  return historyRange(file.toString(), range, prefix) ?? 'null'
+  return historyRange(file, range, prefix) ?? 'null'
 }
 
 async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
