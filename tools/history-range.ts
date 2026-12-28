@@ -1,4 +1,4 @@
-import { createHash, type Hash } from 'node:crypto'
+import { createHash, hash, type Hash } from 'node:crypto'
 
 // Both values come from JSON.parse. Keep object key order because the
 // revision hashes JSON.stringify output, including nested weight arrays.
@@ -21,20 +21,24 @@ function sameJson(a: Json, b: Json): boolean {
 }
 
 const limit = 1024 * 1024
-type Reply = { file: string, range: string, prefix?: string, body: string }
+type Reply = { key: string, range: string, prefix?: string, body: string }
 
 // Keep one verified prefix per feed and at most 1 MiB of request and reply text.
 export function createHistoryRange() {
-  let previous: { rows: Json[], digest: Hash, reply?: Reply } | undefined
-  return function historyRange(file: string, range: string, prefix?: string) {
-    // Each reader still reads the file. Even a same-size correction must miss.
-    const reply = previous?.reply
-    if (reply?.range === range && reply.prefix === prefix && reply.file === file) return reply.body
+  let previous: { rows: Json[], digest: Hash } | undefined
+  let reply: Reply | undefined
+  return function historyRange(file: Buffer, range: string, prefix?: string) {
+    // Each reader still reads the file. For large histories, hash the fresh
+    // bytes only when comparing a reply or saving one that fits.
+    const text = file.length <= limit ? file.toString() : undefined
+    let fingerprint: string | undefined
+    const key = () => text ?? (fingerprint ??= hash('sha256', file, 'base64url'))
+    if (reply?.range === range && reply.prefix === prefix && reply.key === key()) return reply.body
 
     const match = range.match(/^(\d{1,10})-(\d{1,10})$/)
     if (!match) return null
     const from = Number(match[1]), through = Number(match[2])
-    const { id, snapshots } = JSON.parse(file)
+    const { id, snapshots } = JSON.parse(text ?? file.toString())
     if (!Array.isArray(snapshots) || from > through || through >= snapshots.length) return null
 
     const cached = previous?.rows.length === from && previous.rows.every((row, i) => sameJson(row, snapshots[i]))
@@ -51,11 +55,11 @@ export function createHistoryRange() {
       id, from: replace ? undefined : from, revision: digest.copy().digest('base64url'),
       snapshots: snapshots.slice(replace ? 0 : from, through + 1),
     })
-    const size = Buffer.byteLength(file)
-    previous = size <= limit ? { rows: snapshots.slice(0, through + 1), digest } : undefined
-    if (previous && size + range.length + Buffer.byteLength(prefix ?? '') + Buffer.byteLength(body) <= limit) {
-      previous.reply = { file, range, prefix, body }
-    }
+    previous = text !== undefined && Buffer.byteLength(text) <= limit
+      ? { rows: snapshots.slice(0, through + 1), digest } : undefined
+    const bytes = range.length + Buffer.byteLength(prefix ?? '') + Buffer.byteLength(body)
+    reply = bytes < limit && bytes + Buffer.byteLength(key()) <= limit
+      ? { key: key(), range, prefix, body } : undefined
     return body
   }
 }

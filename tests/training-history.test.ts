@@ -252,7 +252,7 @@ test('an append verifies the whole accepted prefix, even when only an early row 
   const ranges: number[] = []
   t.mock.method(globalThis, 'fetch', async (_: string, options: RequestInit) => {
     const headers = new Headers(options.headers)
-    const data = historyRange(JSON.stringify({ id: 'run', snapshots }),
+    const data = historyRange(Buffer.from(JSON.stringify({ id: 'run', snapshots })),
       headers.get('X-Training-Epochs')!, headers.get('X-Training-Prefix') ?? undefined)
     if (data) ranges.push(JSON.parse(data).snapshots.length)
     return new Response(data ?? 'null')
@@ -271,7 +271,7 @@ test('an append verifies the whole accepted prefix, even when only an early row 
 
 test('a warm reader and a cold reader agree after skipped epochs and nested edits', () => {
   const rows = [0, 1, 2, 3].map(epoch => ({ epoch, weights: { w: [[epoch, 1]] }, hits: '01' }))
-  const file = () => JSON.stringify({ id: 'run', snapshots: rows })
+  const file = () => Buffer.from(JSON.stringify({ id: 'run', snapshots: rows }))
   const warm = createHistoryRange()
   const prefix = JSON.parse(warm(file(), '0-1')!).revision
   const append = () => {
@@ -288,10 +288,10 @@ test('a warm reader and a cold reader agree after skipped epochs and nested edit
 test('only identical history requests share a serialized reply', t => {
   const history = createHistoryRange()
   const file = '{"id":"run","snapshots":[{"epoch":0,"score":1},{"epoch":1}]}'
-  const prefix = JSON.parse(history(file, '0-0')!).revision
-  const append = history(file, '1-1', prefix)
+  const prefix = JSON.parse(history(Buffer.from(file), '0-0')!).revision
+  const append = history(Buffer.from(file), '1-1', prefix)
   const parse = t.mock.method(JSON, 'parse')
-  assert.equal(history(file, '1-1', prefix), append)
+  assert.equal(history(Buffer.from(file), '1-1', prefix), append)
   assert.equal(parse.mock.callCount(), 0)
   parse.mock.restore()
 
@@ -300,6 +300,28 @@ test('only identical history requests share a serialized reply', t => {
     [file, '1-1', 'unknown'], [file, '1-1'], [file, '0-1'], [file, '1-1', prefix],
     [corrected, '1-1', prefix], [corrected.replace('"epoch":0', '"epoch":9'), '1-1', prefix],
   ]) {
-    assert.equal(history(text, range, revision), createHistoryRange()(text, range, revision))
+    const bytes = Buffer.from(text)
+    assert.equal(history(bytes, range, revision), createHistoryRange()(bytes, range, revision))
   }
+})
+
+test('large histories reuse small replies before decoding and detect same-size corrections', t => {
+  const history = createHistoryRange()
+  const snapshots = [{ epoch: 0, hits: '0'.repeat(1024 * 1024) }, { epoch: 1, hits: '1' }]
+  const file = () => Buffer.from(JSON.stringify({ id: 'run', snapshots }))
+  const prefix = JSON.parse(history(file(), '0-0')!).revision
+  const append = history(file(), '1-1', prefix)
+  assert.deepEqual(JSON.parse(append!).snapshots, [snapshots[1]])
+
+  const next = file()
+  const decode = t.mock.method(next, 'toString')
+  assert.equal(history(next, '1-1', prefix), append)
+  assert.equal(decode.mock.callCount(), 0)
+  snapshots[0].hits = '1' + snapshots[0].hits.slice(1)
+  const corrected = file()
+  assert.deepEqual(JSON.parse(history(corrected, '1-1', prefix)!).snapshots, snapshots)
+  // A replacement containing the complete history exceeds the reply budget.
+  const repeat = t.mock.method(corrected, 'toString')
+  history(corrected, '1-1', prefix)
+  assert.equal(repeat.mock.callCount(), 1)
 })
