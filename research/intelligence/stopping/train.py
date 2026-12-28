@@ -107,7 +107,7 @@ class StepWriter:
         self.prefix = bytearray('{"id":' + compact(run_id) + ',"snapshots":[', "ascii")
         self.count = 0
 
-    def publish(self, history):
+    def publish(self, history, *, tmp=None):
         # The first announcement includes all snapshots restored from state.pt.
         while self.count < len(history):
             encoded = compact(history[self.count]).encode("ascii")
@@ -115,7 +115,8 @@ class StepWriter:
                 self.prefix.extend(b",")
             self.prefix.extend(encoded)
             self.count += 1
-        tmp = self.path.with_suffix(".tmp")
+        if tmp is None:
+            tmp = self.path.with_suffix(".tmp")
         with tmp.open("wb") as stream:
             stream.write(self.prefix)
             stream.write(b"]}\n")

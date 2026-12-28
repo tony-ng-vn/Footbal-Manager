@@ -63,6 +63,13 @@ def fit(args, config, seed, train, valid):
     metrics, weights = state["metrics"], state["weights"]
     snapshots = []
     batches = []
+    if args.live:
+        if __package__:
+            from .stopping.train import StepWriter
+        else:
+            from stopping.train import StepWriter
+        live = Path("artifacts/intelligence/live.json")
+        steps = StepWriter(live.with_name("steps.json"), args.run_id)
 
     @torch.no_grad()
     def validation_state():
@@ -91,22 +98,19 @@ def fit(args, config, seed, train, valid):
     def publish(score):
         if not args.live:
             return
-        path = Path("artifacts/intelligence/live.json")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(f".{args.run_id}.tmp")
+        live.parent.mkdir(parents=True, exist_ok=True)
+        tmp = live.with_suffix(f".{args.run_id}.tmp")
         rates = state.setdefault("rates", [])
         rates.append(score["reception"])
         snapshots.append(dict(**score, **validation_state()))
         if batches:
             write(tmp, dict(id=args.run_id, lr=args.lr, batches=batches))
-            tmp.replace(path.with_name(f"updates-{score['epoch']}.json"))
+            tmp.replace(live.with_name(f"updates-{score['epoch']}.json"))
             batches.clear()
-        history = path.with_name("steps.json")
-        write(tmp, dict(id=args.run_id, snapshots=snapshots))
-        tmp.replace(history)
+        steps.publish(snapshots, tmp=tmp)
         write(tmp, dict(**score, weights=export(model), total=args.epochs,
                         rates=rates, id=args.run_id, time=int(time()*1000)))
-        tmp.replace(path)
+        tmp.replace(live)
         if score["epoch"] < args.epochs:
             sleep(args.interval)  # Allow a full pass to play between checkpoints.
 
