@@ -78,7 +78,19 @@ test('large Watch updates and training histories negotiate gzip and preserve the
     assert.match(response.headers.get('Vary')!, /X-Watch-Update/i)
     return response
   })
-  assert.deepEqual((await readUpdate(4, new AbortController().signal, { open: true })).data, JSON.parse(raw))
+  const read = async () => (await readUpdate(4, new AbortController().signal, { open: true })).data
+  assert.deepEqual(await read(), JSON.parse(raw))
+  assert.deepEqual(await read(), JSON.parse(raw))
+  assert.equal(await download('/updates/4', 'identity', false, optIn), raw)
+  assert.equal(await download('/updates/4', 'gzip', true), raw)
+
+  // The same epoch can be republished without changing the file size.
+  const replacement = raw.replace('"lr":0.01', '"lr":0.02')
+  await writeFile(file, replacement)
+  assert.equal(await download('/updates/4', 'gzip', true), replacement)
+  const [updated, plain] = await Promise.all([read(), download('/updates/4', 'gzip', true)])
+  assert.deepEqual(updated, JSON.parse(replacement))
+  assert.equal(plain, replacement)
 
   for (const fallback of [raw.slice(0, -1), raw.replace('"b2":[3]', '"b2":[0.1]'),
     raw.replace('"loss":0.1', '"loss":-0'), raw.replace('"m":[', '"m":[null,')]) {
@@ -91,12 +103,17 @@ test('large Watch updates and training histories negotiate gzip and preserve the
     const range = { 'X-Training-Epochs': '0-0' }
     const first = await download(path, 'gzip;q=0, *', false, range)
     assert.equal(await download(path, 'gzip', true, range), first)
+    assert.equal(await download(path, 'gzip', true, range), first)
     const { revision } = JSON.parse(first)
     assert.equal(typeof revision, 'string')
     const append = await download(path, 'gzip', false, {
       'X-Training-Epochs': '1-1', 'X-Training-Prefix': revision,
     })
     assert.deepEqual(JSON.parse(append).snapshots, [snapshots[1]])
+    const replaced = await download(path, 'gzip', true, {
+      'X-Training-Epochs': '1-1', 'X-Training-Prefix': 'stale',
+    })
+    assert.deepEqual(JSON.parse(replaced).snapshots, snapshots)
     assert.equal(await download(path, 'gzip', false, { 'X-Training-Epochs': '0-2' }), 'null')
   }
 })
