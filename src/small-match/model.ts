@@ -62,7 +62,22 @@ export const windup = (swing: number, body = physicalDefaults, action: Action = 
   body.prepare + Math.min(swing, swingLimit(body, action)) / body.swingAcceleration
 export type Team = Player['team']
 export type Point = { x: number, y: number }
-export const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
+
+// Keep V8's two-argument hypot rounding order without the general argument handling.
+function scaledLength(x: number, y: number) {
+  const ax = Math.abs(x), ay = Math.abs(y)
+  const scale = Math.max(ax, ay)
+  if (scale === 0) return 0
+  if (!Number.isFinite(scale)) return Math.hypot(x, y)
+  const ratio = Math.min(ax, ay) / scale
+  return scale * Math.sqrt(1 + ratio * ratio)
+}
+
+// Keep browsers on native hypot. Bun also exposes process but rounds hypot(3, 2) differently.
+export const length2D = typeof process !== 'undefined' && process.versions?.node &&
+  Math.hypot(3, 2) === scaledLength(3, 2) ? scaledLength : Math.hypot
+
+export const distance = (a: Point, b: Point) => length2D(b.x - a.x, b.y - a.y)
 export const between = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
 export const limit = (value: number, max: number) => Math.max(-max, Math.min(max, value))
 export const inside = (p: Point, pitch: Pitch, margin = .8) =>
@@ -81,7 +96,7 @@ export function inControlRange(p: Runner, { position, velocity }: Ball) {
 export function accelerate(p: Pick<Runner, 'vx' | 'vy' | 'physical'>, vx: number, vy: number) {
   const ax = vx - p.vx, ay = vy - p.vy
   const body = limits(p)
-  const delta = Math.hypot(ax, ay) || 1
+  const delta = length2D(ax, ay) || 1
   const along = (ax * p.vx + ay * p.vy) / delta
   const budget = body.acceleration * DT * (body.tapered ? propulsion(along, body.speed) : 1)
   const change = Math.min(1, budget / delta)

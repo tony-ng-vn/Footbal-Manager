@@ -1,7 +1,7 @@
 import type { Sample } from './ball.ts'
 import { sin, cos } from '../angles.ts'
 import { TICK_HZ } from '../../types.ts'
-import { outfieldRun, type Belief, type Point, type Runner, type Sight } from '../model.ts'
+import { length2D, outfieldRun, type Belief, type Point, type Runner, type Sight } from '../model.ts'
 
 type Motion = Point & { vx: number, vy: number }
 type Track<T> = { tick: number, seen: T }
@@ -78,7 +78,7 @@ export function makeSensor(memory: Partial<SensorMemory> = {}, peripheral = 0,
     const cutoff = viewCutoff(peripheral, Math.hypot(self.vx, self.vy))
     function visible(p: Point) {
       const x = p.x - self.x, y = p.y - self.y
-      const d = Math.hypot(x, y)
+      const d = length2D(x, y)
       if (x * fx + y * fy < cutoff * d) return false
       for (const q of others) {
         if (q === p) continue
