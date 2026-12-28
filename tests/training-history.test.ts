@@ -335,3 +335,72 @@ test('large histories reuse small replies before decoding and detect same-size c
   history(corrected, '1-1', prefix)
   assert.equal(repeat.mock.callCount(), 1)
 })
+
+test('StepWriter appends parse only new rows and keep the full revision across requests', t => {
+  for (const size of [8, 1024 * 1024]) {
+    const history = createHistoryRange()
+    const rows = [{ epoch: 0, hits: '1'.repeat(size) }, { epoch: 1 }, { epoch: 2 }, { epoch: 3 }]
+    const file = (count: number) => Buffer.from(JSON.stringify({ id: '12.3', snapshots: rows.slice(0, count) }) + '\n')
+    let prefix = JSON.parse(history(file(1), '0-0')!).revision
+    for (const [from, through] of [[1, 2], [3, 3]]) {
+      const bytes = file(through + 1)
+      const range = from + '-' + through
+      const expected = createHistoryRange()(Buffer.concat([Buffer.from(' '), bytes]), range, prefix)
+      const parse = t.mock.method(JSON, 'parse')
+      const actual = history(bytes, range, prefix)
+      assert.equal(history(bytes, range, prefix), actual)
+      parse.mock.restore()
+      const inputs = parse.mock.calls.map(call => call.arguments[0])
+      assert.deepEqual(inputs, [JSON.stringify(rows.slice(from, through + 1))])
+      assert.equal(actual, expected)
+      prefix = JSON.parse(actual!).revision
+    }
+  }
+})
+
+test('edited and ambiguous publications agree with a fresh full parse', () => {
+  const first = '{"id":"run","snapshots":[{"epoch":0,"hits":"a"}'
+  const next = first + ',{"epoch":1}'
+  const closing = ']}\n'
+  const original = Buffer.from(first + closing)
+  const revision = JSON.parse(createHistoryRange()(original, '0-0')!).revision
+  const malformed = Buffer.from(next + closing)
+  malformed[malformed.indexOf('"a"') + 1] = 0xff
+  for (const source of [
+    next.replace('"a"', '"b"') + closing, next.replace('run', 'new') + closing,
+    next.replace('0', '9') + closing, next.replace('1', '2') + closing,
+    next + '],"id":"new","extra":[' + closing,
+    next + '],"snapshots":[{"epoch":0},{"epoch":1,"hits":"b"}' + closing,
+    next + ',{"epoch":9}' + closing, next + ' ] } ', next + ']}', malformed, original,
+  ]) {
+    const history = createHistoryRange()
+    history(original, '0-0')
+    const file = Buffer.from(source)
+    // Leading whitespace forces the reference reader through ordinary JSON.parse.
+    const full = Buffer.concat([Buffer.from(' '), file])
+    assert.equal(history(file, '1-1', revision), createHistoryRange()(full, '1-1', revision))
+  }
+
+  const history = createHistoryRange()
+  history(original, '0-0')
+  for (const invalid of [first + ',' + closing, next, next + ',bad' + closing, next + closing + 'x']) {
+    assert.throws(() => history(Buffer.from(invalid), '1-1', revision), SyntaxError)
+  }
+  const file = Buffer.from(next + closing)
+  assert.deepEqual(JSON.parse(history(file, '1-1', 'unknown')!).snapshots, JSON.parse(file.toString()).snapshots)
+})
+
+test('a partial append cannot certify unread epochs or a rollback', () => {
+  const history = createHistoryRange()
+  const file = (epochs: number[]) => Buffer.from(JSON.stringify({
+    id: 'run', snapshots: epochs.map(epoch => ({ epoch })),
+  }) + '\n')
+  const first = history(file([0]), '0-0')!
+  const prefix = JSON.parse(first).revision
+  const partial = history(file([0, 1, 9]), '1-1', prefix)!
+  const revision = JSON.parse(partial).revision
+  assert.equal(history(file([0, 1, 9, 2]), '2-2', revision), null)
+  assert.equal(history(file([0]), '2-2', revision), null)
+  assert.equal(history(file([0]), '0-0'), first)
+  assert.equal(history(file([0, 1]), '1-1', prefix), partial)
+})
