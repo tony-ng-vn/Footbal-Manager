@@ -2,10 +2,29 @@
 export const header = 6
 const words = (a: Float32Array) => new Int32Array(a.buffer, a.byteOffset, a.length)
 const tagBytes = (count: number, stride: number) => Math.ceil(count * (stride - header) / 4)
-const padding = 2 // Read four bytes even when the last difference occupies only two.
+const padding = 3 // Read four bytes even when the last difference occupies only one.
 
-// Subtract Float32 bit patterns modulo 2^32, starting from zero in each packet.
-// Four two-bit tags per byte select a signed difference of 0, 2, 3 or 4 bytes.
+// Six 120 Hz steps move after each velocity update. A linear ramp from the
+// previous vx or vy to the current one gives weights 5 and 7. Freeze this
+// estimate in the packet format and correct its Float32 bits modulo 2^32.
+const rounded = new Float32Array(1), bits = words(rounded)
+function predict(poses: Float32Array, i: number, stride: number) {
+  const prev = i - stride
+  rounded[0] = poses[prev] + (5 * poses[prev + 3] + 7 * poses[i + 3]) / 240
+  return Number.isFinite(rounded[0]) ? bits[0] : 0
+}
+
+// Each two-bit tag selects the signed byte width for its field.
+// A player has x, y, facing, vx, vy, phase and gaze, in that order.
+const coordinates = [0, 1, 2, 4], other = [0, 2, 3, 4]
+const widths = [coordinates, coordinates, other, other, other, other, other]
+export const body = widths.length
+
+function fits(delta: number, length: number) {
+  const shift = (4 - length) * 8
+  return delta === (delta << shift >> shift)
+}
+
 export function packPoses(poses: Float32Array, count: number, stride: number) {
   const src = words(poses), headers = new Int32Array(count * header)
   const bytes = new Uint8Array(poses.byteLength - headers.byteLength)
@@ -14,13 +33,16 @@ export function packPoses(poses: Float32Array, count: number, stride: number) {
   for (let row = 0, i = 0, k = 0; row < count; row++) {
     for (let j = 0; j < header; j++) headers[row * header + j] = src[i++]
     for (let j = header; j < stride; j++, i++, k++) {
-      const delta = (src[i] - (row ? src[i - stride] : 0)) | 0
+      const field = k % body
+      const prior = !row ? 0 : field < 2 ? predict(poses, i, stride) : src[i - stride]
+      const delta = (src[i] - prior) | 0
       if (!delta) continue
-      const tag = delta === (delta << 16 >> 16) ? 1 : delta === (delta << 8 >> 8) ? 2 : 3
+      const sizes = widths[field]
+      const tag = fits(delta, sizes[1]) ? 1 : fits(delta, sizes[2]) ? 2 : 3
       if (end + 4 > bytes.length) return
       bytes[k >>> 2] |= tag << (2 * (k % 4))
       data.setInt32(end, delta, true)
-      end += tag + 1
+      end += sizes[tag]
     }
   }
   if (end + padding >= bytes.length) return
@@ -35,9 +57,9 @@ export function checkDeltas(bytes: Uint8Array, count: number, stride: number) {
     throw new Error('Invalid match recording pose size.')
   for (let k = 0; k < size; k++) {
     const tag = bytes[k >>> 2] >> (2 * (k % 4)) & 3
-    if (tag) end += tag + 1
+    end += widths[k % body][tag]
   }
-  if (end + padding !== bytes.length || bytes.at(-1) || bytes.at(-2) ||
+  if (end + padding !== bytes.length || bytes.at(-1) || bytes.at(-2) || bytes.at(-3) ||
     (size % 4 && bytes[Math.floor(size / 4)] >> (2 * (size % 4))))
     throw new Error('Invalid match recording pose payload.')
 }
@@ -51,10 +73,17 @@ export function unpackPoses(poses: Float32Array, bytes: Uint8Array, stride: numb
     for (let j = 0; j < header; j++) dst[i++] = headers[row * header + j]
     for (let j = header; j < stride; j++, i++, k++) {
       const tag = bytes[k >>> 2] >> (2 * (k % 4)) & 3
-      const shift = (3 - tag) * 8
+      const field = k % body
+      const length = widths[field][tag]
+      const shift = (4 - length) * 8
       const delta = tag ? data.getInt32(start, true) << shift >> shift : 0
-      dst[i] = (row ? dst[i - stride] : 0) + delta
-      if (tag) start += tag + 1
+      dst[i] = (row && field >= 2 ? dst[i - stride] : 0) + delta
+      start += length
+    }
+    // Restore x and y only after this row's velocities are available.
+    if (row) for (let p = i - stride + header; p < i; p += body) {
+      dst[p] += predict(output, p, stride)
+      dst[p + 1] += predict(output, p + 1, stride)
     }
   }
 }
