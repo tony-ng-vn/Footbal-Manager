@@ -1,6 +1,6 @@
 import { deferDevMaps } from './tools/defer-dev-maps.ts'
 import { entryRecovery } from './tools/entry-recovery.ts'
-import { createHistoryRange } from './tools/history-range.ts'
+import { createHistoryRange, historyLimit } from './tools/history-range.ts'
 import { packedAthlete } from './tools/pack-athlete.ts'
 import { packedMotion } from './tools/pack-motion.ts'
 import { previewAssets } from './tools/preview-assets.ts'
@@ -32,25 +32,41 @@ function acceptsGzip(header = '') {
   return quality > 0 && quality >= (weights.get('identity') ?? 0)
 }
 
-async function monitorFile(path: string, req: IncomingMessage) {
+type InitialHistory = { path: string, fingerprint: string }
+type MonitorFile = { body: Buffer | string, initial?: InitialHistory } | { cached: Buffer }
+
+async function monitorFile(path: string, req: IncomingMessage): Promise<MonitorFile> {
   const file = await readFile(path)
   const range = req.headers['x-training-epochs']
-  if (range === undefined || !path.endsWith('/steps.json')) return file
+  if (range === undefined || !path.endsWith('/steps.json')) return { body: file }
   const prefix = req.headers['x-training-prefix']
-  if (typeof range !== 'string' || Array.isArray(prefix)) return 'null'
+  if (typeof range !== 'string' || Array.isArray(prefix)) return { body: 'null' }
   const historyRange = path === watchSteps ? watchHistory : timingHistory
-  return historyRange(file, range, prefix) ?? 'null'
+
+  // Only hash early for an exact candidate. Reuse that work if the run changed in place.
+  const initial = file.length > historyLimit && req.method === 'GET' && prefix === undefined
+  let fingerprint: string | undefined
+  if (initial && lastGzip && 'initial' in lastGzip && lastGzip.initial.path === path &&
+      lastGzip.initial.fingerprint === historyRange.initialKey(file.length, range) &&
+      acceptsGzip(req.headers['accept-encoding'])) {
+    fingerprint = hash('sha256', file, 'base64url')
+    if (fingerprint === lastGzip.initial.fingerprint) return { cached: lastGzip.encoded }
+  }
+  const body = historyRange(file, range, prefix, fingerprint) ?? 'null'
+  const key = initial ? historyRange.initialKey(file.length, range) : undefined
+  return { body, initial: key ? { path, fingerprint: key } : undefined }
 }
 
 type MonitorInput = { body: Buffer | string, f32: boolean }
-let lastGzip: (MonitorInput & { encoded: Buffer, packed: boolean }) | undefined
+type CompletedGzip = (MonitorInput & { encoded: Buffer, packed: boolean }) | { initial: InitialHistory, encoded: Buffer }
+let lastGzip: CompletedGzip | undefined
 const pendingGzip = new Set<MonitorInput & { reply: ReturnType<typeof encodeMonitor> }>()
 
 function gzipMonitor(body: Buffer | string, size: number, f32: boolean) {
   // Compare the fresh file or validated range. A run can replace an epoch in place.
   const matches = (entry: MonitorInput) => entry.f32 === f32 && (entry.body === body ||
     Buffer.isBuffer(body) && Buffer.isBuffer(entry.body) && body.equals(entry.body))
-  if (lastGzip && matches(lastGzip)) return lastGzip
+  if (lastGzip && 'body' in lastGzip && matches(lastGzip)) return lastGzip
   for (const job of pendingGzip) if (matches(job)) return job.reply
 
   // Different epochs and formats can be in flight together. Share only the encoding work.
@@ -64,22 +80,33 @@ async function encodeMonitor(body: Buffer | string, size: number, f32: boolean) 
   const encoded = await compress(packed ?? body, { level: 1 }).catch(() => undefined)
   if (!encoded || encoded.length >= size) return
 
-  // Keep just one completed response. Count backing buffers and allow two bytes per string character.
   const reply = { body, f32, encoded, packed: packed !== undefined }
-  const retained = typeof body === 'string' ? 2 * body.length : body.buffer.byteLength
-  if (retained + encoded.buffer.byteLength <= 2 * 1024 * 1024) lastGzip = reply
+  rememberGzip(reply)
   return reply
+}
+
+function rememberGzip(reply: CompletedGzip) {
+  // Keep one completed response, counting backing buffers and two bytes per string character.
+  const source = 'body' in reply ? reply.body : reply.initial.path + reply.initial.fingerprint
+  const retained = typeof source === 'string' ? 2 * source.length : source.buffer.byteLength
+  if (retained + reply.encoded.buffer.byteLength <= 2 * 1024 * 1024) lastGzip = reply
 }
 
 async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader('Content-Type', 'application/json')
-  const body = path ? await monitorFile(path, req).catch(() => 'null') : 'null'
+  const file = path ? await monitorFile(path, req).catch(() => undefined) : undefined
+  if (res.destroyed) return
+  if (file && 'cached' in file) {
+    res.appendHeader('Vary', 'Accept-Encoding')
+    res.setHeader('Content-Encoding', 'gzip')
+    return res.end(file.cached)
+  }
+  const body = file?.body ?? 'null'
   const compressible = path?.startsWith(watchUpdates) || path?.endsWith('/steps.json')
   // History ranges are JSON strings, while whole files are buffers.
   const size = req.method === 'GET' && compressible ? Buffer.byteLength(body) : 0
   if (size >= 64 * 1024) {
-    if (res.destroyed) return
     res.appendHeader('Vary', 'Accept-Encoding')
     const update = path?.startsWith(watchUpdates)
     if (update) res.appendHeader('Vary', 'X-Watch-Update')
@@ -89,6 +116,10 @@ async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
       if (reply) {
         if (reply.packed) res.setHeader('X-Watch-Update', 'f32')
         res.setHeader('Content-Encoding', 'gzip')
+        // Only large, plain JSON ranges can use a source key in place of the normalized text.
+        if (file?.initial && size > historyLimit && !reply.f32) {
+          rememberGzip({ initial: file.initial, encoded: reply.encoded })
+        }
         return res.end(reply.encoded)
       }
     }
