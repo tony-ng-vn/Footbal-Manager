@@ -255,7 +255,7 @@ function sequence(id: string, frames: Snapshot[], impacts: Impacts) {
 
 // Steer only the unweighted part of a stride round the opposite leg.
 // A grounded sole and the contact target keep their original positions.
-function separateFeet(p: MatchPose) {
+function separateFeet(p: MatchPose, originalStep: boolean) {
   const a = p.boots[0].ankle, b = p.boots[1].ankle
   const c = Math.cos(p.facing), s = Math.sin(p.facing)
   const ahead = (b.x-a.x)*c+(b.y-a.y)*s
@@ -269,8 +269,16 @@ function separateFeet(p: MatchPose) {
   // the entire 14 cm offset in one frame and snap the knee straight.
   const crossing = smooth((-width-stance)/limit)
   const height = .012+.013*Math.max(crossing,p.contact?.weight ?? 0)
-  const freedom = (i:number) => smooth((p.boots[i].clearance-.003)/height)
-    *(p.contact?.foot===i ? 1-p.contact.weight : 1)
+  // Heel lift can precede weight transfer. When the other boot is already
+  // in the air let it clear the supporting leg. Keep the original clearance
+  // through low crossovers and when a touch fixes the reaching boot.
+  const freedom = (i:number) => {
+    const swing = originalStep ? 0 : smooth((p.boots[1-i].clearance-stepLift)/stepLift)
+    const touch = Math.max(p.contact?.weight ?? 0,p.weights.Kick)
+    const support = (p.support?.[i]?.weight ?? 0)*swing*(1-touch)
+    return Math.min(smooth((p.boots[i].clearance-.003)/height),1-support)
+      *(p.contact?.foot===i ? 1-p.contact.weight : 1)
+  }
   const left = freedom(0), right = freedom(1)
   const offset = Math.min(limit,room/Math.max(1,left+right))
   a.x += left*offset*s
@@ -300,7 +308,7 @@ export function contacts(id: string, frames: Snapshot[], impacts: Impacts) {
   type Key = typeof keys[number]
   // Sample by absolute replay time. A seek, reverse step or dropped display
   // frame never starts an action or changes how long it takes.
-  return (time: number, p: MatchPose, right: Movements, left: Movements) => {
+  return (time: number, p: MatchPose, right: Movements, left: Movements, originalStep = false) => {
     p.support = p.contact = undefined
     p.swingTurn = undefined
     let previous: Key | undefined, next: Key | undefined
@@ -461,7 +469,7 @@ export function contacts(id: string, frames: Snapshot[], impacts: Impacts) {
         p.support[i] = { weight:load, heading }
       }
     }
-    if (p.support) separateFeet(p)
+    if (p.support) separateFeet(p,originalStep)
     return !!stroke?.key.left
   }
 }
