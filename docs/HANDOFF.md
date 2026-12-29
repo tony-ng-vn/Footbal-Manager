@@ -6,6 +6,10 @@ Check the head SHA before using a result, especially when a branch is reused.
 A draft, a screenshot and an experiment are different kinds of evidence.
 A change ships when its owner integrates it and the consuming path is verified.
 
+## Player movement and shooting
+
+For awkward turns, see the [backward travel example](../research/experiments/results/replay-turn/README.md) at 13.75 seconds of seed 83167. The [shooting studies](../research/experiments/results/shot-selection/README.md) identify the rule already on main and the checks that stayed experimental. The [kick recovery closeout](../research/experiments/results/kick-recovery-16j-a/README.md) records why training stopped.
+
 ## Check for overlapping work
 
 Before choosing or publishing work, fetch `origin` and check the open PRs and recently pushed branches for the same files.
