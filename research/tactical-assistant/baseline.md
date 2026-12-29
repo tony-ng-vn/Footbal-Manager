@@ -65,7 +65,7 @@ node --permission --allow-fs-read=. --allow-fs-read="$run" \
 
 Set scope=initial for the first comparison with no coverage extension. Set scope=all for the larger one, which includes the original openings. The two studies overlap.
 
-To regenerate physical outcomes on the pinned engine instead, run each split as a separate scheduled job. Node uses up to six local threads. Pass a smaller positive number to reduce the CPU budget. Keep every branch of the same seed together. Output order depends on worker completion. The reader sorts by seed.
+To regenerate physical outcomes on the pinned engine instead, run each split as a separate scheduled job. The collector now runs serially. Use the [pinned engine instructions](README.md#replay-the-original-engine) before regenerating match outcomes.
 
 ```sh
 for split in train familiar changed
@@ -76,7 +76,7 @@ do
     if [ "$part" = extra ]; then suffix="-extra"; fi
     ~/.local/bin/agent-process run --name "tactical-$split-$part" --ttl 4800 -- \
       python3 tools/compute.py --wait 3200 -- nice -n 8 \
-      node --permission --allow-fs-read=. --allow-worker "$lab/collect.ts" "$split" 6 "$part" \
+      node --permission --allow-fs-read=. "$lab/collect.ts" "$split" "$part" \
       > "$run/$split$suffix.jsonl" || break 2
   done
 done

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads'
 import { branch, fixture, menu, parity, type State } from './replay.ts'
 import { windowSeeds } from './windows.ts'
 import { seeds, splits, type Split } from './splits.ts'
@@ -30,21 +29,19 @@ function collect(seed: number, split: Split, later: boolean) {
 export type RecordRow = ReturnType<typeof collect>
 export type Opening = Exclude<RecordRow, { missing: true }>
 
-if (isMainThread) {
+if (import.meta.main) {
   const split = process.argv[2] as Split
   assert(Object.hasOwn(splits, split))
   assert.equal(process.permission.has('net'), false)
-  const n = Number(process.argv[3] ?? 6)
-  assert(Number.isInteger(n) && n > 0 && n <= 6)
-  const part = process.argv[4] ?? 'initial'
+  const part = process.argv[3] ?? 'initial'
   assert(part === 'initial' || part === 'extra' || part === 'later')
   const seedsForSplit = part === 'later' ? windowSeeds(split) : seeds(split, part)
   const completed = new Set<number>()
   // A resume writes only the remaining rows to a separate stream. The combined
   // dataset still has to pass full validation before fitting or evaluation.
-  if (process.argv[5]) {
+  if (process.argv[4]) {
     assert(part === 'later')
-    for (const line of readFileSync(process.argv[5], 'utf8').trim().split('\n')) {
+    for (const line of readFileSync(process.argv[4], 'utf8').trim().split('\n')) {
       const row: RecordRow = JSON.parse(line)
       assert(row.split === split && seedsForSplit.includes(row.seed) && !completed.has(row.seed))
       completed.add(row.seed)
@@ -56,21 +53,9 @@ if (isMainThread) {
     console.error('Pass-through parity passed')
   }
   let done = completed.size
-  for (let i = 0; i < n; i++) {
-    const worker = new Worker(new URL(import.meta.url), { workerData: { split, later: part === 'later' } })
-    const next = () => worker.postMessage(queue.shift() ?? null)
-    worker.on('message', (row: RecordRow) => {
-      console.log(JSON.stringify(row))
-      console.error(split, ++done, row.seed, Math.round(process.uptime()))
-      next()
-    })
-    worker.on('exit', code => assert.equal(code, 0))
-    next()
+  for (const seed of queue) {
+    const row = collect(seed, split, part === 'later')
+    console.log(JSON.stringify(row))
+    console.error(split, ++done, seed, Math.round(process.uptime()))
   }
-} else {
-  assert.equal(process.permission.has('net'), false)
-  parentPort!.on('message', seed => {
-    if (seed === null) parentPort!.close()
-    else parentPort!.postMessage(collect(seed, workerData.split, workerData.later))
-  })
 }

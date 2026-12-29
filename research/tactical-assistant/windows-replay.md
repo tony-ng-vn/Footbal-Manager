@@ -22,7 +22,7 @@ node --permission --allow-fs-read=. "$lab/baseline.ts" evaluate "$data" later "$
 
 ## Regenerate the simulations
 
-Run each split separately in a fresh directory. Freeze the model from the training rows before evaluating the other two groups. These are already observed seeds for future research. Use new ones for any new policy.
+Use the [pinned engine instructions](README.md#replay-the-original-engine) first. Run each split separately in a fresh directory. Freeze the model from the training rows before evaluating the other two groups. These are already observed seeds for future research. Use new ones for any new policy.
 
 ```sh
 set -eo pipefail
@@ -33,7 +33,7 @@ for split in train familiar changed
 do
   ~/.local/bin/agent-process run --name "tactical-later-$split" --ttl 7200 -- \
     python3 tools/compute.py --wait 3600 -- nice -n 6 \
-    node --permission --allow-fs-read=. --allow-worker "$lab/collect.ts" "$split" 6 later \
+    node --permission --allow-fs-read=. "$lab/collect.ts" "$split" later \
     > "$run/$split.jsonl"
   if [ "$split" = train ]; then
     ~/.local/bin/agent-process run --name tactical-later-fit --ttl 3900 -- \

@@ -4,6 +4,8 @@ This local study asks whether an instruction that looks useful after one minute 
 
 The [local baseline study](baseline.md) trains and evaluates two small policy trees on separate seeds. The [later-window study](windows.md) compares rules and trees with and without short passing options, pressure escapes and controlled breaches behind the line.
 
+The studies measured engine `591e3b7f` before D3 calibration. The saved comparisons can be checked against their original data without running a simulation. They do not measure current main. This folder contains no viewer, animation assets or runtime hooks into a shipped match.
+
 ## Reproduce locally
 
 Use the study worktree with Node 26.15.0. The commands run at the repository root. The research files import only Node built-ins and local simulation code. They require no model, package install, API key or network access.
@@ -14,7 +16,19 @@ Recompute the comparison from saved observations without running matches.
 node --permission --allow-fs-read=. research/tactical-assistant/report.ts research/tactical-assistant/pilot.jsonl
 ```
 
-To repeat the simulations, keep the original data and use a separate output folder. The Node process has no network or filesystem write permission. The shell captures its output. Compare only after a successful exit.
+## Replay the original engine
+
+For fresh physical replays use the historical simulator with the current serial collector. From a full clone, extract the sources to a temporary directory. This leaves the working branch unchanged. The second archive includes the current shared compute scheduler. The study protocols describe the original worker counts. The commands below and in the study guides run one simulation at a time.
+
+```sh
+set -eo pipefail
+snapshot=$(mktemp -d)
+git archive 591e3b7f177e6a77e040822442a0bc4c44c241c6 package.json src research/rl/core | tar -x -C "$snapshot"
+git archive HEAD research/tactical-assistant tools/compute.py | tar -x -C "$snapshot"
+cd "$snapshot"
+```
+
+To repeat the pilot, keep the original data and use a separate output folder. The Node process has no network or filesystem write permission. The shell captures its output. Compare only after a successful exit.
 
 ```sh
 python3 tools/compute.py --status
@@ -26,12 +40,12 @@ run=$(mktemp -d)
   cmp research/tactical-assistant/pilot.jsonl "$run/replay.jsonl"
 ```
 
-The focused tests use the research and existing coaching suites.
+Run the focused tests in the original checkout, from the repository root.
 
 ```sh
 ~/.local/bin/agent-process run --name tactical-check --ttl 300 -- \
   python3 tools/compute.py --lane check --wait 240 -- \
-  node --test --test-concurrency=1 research/tactical-assistant/replay.test.ts tests/eleven-coaching.test.ts
+  node --test --test-concurrency=1 research/tactical-assistant/*.test.ts tests/eleven-coaching.test.ts
 ```
 
 ## What happens at the fork
