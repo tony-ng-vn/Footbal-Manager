@@ -36,13 +36,13 @@ def main():
     with Bridge() as bridge, Meter(bridge, "knockout", tag=a.tag):
         for name, d in variants:
             us = team(name, d)
-            hand = versus(bridge, us, BASELINE, openings)
+            hand = versus(bridge, us, BASELINE, openings, reuse_fixed=True)
             row = {"knockedOut": name, "value": dna.get(name), "default": default.get(name),
                    "vsHandWritten": {k: hand["gd"][k] for k in ("mean", "ci95", "gained", "equal", "lost")},
                    "bursts": hand["flags"]["us"]["contactBursts"], "burstsHandWritten": hand["flags"]["them"]["contactBursts"],
                    "shots": hand["mine"]["shots"], "passes": hand["mine"]["passes"], "possession": hand["mine"]["possession"]}
             if name != "intact":
-                intact = versus(bridge, us, team("intact", dna), openings)
+                intact = versus(bridge, us, team("intact", dna), openings, reuse_fixed=True)
                 row["vsIntact"] = {k: intact["gd"][k] for k in ("mean", "ci95", "gained", "equal", "lost")}
             out["rows"].append(row)
             write_json(HERE / "evidence" / f"knockout-{a.tag}.json", out)

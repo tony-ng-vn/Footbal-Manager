@@ -195,7 +195,7 @@ $cli seeds
 - The Python bridge reuses matches only when the caller opts in and `FM_RL_CACHE_DIR` is set. Training and audits stay fresh.
   - Experiment 02's `paired_table` accepts built-in behaviour and the deterministic pass-value module without noise.
   - Experiment 05's [profiles.py](experiments/05-offball-mappo/profiles.py) reuses only built-in support profiles and the baseline. Run `profiles.py` then `profiles.py --refine` to repeat the same search. Refinement reads the current winner from `profiles.json`.
-  - Experiment 08's `levers.py` accepts the baseline and fixed DNA teams.
+  - Experiment 08's `levers.py` and [knockout.py](experiments/08-selfplay-league/knockout.py) can reuse matches involving only the baseline and fixed DNA teams. For a knockout rerun in a disposable checkout, set `RL08_SANDBOX=1` to skip ledger writes and use a new `--tag` to preserve the published report.
 - The Python bridge keeps one pool across eligible batches. Its `verified` subdirectory stores a checksum over each complete result and job key, separate from older pool files. Damaged entries run again. Checksums detect accidental damage and still require trusted storage. Keep sources and data stable during a run. A cold run can cost more. Unset the variable for independent reruns.
 - To repeat a lever study without updating its reference report or ledger, use a disposable checkout and set `RL08_SANDBOX=1` and `--out artifacts/rl/lever-check.json`. Each setting still reports both sides of every opening. Reused games add zero simulation CPU time.
 - `flags` in every result count contact bursts, repeat strikes, concentrated contacts and how far a runner left the pitch. Compare them between arms before trusting a gain.
