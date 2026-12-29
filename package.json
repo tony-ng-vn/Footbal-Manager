@@ -7,6 +7,9 @@
   },
   "scripts": {
     "dev": "vite",
+    "film": "node tools/film/server.mjs",
+    "test:film": "node --test --test-concurrency=1 tools/film/*.test.mjs",
+    "test:film:browser": "node tests/film-browser.mjs",
     "match": "vite --host 127.0.0.1 --port 5188 --strictPort --open \"/eleven.html?seed=83167\"",
     "build:match": "tsc -p tsconfig.match.json && vite build --mode match",
     "typecheck:watch": "tsc --noEmit --watch --preserveWatchOutput",
