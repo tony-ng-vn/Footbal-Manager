@@ -158,9 +158,15 @@ test('large Watch updates and training histories negotiate gzip and preserve the
       const ordinary = await download(path, 'gzip', true, half)
       assert.equal(await download(path, 'gzip', true, compact), ordinary)
     }
-    // The 1 MiB ceiling counts bytes, even for a shorter string.
-    await writeFile(steps, original.replace('"hits":"01"', '"hits":"' + '\u20ac'.repeat(330000) + '"'))
-    const oversized = await download(path, 'gzip', true, half)
-    assert.equal(await download(path, 'gzip', true, compact), oversized)
+    // Bound both UTF-8 bytes and the number of small row allocations.
+    const many = Array(9000).fill(Math.fround(0.1))
+    for (const row of [
+      { ...rows[0], label: '\u20ac'.repeat(350000) },
+      { ...rows[0], weights: { w1: many.map(n => [n]), b1: many, w2: [many], b2: [0] } },
+    ]) {
+      await writeFile(steps, JSON.stringify({ id: 'run', snapshots: [row] }))
+      const ordinary = await download(path, 'gzip', true, range)
+      assert.equal(await download(path, 'gzip', true, { ...range, 'X-Training-Weights': 'f32' }), ordinary)
+    }
   }
 })

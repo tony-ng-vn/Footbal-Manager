@@ -14,17 +14,25 @@ function encode(row: number[]) {
 // Ranges are already canonical JSON with a revision over the original rows.
 // Whole update files need the extra check for numbers JSON would rewrite.
 export function packTraining(body: Buffer | string, size: number) {
-  if (size > 4 * 1024 * 1024) return
+  const history = typeof body === 'string'
+  if (history) {
+    // Even a sub-MiB range can contain 100,000 tiny vectors. Bound the extra
+    // parse and per-row buffers. Brackets in metadata only cause a fallback.
+    let arrays = 0
+    for (let i = body.indexOf('['); i >= 0; i = body.indexOf('[', i + 1)) {
+      if (++arrays > 8192) return
+    }
+  } else if (size > 4 * 1024 * 1024) return
   try {
     const data = JSON.parse(body.toString())
-    if (typeof body === 'string') {
+    if (history) {
       if (!data.id || typeof data.id !== 'string') return
       for (const row of data.snapshots) {
         if (!validWeightShape(row.weights)) return
         row.weights = mapWeights(row.weights, encode)
       }
     } else data.batches = mapUpdateRows(data.batches, encode)
-    const packed = JSON.stringify(data, typeof body === 'string' ? undefined : (_, value) => {
+    const packed = JSON.stringify(data, history ? undefined : (_, value) => {
       // JSON.stringify would silently change these numbers outside packed rows.
       if (typeof value === 'number' && (!Number.isFinite(value) || Object.is(value, -0))) throw new Error()
       return value
