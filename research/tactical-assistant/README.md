@@ -23,7 +23,7 @@ For fresh physical replays use the historical simulator with the current serial 
 ```sh
 set -eo pipefail
 snapshot=$(mktemp -d)
-git archive 591e3b7f177e6a77e040822442a0bc4c44c241c6 package.json src research/rl/core | tar -x -C "$snapshot"
+git archive 591e3b7f177e6a77e040822442a0bc4c44c241c6 package.json src research/rl/core research/small-match/evaluation | tar -x -C "$snapshot"
 git archive HEAD research/tactical-assistant tools/compute.py | tar -x -C "$snapshot"
 cd "$snapshot"
 ```
