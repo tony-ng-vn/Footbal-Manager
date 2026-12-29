@@ -7,7 +7,7 @@ import { buffer } from 'node:stream/consumers'
 import test from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import { createServer } from 'vite'
-import { readUpdate } from '../src/training-history.ts'
+import { readHistory, readUpdate } from '../src/training-history.ts'
 import config from '../vite.config.ts'
 
 test('large Watch updates and training histories negotiate gzip and preserve the original JSON', async t => {
@@ -45,6 +45,7 @@ test('large Watch updates and training histories negotiate gzip and preserve the
     assert.equal(response.headers['cache-control'], 'no-store')
     assert.equal(response.headers['content-encoding'], compressed ? 'gzip' : undefined)
     assert.equal(response.headers['x-watch-update'], undefined)
+    assert.equal(response.headers['x-training-weights'], undefined)
     const body = compressed ? gunzipSync(bytes) : bytes
     if (body.length >= 64 * 1024) {
       const vary = response.headers.vary?.split(/,\s*/)
@@ -74,8 +75,9 @@ test('large Watch updates and training histories negotiate gzip and preserve the
   const request = globalThis.fetch
   t.mock.method(globalThis, 'fetch', async (path: string, init: RequestInit) => {
     const response = await request(new URL(path, server.resolvedUrls!.local[0]), init)
-    assert.equal(response.headers.get('X-Watch-Update'), 'f32')
-    assert.match(response.headers.get('Vary')!, /X-Watch-Update/i)
+    const format = path.startsWith('/updates/') ? 'X-Watch-Update' : 'X-Training-Weights'
+    assert.equal(response.headers.get(format), 'f32')
+    assert.ok(response.headers.get('Vary')?.includes(format))
     return response
   })
   const read = async () => (await readUpdate(4, new AbortController().signal, { open: true })).data
@@ -109,7 +111,10 @@ test('large Watch updates and training histories negotiate gzip and preserve the
     assert.equal(await download('/updates/4', 'gzip', true, optIn), fallback)
   }
 
-  for (const path of ['/steps.json', '/stopping/steps.json']) {
+  for (const [path, steps] of [
+    ['/steps.json', 'artifacts/intelligence/steps.json'],
+    ['/stopping/steps.json', 'artifacts/stopping/repeated-17/steps.json'],
+  ]) {
     assert.equal(await download(path, 'gzip', true), history)
     const range = { 'X-Training-Epochs': '0-0' }
     const first = await download(path, 'gzip;q=0, *', false, range)
@@ -126,5 +131,36 @@ test('large Watch updates and training histories negotiate gzip and preserve the
     })
     assert.deepEqual(JSON.parse(replaced).snapshots, snapshots)
     assert.equal(await download(path, 'gzip', false, { 'X-Training-Epochs': '0-2' }), 'null')
+
+    // Each half qualifies for compression. The scalar gradient and extra fields stay in JSON.
+    const rows = Array.from({ length: 50 }, (_, epoch) => ({ epoch, weights, gradient: 0.1, hits: '01' }))
+    const original = JSON.stringify({ id: 'run', snapshots: rows })
+    await writeFile(steps, original)
+    const half = { 'X-Training-Epochs': '0-24' }
+    const compact = { ...half, 'X-Training-Weights': 'f32' }
+    const poll = (epoch: number, prior: typeof rows) => readHistory(path, { id: 'run', epoch }, prior)
+    const [prior, legacy] = await Promise.all([poll(24, []), download(path, 'gzip', true, half)])
+    assert.deepEqual(prior, rows.slice(0, 25))
+    assert.equal(JSON.stringify(prior), JSON.stringify(JSON.parse(legacy).snapshots))
+    assert.equal(await download(path, 'identity', false, compact), legacy)
+    assert.equal(await download(path, 'gzip', true, { 'X-Training-Weights': 'f32' }), original)
+    const appended = await poll(49, prior!)
+    assert.deepEqual(appended, rows)
+    assert.equal(appended![0], prior![0])
+
+    // A corrected weight has the same byte length but invalidates the old prefix.
+    const corrected = original.replace('"b1":[1]', '"b1":[9]')
+    await writeFile(steps, corrected)
+    assert.deepEqual(await poll(49, prior!), JSON.parse(corrected).snapshots)
+    assert.equal(prior![0].weights.b1[0], 1)
+    for (const value of ['[0.1]', '[]', '[null]']) {
+      await writeFile(steps, original.replace('"b1":[1]', '"b1":' + value))
+      const ordinary = await download(path, 'gzip', true, half)
+      assert.equal(await download(path, 'gzip', true, compact), ordinary)
+    }
+    // The 1 MiB ceiling counts bytes, even for a shorter string.
+    await writeFile(steps, original.replace('"hits":"01"', '"hits":"' + '\u20ac'.repeat(330000) + '"'))
+    const oversized = await download(path, 'gzip', true, half)
+    assert.equal(await download(path, 'gzip', true, compact), oversized)
   }
 })

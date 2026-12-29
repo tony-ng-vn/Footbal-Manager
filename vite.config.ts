@@ -10,7 +10,7 @@ import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { promisify } from 'node:util'
 import { constants, gzip } from 'node:zlib'
-import { packUpdate } from './tools/pack-update.ts'
+import { packTraining } from './tools/pack-update.ts'
 import { packWeights } from './tools/pack-weights.ts'
 
 const liveFile = 'artifacts/intelligence/live.json'
@@ -60,7 +60,7 @@ function gzipMonitor(body: Buffer | string, size: number, f32: boolean) {
 }
 
 async function encodeMonitor(body: Buffer | string, size: number, f32: boolean) {
-  const packed = f32 && Buffer.isBuffer(body) ? packUpdate(body) : undefined
+  const packed = f32 ? packTraining(body, size) : undefined
   const encoded = await compress(packed ?? body, { level: 1 }).catch(() => undefined)
   if (!encoded || encoded.length >= size) return
 
@@ -81,13 +81,15 @@ async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
   if (size >= 64 * 1024) {
     if (res.destroyed) return
     res.appendHeader('Vary', 'Accept-Encoding')
-    const update = path?.startsWith(watchUpdates)
-    if (update) res.appendHeader('Vary', 'X-Watch-Update')
+    // Only negotiated ranges can change representation. Bound the extra synchronous parse.
+    const format = path?.startsWith(watchUpdates) ? 'X-Watch-Update'
+      : typeof body === 'string' && size <= 1024 * 1024 ? 'X-Training-Weights' : undefined
+    if (format) res.appendHeader('Vary', format)
     if (acceptsGzip(req.headers['accept-encoding'])) {
-      const reply = await gzipMonitor(body, size, !!update && req.headers['x-watch-update'] === 'f32')
+      const reply = await gzipMonitor(body, size, !!format && req.headers[format.toLowerCase()] === 'f32')
       if (res.destroyed) return
       if (reply) {
-        if (reply.packed) res.setHeader('X-Watch-Update', 'f32')
+        if (reply.packed && format) res.setHeader(format, 'f32')
         res.setHeader('Content-Encoding', 'gzip')
         return res.end(reply.encoded)
       }
