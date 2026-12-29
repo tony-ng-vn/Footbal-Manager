@@ -114,9 +114,15 @@ for (const s of snapshots.slice(1)) {
   assert.equal(s.stops[seed-110000],0)
 }
 assert.equal(steps.length,audit.batches+1)
-const summary = {power:power.counts,others:[others.power,others.update],groups,transfer,scenario,controls,audit,bce:snapshots.map((s:{bce:number})=>round(s.bce))}
+// The pitch and timing controls share the same scenario. Embed it once, before the training history.
+const pitch = {power:power.counts,others:[others.power,others.update],scenario}
+const summary = {groups,transfer,controls,audit,bce:snapshots.map((s:{bce:number})=>round(s.bce))}
 const payload = JSON.stringify(summary).slice(0,-1) + ',"steps":[\n' + steps.map(s=>JSON.stringify(s)).join(',\n') + '\n]}'
-const html = readFileSync('results.html','utf8')
-const marker = /(<script id="data" type="application\/json">)[\s\S]*?(<\/script>)/
-assert.ok(marker.test(html))
-writeFileSync('results.html',html.replace(marker,'$1'+payload+'$2'))
+let html = readFileSync('results.html','utf8')
+for (const [id,json] of Object.entries({plays:JSON.stringify(pitch), data:payload})) {
+  const tag = `<script id="${id}" type="application/json">`
+  const marker = new RegExp(tag+'[^<]*</script>', 'g')
+  assert.equal(html.match(marker)?.length,1,`Expected one ${id} block`)
+  html = html.replace(marker,()=>tag+json+'</script>')
+}
+writeFileSync('results.html',html)
