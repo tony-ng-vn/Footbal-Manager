@@ -5,7 +5,6 @@ import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, renameS
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { claim } from './cache-claim.ts'
 
 function testFiles() {
   return readdirSync('tests').filter(name => name.endsWith('.test.ts')).map(name => 'tests/' + name)
@@ -154,6 +153,7 @@ async function publish(test, stamp) {
   const file = join(cache, test + '.json')
   const tmp = file + '.' + randomUUID()
   try {
+    const { claim } = await import('./cache-claim.ts')
     // Overlapping requests can publish the same test. Serialize only this
     // read and rename, and skip saving if a writer stalls.
     let release = claim(file)
@@ -201,6 +201,7 @@ async function coordinate(files) {
   const budget = Number(raw)
   if (!cache || !files.every(file => reviewed.has(file)) || !Number.isFinite(budget) ||
       budget < 0 || budget > 86400 || !/^[+.0-9eE-]+$/.test(raw)) return schedule()
+  const { claim } = await import('./cache-claim.ts')
   const deadline = performance.now() + budget * 1000
   const key = join(cache, 'requests', digest(JSON.stringify([...files].sort())))
   let pause = 10
