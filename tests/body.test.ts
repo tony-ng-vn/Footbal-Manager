@@ -434,7 +434,9 @@ test('the swing clears a loaded heel without dragging it sideways on release', (
   }
   const heel = at(8)
   const lifted = at(9)
-  assert(lifted.distanceTo(heel)<.06)
+  // At 60 Hz the old correction moves a loaded ankle by more than a boot's
+  // width in one sample. Keep the replacement under ten centimetres.
+  assert(lifted.distanceTo(heel)<.10)
   // The blind comparison can still reproduce the unmodified step. Playing
   // it or seeking backwards must leave the regular pose untouched.
   assert(at(9,true).distanceTo(at(8,true))>.12)

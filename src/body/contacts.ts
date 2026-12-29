@@ -273,10 +273,14 @@ function separateFeet(p: MatchPose, originalStep: boolean) {
   // in the air let it clear the supporting leg. Keep the original clearance
   // through low crossovers and when a touch fixes the reaching boot.
   const freedom = (i:number) => {
-    const swing = originalStep ? 0 : smooth((p.boots[1-i].clearance-stepLift)/stepLift)
+    const other = 1-i
+    // Use the full gap from ordinary step lift to shoe height. Shorter
+    // ramps can defer the lateral jump to the very next display frame.
+    const air = (p.boots[other].clearance-stepLift)/(bootHeight-stepLift)
+    const swing = originalStep ? 0 : Math.max(0,Math.min(1,air))*(1-(p.support?.[other]?.weight ?? 0))
     const touch = Math.max(p.contact?.weight ?? 0,p.weights.Kick)
     const support = (p.support?.[i]?.weight ?? 0)*swing*(1-touch)
-    return Math.min(smooth((p.boots[i].clearance-.003)/height),1-support)
+    return smooth((p.boots[i].clearance-.003)/height)*(1-support)
       *(p.contact?.foot===i ? 1-p.contact.weight : 1)
   }
   const left = freedom(0), right = freedom(1)
