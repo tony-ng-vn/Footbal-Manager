@@ -72,12 +72,12 @@ const revision = typeof document !== 'undefined' &&
   document.querySelector<HTMLMetaElement>('meta[name="watch-revision"]')?.content
 
 async function reference(stamp: string) {
-  // Skip the round trip if even the fastest local module took too long.
-  const budget = 16
+  // Skip slow links. Even a fast reply can wait behind startup scripts
+  // before the browser gets to read its body, so allow more time for that.
   if (!performance.getEntriesByType('resource').some(r =>
-    r.name.startsWith(location.origin + '/src/') && r.duration < budget)) return
+    r.name.startsWith(location.origin + '/src/') && r.duration < 16)) return
   const response = await fetch('/watch-revision', {
-    cache: 'no-store', headers: { 'X-Watch-Labels': stamp }, signal: AbortSignal.timeout(budget),
+    cache: 'no-store', headers: { 'X-Watch-Labels': stamp }, signal: AbortSignal.timeout(48),
   })
   if (response.status !== 200) return
   const data = await response.json()

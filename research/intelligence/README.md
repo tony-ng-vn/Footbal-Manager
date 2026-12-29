@@ -110,7 +110,7 @@ This verifies exact weight equality at epochs 0, 1 and 55 before writing the [ep
 
 Open **Watch** under **Pass timing** or visit `/watch.html`. Browser mode trains from the original untrained weights on 1,000 starts and validates on 200 others. A production build simulates both pass timings for each fixed start and bundles the outcomes with Watch. Continuous builds and tests can generate the same outcomes locally. The browser still computes the inputs, shuffles the examples and runs Adam at one epoch every three seconds.
 
-On a fast development connection, a fresh visit gives Vite up to 16 ms to supply the [reference outcomes](../../tools/watch-reference.json). The server checks the transformed Watch page, the loaded module graph and both sets of outcomes together. The browser also checks the revision, seed ranges and checksums. If verification fails or takes too long, Watch samples locally. Reset can reuse completed sets from the same tab until an edit or server restart.
+On a fresh development visit, Watch asks Vite for the [reference outcomes](../../tools/watch-reference.json) if a source module loaded in under 16 ms. The request has a 48 ms timeout to allow for a busy browser. The server checks the transformed Watch page, the loaded module graph and both sets of outcomes together. The browser also checks the revision, seed ranges and checksums. If verification fails or takes too long, Watch samples locally. Reset can reuse completed sets from the same tab until an edit or server restart.
 
 An edit can safely leave the reference unused. To refresh it intentionally, run `node tools/pack-watch-reference.ts` from the project root. Review its output against the production sampler before replacing the file. No command updates it automatically.
 
