@@ -4,7 +4,7 @@ import { TICK_HZ } from '../../../../src/types.ts'
 import type { Team } from '../../../../src/small-match/model.ts'
 import { scores } from '../../../small-match/release/policy.ts'
 import selection from '../../../small-match/release/selection.json' with { type: 'json' }
-import { checkpoints, continueMatch, game, result, type Opportunity } from '../../../small-match/release/trials.ts'
+import { checkpoints, continueMatch, game, horizon, result, type Opportunity } from '../../../small-match/release/trials.ts'
 import { matchup, screens } from './pairs.ts'
 import { atRelease, start } from './sight.ts'
 
@@ -16,10 +16,12 @@ function show(screen: Screen, row: Row) {
   const { seed, team, tick, player } = row
   const { profiles } = matchup(team, screens[screen])
   const choices: Opportunity[] = []
+  // A contact at the inclusive scoring deadline can occur at the start of the next interval.
+  const end = Math.min(60, (tick + 1) / TICK_HZ + horizon)
   const original = game(seed, (view, plan) => {
     if (view.tick === tick && view.self.id === player) choices.push({ view, plan })
     return 'go'
-  }, 60, team, profiles)
+  }, end, team, profiles)
   assert.equal(choices.length, 1)
   const point = choices[0]
   const { view, plan } = point
