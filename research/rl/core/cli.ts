@@ -101,12 +101,13 @@ if (command === 'play') {
     progress: progress('ladder') }))
 } else if (command === 'record') {
   if (v.media) {
-    // Only a partial resume from the media pipeline supplies a list on stdin.
+    // Only a partial resume supplies a list in this call's scratch directory.
     // A standalone record --media still records the entire manifest.
     const dir = dirname(resolve(v.media)), manifest = JSON.parse(readFileSync(v.media, 'utf8'))
     const out = need(v.out, 'out')
-    const wanted = process.env.FM_RL_RECORD_LIST_FOR === out
-      ? new Set((JSON.parse(readFileSync(0, 'utf8')) as string[]).map(name => join(out, name))) : undefined
+    const list = process.env.FM_RL_RECORD_LIST
+    const wanted = list && dirname(list) === out
+      ? new Set((JSON.parse(readFileSync(list, 'utf8')) as string[]).map(name => join(out, name))) : undefined
     const outputs: { file: string, request: RecordRequest }[] = []
     for (const clip of manifest.clips) {
       for (const half of ['left', 'right'] as const) {

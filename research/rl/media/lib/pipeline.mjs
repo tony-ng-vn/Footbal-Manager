@@ -1,7 +1,7 @@
 // What render-all and the grand reel share: cached segment rendering, and the
 // one adapter that turns a media.json clip side into a replay file.
 import { execFileSync, execSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { fileHash, hash, loadReplay, manifest, mediaDir, rendererVersion, span } from './io.mjs'
 import { probe } from './encode.mjs'
@@ -82,15 +82,17 @@ function runRecorder(experimentDir, sides, dest, template, log, partial) {
   }
   const manifest = resolve(experimentDir, 'media.json')
   if (!existsSync(recorderCli)) throw new Error(`No recorder at ${recorderCli}. Merge the foundation branch, pass --recorder, or put the recordings in ${dest}.`)
-  // Keep the original manifest and its spec paths. An older checkout can
-  // ignore the selection on stdin and still write the full set in scratch.
-  const scratch = resolve(dest, `.recording-${process.pid}`)
+  // Keep the original manifest and its spec paths. Older checkouts can
+  // ignore the file list and still write the full set in scratch.
   const files = sides.map(({ clip, side }) => sideFile(clip, side))
   log(`  recording ${sides.length} clip side${sides.length === 1 ? '' : 's'} with ${recorderCli}`)
+  const scratch = mkdtempSync(resolve(dest, '.recording-'))
   try {
+    const list = partial && resolve(scratch, 'requested.json')
+    if (list) writeFileSync(list, JSON.stringify(files))
     execFileSync(process.execPath, [recorderCli, 'record', '--media', manifest, '--out', scratch], {
-      cwd: repo, stdio: [partial ? 'pipe' : 'ignore', 'ignore', 'inherit'],
-      ...(partial && { input: JSON.stringify(files), env: { ...process.env, FM_RL_RECORD_LIST_FOR: scratch } }),
+      cwd: repo, stdio: ['ignore', 'ignore', 'inherit'],
+      env: list ? { ...process.env, FM_RL_RECORD_LIST: list } : process.env,
     })
     for (const file of files) {
       const made = resolve(scratch, file)
