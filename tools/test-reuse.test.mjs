@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -54,6 +54,60 @@ test('sibling worktrees share matching passes and rerun changes and failures', t
   assert.match(run(b, 0, { NODE_OPTIONS: '--no-warnings' }), /0 reused, 1 executed/)
   writeFileSync(join(b, 'tests/pitch.test.ts'), "throw Error('changed')")
   assert.match(run(b, 1), /changed/)
+})
+
+test('two passing versions keep independent imports until a third pass displaces the oldest', t => {
+  const { a, b } = fixture(t)
+  assert.match(run(a), /0 reused, 1 executed/)
+  const extra = join(b, 'src/other.ts')
+  writeFileSync(join(b, 'src/index.ts'), "export { n } from './other.ts'")
+  writeFileSync(extra, 'export const n = 2')
+  assert.match(run(b), /0 reused, 1 executed/)
+  // The newer manifest names a file that does not exist in a.
+  assert.match(run(a), /1 reused, 0 executed/)
+  writeFileSync(extra, 'export const n = -1')
+  assert.match(run(b, 1), /negative/)
+  writeFileSync(extra, 'export const n = 2')
+  assert.match(run(b), /1 reused, 0 executed/)
+  assert.match(run(a), /1 reused, 0 executed/)
+  writeFileSync(extra, 'export const n = 3')
+  assert.match(run(b), /0 reused, 1 executed/)
+  writeFileSync(extra, 'export const n = 2')
+  assert.match(run(b), /1 reused, 0 executed/)
+  assert.match(run(a), /0 reused, 1 executed/)
+})
+
+test('concurrent validations retain both passes and mixed runs still catch in-flight edits', async t => {
+  const { a, b } = fixture(t)
+  writeFileSync(join(b, 'src/value.ts'), 'export const n = 2')
+  await Promise.all([a, b].map(async cwd => {
+    const child = spawn(process.execPath, [runner], { cwd, env })
+    const [status] = await once(child, 'close')
+    assert.equal(status, 0)
+  }))
+  for (const cwd of [a, b]) assert.match(run(cwd), /1 reused, 0 executed/)
+
+  writeFileSync(join(a, 'tests/edit.test.ts'),
+    "import { writeFileSync } from 'node:fs'; writeFileSync('src/value.ts', 'export const n = -1')")
+  const result = spawnSync(process.execPath, [runner], { cwd: a, env, encoding: 'utf8' })
+  assert.equal(result.status, 1)
+  assert.match(result.stdout, /REUSED tests\/pitch\.test\.ts/)
+  assert.match(result.stderr, /Inputs changed during validation/)
+})
+
+test('damaged pass records cannot hide a valid sibling or expand the history', t => {
+  const { a } = fixture(t)
+  assert.match(run(a), /0 reused, 1 executed/)
+  const file = join(a, '.git/football-test-passes/tests/pitch.test.ts.json')
+  const [pass] = JSON.parse(readFileSync(file, 'utf8'))
+  writeFileSync(file, JSON.stringify([null, pass]))
+  assert.match(run(a), /1 reused, 0 executed/)
+  for (const invalid of [pass, [pass, pass, pass], [{ ...pass, paths: pass.paths.slice(1) }],
+    [{ ...pass, key: '0'.repeat(64), previous: [pass] }]]) {
+    writeFileSync(file, JSON.stringify(invalid))
+    assert.match(run(a), /0 reused, 1 executed/)
+    assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), [pass])
+  }
 })
 
 test('a Node version probe does not excuse other runtime inputs', t => {
@@ -143,6 +197,8 @@ test('two cold worktrees share one admission, then hits bypass a busy slot', {
   writeFileSync(join(b, 'src/value.ts'), 'export const n = 3')
   const other = await hold()
   try {
+    assert.match(run(b, 0, { ...options, FM_COMPUTE_WAIT: '0' }), /1 reused, 0 executed/)
+    writeFileSync(join(b, 'src/value.ts'), 'export const n = 1')
     assert.match(run(b, 0, { ...options, FM_COMPUTE_WAIT: '0' }), /1 reused, 0 executed/)
     writeFileSync(join(b, 'src/value.ts'), 'export const n = 4')
     assert.doesNotMatch(run(b, 75, { ...options, FM_COMPUTE_WAIT: '0' }), /^RUN /m)

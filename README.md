@@ -150,7 +150,9 @@ Only reviewed deterministic tests with static local inputs qualify. The runner c
 
 On macOS and Linux start `node tools/test-reuse.mjs [test paths...]` directly. Matching passes need no slot. When all requested tests are eligible, linked worktrees requesting the same set take turns before joining the check queue. Each verifies its own inputs again. Only remaining misses use Python 3 and the check slot, which rechecks after admission. Waiting for the first checkout counts against the queue budget. Use this on one local filesystem with a common PID namespace. Use `FM_COMPUTE_WAIT=300` for a longer queue. Inside a scheduled job the runner uses the existing reservation.
 
-Linked worktrees of one trusted Git repository share one small pass record per eligible test under `football-test-passes` in the Git common directory. Separate clones are independent. To discard records, remove that directory when idle. Review the allowlist in `tools/test-reuse.mjs` when a test gains runtime inputs. The static checks cannot prove determinism.
+Linked worktrees of one trusted Git repository share up to two distinct passing input sets per eligible test under `football-test-passes` in the Git common directory. Each lookup checks the recorded inputs against the current checkout. A third successful version replaces the oldest saved pass. Hits leave the order unchanged. Each test's record is limited to 64 KiB. Older runners can replace this history with a single record, causing a fresh run on the next switch. Separate clones are independent.
+
+To discard records, remove that directory when idle. Review the allowlist in `tools/test-reuse.mjs` when a test gains runtime inputs. The static checks cannot prove determinism.
 
 ### Working on a shared machine
 
