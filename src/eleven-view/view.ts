@@ -33,8 +33,13 @@ const fine = (tick: number) => stamp(tick) + '.' + delay(tick % TICK_HZ * (100 /
 const set = (id: string, value: string) => { if ($(id).textContent !== value) $(id).textContent = value }
 let at: number, paused: boolean
 let live: ReturnType<typeof presentation>
-const workers = new Map<Worker, { url: string, started: number }>()
+const workers = new Map<Worker, { url: URL, started: number, downloaded?: boolean }>()
 let workerUrl = new URL(workerAsset, import.meta.url)
+let workerTimestamp = 0
+// A long-lived page can fill its resource timing buffer. Observe the entry
+// download even then, before waiting for imports or the first simulation step.
+const workerDownloads = globalThis.PerformanceObserver?.supportedEntryTypes?.includes('resource')
+  ? new PerformanceObserver(checkDownloads) : undefined
 let retryWorker: ((reason: 'cut' | 'stall') => void) | undefined
 let silentMs: number | undefined
 let prior = 0, lastInput = performance.now(), failed = false
@@ -57,26 +62,38 @@ function stopWorker(source: Worker) {
 }
 
 function stopWorkers(keep?: Worker) {
+  workerDownloads?.disconnect()
   retryWorker = undefined
   silentMs = undefined
   for (const source of workers.keys()) if (source !== keep) stopWorker(source)
 }
 
-function downloaded() {
+function checkDownloads(timing: PerformanceObserverEntryList = performance) {
   // Some browsers report the worker fetch before the first packet. Never
   // time out computation on that signal, or use a previous seed's timing.
-  for (const { url, started } of workers.values()) {
-    const entries = performance.getEntriesByName(url, 'resource') as PerformanceResourceTiming[]
-    if (entries.some(e => e.startTime >= started && e.decodedBodySize > 0)) return true
+  let downloaded = false
+  for (const start of workers.values()) {
+    const entries = timing.getEntriesByName(start.url.href, 'resource') as PerformanceResourceTiming[]
+    if (entries.some(e => e.startTime >= start.started && e.decodedBodySize > 0)) start.downloaded = true
+    if (start.downloaded) {
+      // A seed change can arrive after the retry loads but before its first packet.
+      workerUrl = start.url
+      downloaded = true
+    }
   }
-  return false
+  return downloaded
 }
 
 function freshWorkerUrl() {
   // Chrome can join a request still waiting for headers even after its
   // worker was terminated. Use a distinct cache key for that start.
-  const url = new URL(workerUrl)
-  url.searchParams.set('retry', String(performance.now()))
+  const url = new URL(workerAsset, import.meta.url)
+  if (import.meta.env.DEV) {
+    // Keep Vite's raw worker_file&type=module suffix. Vite strips its
+    // timestamp before resolving the module, so retries share one HMR entry.
+    workerTimestamp = Math.max(Date.now(), workerTimestamp + 1)
+    url.search = '?t=' + workerTimestamp + '&' + url.search.slice(1)
+  } else url.searchParams.set('retry', String(performance.now()))
   return url
 }
 
@@ -399,7 +416,7 @@ function animate(now: number) {
     if (silentMs !== undefined && !document.hidden) {
       silentMs += Math.min(125, elapsed)
       if (silentMs >= (retryWorker ? 12_000 : 30_000)) {
-        if (downloaded()) silentMs = undefined
+        if (checkDownloads()) silentMs = undefined
         else if (retryWorker) retryWorker('stall')
         else return fail('The simulation worker did not respond. Reload to try again.')
       }
@@ -559,7 +576,7 @@ function controls(navigate: (historyReturn: boolean) => void) {
 }
 
 function startMatch(historyReturn = false) {
-  if (silentMs !== undefined && !downloaded()) workerUrl = freshWorkerUrl()
+  if (silentMs !== undefined && !checkDownloads()) workerUrl = freshWorkerUrl()
   stopWorkers()
   search = location.search
   const args = new URLSearchParams(search)
@@ -632,10 +649,11 @@ function receive(data: Packet, orient: ReturnType<typeof ballOrientation>) {
 
 function startWorker(orient: ReturnType<typeof ballOrientation>, retry?: 'cut' | 'stall') {
   const url = retry === 'stall' ? freshWorkerUrl() : workerUrl
+  if (!retry) workerDownloads?.observe({ entryTypes: ['resource'] })
   const started = performance.now()
   const source = new Worker(url, { type: 'module' })
-  workers.set(source, { url: url.href, started })
-  silentMs = import.meta.env.PROD ? 0 : undefined
+  workers.set(source, { url, started })
+  silentMs = import.meta.env.PROD || workerDownloads ? 0 : undefined
   retryWorker = retry ? undefined : reason => startWorker(orient, reason)
   // A delivery already queued by the previous worker cannot belong to this archive.
   const active = () => workers.has(source)
