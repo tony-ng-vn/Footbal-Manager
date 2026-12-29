@@ -1,0 +1,149 @@
+<main id="match">
+  <section id="field" aria-label="Match replay">
+    <div id="surface"></div>
+    <svg id="overlay" aria-hidden="true"></svg>
+    <svg id="drawings" aria-hidden="true"></svg>
+    <div id="board">
+      <i></i>
+      MCI
+      <strong id="score">0 &nbsp; 0</strong>
+      LIV
+      <i></i>
+      <span id="clock">00:00</span>
+    </div>
+    <div id="cue" hidden></div>
+    <div id="matchbar">
+      <div id="rail"><input id="seek" aria-label="Match time" type="range" min="0" step="1" /></div>
+      <div class="transport">
+        <button id="play" aria-label="Pause" title="Play or pause (Space)">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path id="playIcon" d="M4 3h4v14H4zM12 3h4v14h-4z" /></svg>
+        </button>
+        <button data-act="back" title="Back three seconds" aria-label="Back three seconds">-3s</button>
+        <button data-act="forward" title="Forward three seconds" aria-label="Forward three seconds">+3s</button>
+        <span class="time" id="time"></span>
+        <span class="spacer"></span>
+        <select id="speed" aria-label="Playback speed">
+          <option value="0.25">0.25x</option>
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2x</option>
+          <option value="4">4x</option>
+          <option value="8">8x</option>
+          <option value="16">16x</option>
+          <option value="32">32x</option>
+        </select>
+        <select id="camera" aria-label="Camera">
+          <option>Broadcast</option>
+          <option>Touchline</option>
+          <option>Wide</option>
+          <option>Tactical</option>
+          <option>Behind goal</option>
+        </select>
+        <button id="fullscreen" aria-label="Fullscreen" title="Fullscreen">
+          <svg viewBox="0 0 20 20" fill="none">
+            <path stroke="currentColor" stroke-width="1.8" d="M2 7V2H7M13 2H18V7M18 13V18H13M7 18H2V13" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </section>
+  <aside id="room">
+    <header>
+      <div>
+        <span class="kicker">MATCH REVIEW</span>
+        <h1>Film room</h1>
+      </div>
+      <button id="return">Back to match</button>
+    </header>
+    <div id="scroll">
+      <section class="scenes">
+        <label for="scene">Passages</label>
+        <select id="scene" aria-label="Passage"></select>
+      </section>
+      <div class="players">
+        <label>
+          Follow
+          <select id="player" aria-label="Choose player"></select>
+        </label>
+        <label>
+          Look for
+          <select id="target" aria-label="Look for player"></select>
+        </label>
+      </div>
+      <div class="pills" id="questions">
+        <button data-act="explain">Why the pressure?</button>
+        <button data-act="sight">Could he see him?</button>
+        <button data-act="lane">Show the lane</button>
+        <button data-act="follow">Follow him</button>
+        <button id="traceRun" hidden>Trace the run</button>
+      </div>
+      <article id="answer" aria-live="polite">
+        <div class="kicker" id="source">RECORDED PLAY</div>
+        <h2 id="title">Watch the run</h2>
+        <p id="detail">Pick a shirt or ask about this moment.</p>
+        <div class="buttons">
+          <button id="comeBack" hidden>Return to question</button>
+          <button id="runThrough" hidden>Play through</button>
+          <button id="passerSight" hidden>Check his view</button>
+        </div>
+      </article>
+      <div id="editing" hidden>
+        <div class="pills">
+          <button data-act="wider">Move wider</button>
+          <button data-act="undo">Undo</button>
+          <button data-act="clear">Clear</button>
+          <button data-act="original">Original</button>
+        </div>
+      </div>
+      <div id="second" class="pills"><button id="compareMotion" hidden>Compare movement</button></div>
+      <details id="inspect">
+        <summary>Player evidence</summary>
+        <div id="role"></div>
+        <div id="readout"></div>
+        <div id="coach"></div>
+      </details>
+      <div class="pills" id="talk"></div>
+      <a id="changeClip">Open the other recording</a>
+    </div>
+    <form id="staff" autocomplete="off">
+      <div class="row">
+        <span id="mode">Offline demo</span>
+        <label class="switch">
+          <input type="checkbox" id="codex" autocomplete="off" disabled />
+          Ask Codex
+        </label>
+      </div>
+      <div id="compose">
+        <input
+          id="question"
+          aria-label="Ask about the play"
+          placeholder="Why did we get trapped here?"
+          maxlength="360"
+        />
+        <button class="lime" id="ask">Ask</button>
+      </div>
+      <small id="privacy">Offline demo uses local controls and recorded evidence.</small>
+      <button id="cancel" type="button" hidden>Cancel request</button>
+    </form>
+  </aside>
+  <section id="motion" hidden aria-label="Blind movement comparison">
+    <div class="trialRow">
+      <div class="pills">
+        <button id="watchA">Watch A</button>
+        <button id="watchB">Watch B</button>
+        <button id="swapOrder" title="Start over with A and B switched">Reverse order</button>
+      </div>
+      <div class="pills" id="vote">
+        <span>Which looks more natural?</span>
+        <button id="voteA">A</button>
+        <button id="voteTie">Tie</button>
+        <button id="voteB">B</button>
+        <button id="revealMotion" class="lime">Reveal</button>
+      </div>
+      <div class="pills" id="probes" hidden></div>
+      <button id="closeMotion">Back to review</button>
+    </div>
+    <p id="prompt" aria-live="polite"></p>
+  </section>
+</main>
