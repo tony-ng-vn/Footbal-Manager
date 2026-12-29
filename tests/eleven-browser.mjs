@@ -28,6 +28,7 @@ await withBrowser(async page => {
   page.on('worker', worker => workers.push(new URL(worker.url()).pathname))
   await page.addInitScript(({ until, full }) => {
     // Observe complete packets from the real worker without retaining the pose buffers.
+    if (location.hash === '#reserve') until = Infinity
     window.recording = { end: -1 }
     window.Worker = class extends Worker {
       constructor(...args) {
@@ -598,6 +599,44 @@ await withBrowser(async page => {
     assert.equal(await page.textContent('#seed'), 'Seed ' + otherSeed)
     assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
 
+    // Playwright keeps its pages visible. Drive visibility changes explicitly
+    // and observe the commands sent to the real worker between packets.
+    await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=0#reserve')
+    await page.waitForSelector('#play')
+    await page.evaluate(() => {
+      const send = Worker.prototype.postMessage
+      window.commands = []
+      Worker.prototype.postMessage = function (message, ...args) {
+        window.commands.push([message, window.recording.end])
+        return send.call(this, message, ...args)
+      }
+      window.hide = hidden => {
+        Object.defineProperty(document, 'hidden', { configurable: true, value: hidden })
+        document.dispatchEvent(new Event('visibilitychange'))
+      }
+      window.hide(true)
+    })
+    await page.waitForFunction(() => window.commands.length)
+    const [[command, through]] = await page.evaluate(() => window.commands)
+    assert.equal(command, 'defer')
+    assert(through >= 120 * TICK_HZ + lookahead, 'Camera padding consumed the playable reserve')
+    // A seek must wake the hidden worker without waiting for another visibility event.
+    const beyond = through + 4 * packetRows
+    await seek.fill(String(beyond))
+    await page.waitForFunction(() => document.querySelector('#match').dataset.state === 'paused')
+    assert.equal(Number(await seek.inputValue()), beyond)
+    assert(await page.evaluate(() => window.recording.end) >= beyond + lookahead)
+    await seek.fill('0')
+    await page.waitForFunction(() => document.querySelector('#match').dataset.state === 'paused')
+    const controls = await page.evaluate(() => {
+      window.hide(false)
+      window.hide(true)
+      document.querySelector('#play').click()
+      window.hide(false)
+      return window.commands.map(([command]) => command)
+    })
+    assert.deepEqual(controls, ['defer', 'resume', 'defer', 'resume', 'defer', 'resume'])
+
     // A link just past the first strip still fits in one compact packet.
     const linked = stripTicks + 1
     await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=' + linked + '#slow')
@@ -705,6 +744,8 @@ await withBrowser(async page => {
         await broken.unroute('**/src/eleven-view/*')
       }
     }
+    const unexpected = []
+    broken.on('pageerror', error => unexpected.push(error.message))
     await broken.addInitScript(() => {
       const failure = new URLSearchParams(location.search).get('failure')
       window.attempts = []
@@ -730,6 +771,7 @@ await withBrowser(async page => {
           this.url = String(url)
         }
         postMessage(setup) {
+          if (typeof setup === 'string') return super.postMessage(setup)
           const attempt = window.attempts.push(this)
           if (stalled && attempt > 2) return super.postMessage(setup)
           if (stalled) {
@@ -798,6 +840,7 @@ await withBrowser(async page => {
       if (failure === 'partial') assert.equal(await broken.locator('#player option').count(), 22)
     }
     await broken.close()
+    assert.deepEqual(unexpected, [])
   }
 }, { width: 1280, height: 800 }, { previewMode: built ? 'match' : undefined })
 

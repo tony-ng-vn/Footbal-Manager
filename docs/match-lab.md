@@ -24,6 +24,11 @@ Shift and the left or right arrow step between recorded decisions during inspect
 A played pass requires an actual physical contact.
 Match settings and recorded controls must leave simulation time independent of frame rate.
 
+When you pause and switch tabs, the viewer keeps preparing play until at least two more match minutes are ready, including enough extra frames for the camera.
+It then waits between packets. Returning to the tab, pressing Play or seeking to a new frame resumes the same recording.
+At 32x, two match minutes cover 3.75 seconds of playback. A jump beyond the prepared part can take longer after a pause.
+Active playback and outstanding seeks keep recording in the background.
+
 Use `node tools/play-match.ts --seed 20261220 --seconds 300` for an opening or omit the duration for both halves.
 For simulation edits, `npm run test:eleven -- --worker-only` compares the opening 30 seconds of the Chromium worker with Node, including ordered events, frame impacts, coach changes and the live-ball stall check.
 Add `--seed=83167` to change the opening.
