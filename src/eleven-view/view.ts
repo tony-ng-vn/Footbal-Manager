@@ -1,7 +1,7 @@
 import { Color } from 'three'
 import { TICK_HZ } from '../types.ts'
 import { showInspector, fine, stamp } from './inspector.ts'
-import { reference, type Fixture } from '../eleven/match.ts'
+import { reference, type Fixture } from '../eleven/fixture.ts'
 import { lookahead } from '../eleven/playback.ts'
 import { Archive, type Packet } from '../eleven/recording.ts'
 import workerAsset from '../eleven/worker.ts?worker&url'
