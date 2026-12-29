@@ -58,3 +58,9 @@ The match keeps its recorded positions, timing and ball trajectory.
 
 If the fitted asset cannot load, the match uses the existing procedural
 player and gait. The separate body sandbox keeps its original player.
+
+## Diagnosing movement in a match
+
+Use the [player animation handoff](replay-review.md) to distinguish a
+missing player asset, an off-ball stride and a gesture tied to a touch.
+It includes a reproducible example of a boot moving abruptly at toe-off.
