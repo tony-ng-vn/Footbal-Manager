@@ -269,6 +269,31 @@ test('long links can reuse a complete opening weakly, with bounded restore work'
   assert.equal(opening(archive, 51 * rows - lookahead), undefined)
 })
 
+test('each trace stores one copy of each distinct private ball sighting', () => {
+  // This opening includes sightings that differ only in the sign of zero velocity.
+  const config = reference(42)
+  const [packet] = record(config, packetRows)
+  const words = new Uint32Array(packet.decisions.buffer)
+  const views: Belief[] = []
+  const seconds = (packet.count - 1) / TICK_HZ
+  for (const { frame } of match(config, { seconds, observe(view) { views.push(view) } })) {
+    assert.equal(views.length, frame.players.length)
+    const row = packet.rows[frame.tick]
+    const locations = new Map<string, number>()
+    if (row >= 0) for (const [i, { ball }] of views.entries()) {
+      const start = row + 4 * i, offset = words[start + 3] >>> 24
+      if (!ball) { assert.equal(offset, 0); continue }
+      const expected = Float32Array.of(ball.age, ball.x, ball.y, ball.vx, ball.vy)
+      const key = new Uint32Array(expected.buffer).join()
+      const at = start + offset
+      assert.deepEqual(packet.decisions.subarray(at, at + 5), expected)
+      if (locations.has(key)) assert.equal(at, locations.get(key))
+      else locations.set(key, at)
+    }
+    views.length = 0
+  }
+})
+
 test('transferred decisions agree across the packet reason limit', () => {
   const config = reference(42)
   config.halfSeconds = 4.65 // 187 ticks. Only 186 * 22 possible reasons fit in 12 bits.
