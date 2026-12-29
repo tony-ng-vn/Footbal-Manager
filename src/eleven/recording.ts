@@ -2,7 +2,7 @@ import { TICK_HZ, type Player } from '../types.ts'
 import { cos, sin } from '../small-match/angles.ts'
 import { substeps } from '../small-match/engine.ts'
 import { OFFSET, type Action, type Belief, type Boot, type FrameImpact, type MatchEvent, type MatchFrame, type Runner } from '../small-match/model.ts'
-import { checkDeltas, header, packPoses, unpackPoses } from './poses.ts'
+import { body, checkDeltas, header, packPoses, unpackPoses } from './poses.ts'
 import { match, type Command, type Fixture, type HalfEnd } from './match.ts'
 
 // Keep exact events and the final frame. Sample decisions every four ticks and at key actions.
@@ -10,7 +10,7 @@ export const traceStep = 4
 const requiredTrace = (tick: number, last?: number) => tick % traceStep === 0 || tick === last
 const turnStride = 3 * substeps
 // Record achieved gaze at the body rate, independent of sparse decision traces.
-const bearing = 6, body = bearing + 1
+const bearing = body - 1
 // One payload offset per tick. Each group of 32 boots has three masks
 // (plant magnitude, plant sign, swing present) and one correction byte per boot.
 const bootWords = 3 + 32 / 4
@@ -90,7 +90,7 @@ function packAges(ages: Uint8Array, start: number, tracks: Uint8Array, n: number
 
 type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
 // Bump when the same buffers would decode differently in an older reader.
-const packetLayout = 3
+const packetLayout = 4
 export type Packet = {
   layout: number, first: number, count: number, roster?: Identity[]
   turns: Float32Array // x, y, z in radians for each 120 Hz interval following the pose
