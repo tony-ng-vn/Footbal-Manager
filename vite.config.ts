@@ -94,6 +94,8 @@ async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
   res.end(body)
 }
 
+const pages = ['index.html', 'eleven.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html']
+
 const labs = defineConfig({
   // Keep JSDoc in the original sources for DevTools. Preserve line breaks
   // so Vite's rewritten imports don't shift breakpoints in the code after them.
@@ -106,30 +108,41 @@ const labs = defineConfig({
   // many thousands of files that never participate in browser hot reload.
   server: { watch: { ignored: ['**/artifacts/**', '**/.venv/**', '**/cloud/.tools/**'] } },
   plugins: [{
-    name: 'compress-dev-modules',
+    name: 'compress-dev-responses',
     apply: 'serve',
-    async configureServer({ middlewares, environments }) {
+    async configureServer({ middlewares, environments, config }) {
       const { default: compression } = await import('compression')
-      const encode = compression({
-        threshold: 8 * 1024, level: 1,
-        brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 1 } },
-        // Vite can validate a module before setting its type. Keep Vary on empty 304s.
-        filter: (_, res) => res.statusCode === 304 ||
-          (res.statusCode === 200 && res.getHeader('Content-Type') === 'text/javascript' &&
-            !res.hasHeader('Content-Encoding') && !res.hasHeader('Content-Range')),
-      }) as Connect.NextHandleFunction
-      middlewares.use((req, res, next) => {
-        if ((req.method !== 'GET' && req.method !== 'HEAD') || req.headers.range !== undefined) return next()
-        const url = req.url ?? ''
+      function useCompression(type: string, matches: (url: string, original: string) => boolean) {
+        const encode = compression({
+          threshold: 8 * 1024, level: 1,
+          brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 1 } },
+          // Vite validates before setting the type. Keep Vary on empty 304s.
+          filter: (_, res) => res.statusCode === 304 ||
+            (res.statusCode === 200 && res.getHeader('Content-Type') === type &&
+              !res.hasHeader('Content-Encoding') && !res.hasHeader('Content-Range')),
+        }) as Connect.NextHandleFunction
+        middlewares.use((req, res, next) => {
+          if ((req.method !== 'GET' && req.method !== 'HEAD') || req.headers.range !== undefined ||
+              !matches(req.url ?? '', req.originalUrl ?? '')) return next()
+          // The middleware's negotiator only recognizes a lowercase q parameter.
+          const accept = req.headers['accept-encoding']
+          if (accept?.includes(';')) req.headers['accept-encoding'] = accept.replace(/;\s*q\s*=/gi, ';q=')
+          encode(req, res, next)
+        })
+      }
+      useCompression('text/javascript', url => {
         const source = /^\/src\/[^?]+\.[jt]s$/.test(url)
         // Vite serves imported results as JavaScript. Leave raw JSON and hot updates alone.
         const resultImport = /^\/research\/[^?]+\/results\/[^/?]+\.json\?import$/.test(url)
         const dependency = environments.client.depsOptimizer?.isOptimizedDepUrl(url) && /\.js\?v=[\w-]+$/.test(url)
-        if (!source && !resultImport && !dependency && url !== '/@vite/client') return next()
-        // The middleware's negotiator only recognizes a lowercase q parameter.
-        const accept = req.headers['accept-encoding']
-        if (accept?.includes(';')) req.headers['accept-encoding'] = accept.replace(/;\s*q\s*=/gi, ';q=')
-        encode(req, res, next)
+        return source || resultImport || dependency || url === '/@vite/client'
+      })
+      // Run after proxies, public files and Vite's HTML fallback. An unknown
+      // URL can also resolve to index.html, so check the requested path too.
+      return () => useCompression('text/html', (url, original) => {
+        const file = url.slice(1)
+        const path = original.split('?', 1)[0]
+        return pages.includes(file) && (path === config.base + file || (file === 'index.html' && path === config.base))
       })
     },
   }, {
@@ -210,7 +223,7 @@ const labs = defineConfig({
   }, deferDevMaps(), packedMotion(['actions', 'recordings']), packedAthlete(), entryRecovery, previewAssets],
   build: {
     rolldownOptions: {
-      input: ['index.html', 'eleven.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html'],
+      input: pages,
       // Keep the loader for optional imports in the existing preload request.
       // Otherwise even a packed match must fetch another script before it can draw.
       output: { codeSplitting: { groups: [
