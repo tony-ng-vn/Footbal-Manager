@@ -7,6 +7,10 @@ const built = process.argv.includes('--built')
 await withBrowser(
   async (page) => {
     page.setDefaultTimeout(15_000)
+    const fallback = []
+    page.on('console', (m) => {
+      if (/Using the procedural footballer/.test(m.text())) fallback.push(m.text())
+    })
     await page.addInitScript(() => {
       window.__THREE_DEVTOOLS__ = new EventTarget()
       window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail }) => {
@@ -36,7 +40,7 @@ await withBrowser(
         })
       }
     })
-    const dialog = page.locator('#film-review')
+    let dialog = page.locator('#film-review')
     const $ = (id) => dialog.locator('#' + id)
     const press = (action) => dialog.locator('[data-act="' + action + '"]').click()
     const click = (id) => $(id).click()
@@ -94,6 +98,36 @@ await withBrowser(
     assert.deepEqual((await pose()).roots, game.roots)
     assert.deepEqual((await pose()).ball, game.ball)
     assert.deepEqual((await pose()).spin, game.spin)
+    await ask('When did the route close?')
+    await tick(330)
+    assert.match(await $('title').textContent(), /City 6 to City 8/)
+    await ask('Could he see it?')
+    assert.equal(await $('player').inputValue(), 'home-8')
+    assert.match(await $('detail').textContent(), /City 6/)
+    await choose('scene', 'pressure')
+    await tick(336)
+    // Click a real projected shirt, then refer to it without repeating a
+    // number. The same camera is used by the pointer and the renderer.
+    const point = await $('pitch').evaluate((canvas) => {
+      const players = []
+      window.world.traverse((o) => {
+        if (o.isSkinnedMesh) players.push(o)
+      })
+      const p = players[window.ids.indexOf('away-10')].position.clone()
+      p.y = 0.92
+      p.project(window.shot)
+      const { width, height } = canvas.getBoundingClientRect()
+      return { x: ((1 + p.x) * width) / 2, y: ((1 - p.y) * height) / 2 }
+    })
+    await $('pitch').click({ position: point })
+    assert.equal(await $('player').inputValue(), 'away-10')
+    await ask('Stick with him instead.')
+    await $('match').evaluate((m) => {
+      if (m.dataset.playback !== 'playing') throw Error('Following a player never resumed playback')
+    })
+    await press('back')
+    assert.equal(await $('match').getAttribute('data-playback'), 'paused')
+    await choose('scene', 'turn')
     await choose('scene', 'pressure')
     await ask('How did they squeeze us here?')
     await tick(303)
@@ -115,10 +149,22 @@ await withBrowser(
     await ask('Why did he change his run?')
     await tick(269)
     assert.match(await $('detail').textContent(), /13\.60/)
+    await click('runThrough')
+    await tick(280)
+    const path = $('drawings').locator('polyline')
+    assert((await path.getAttribute('points')).split(' ').length >= 12)
+    await press('clear')
+    assert.equal(await path.count(), 0)
     await choose('scene', 'pressure')
     await tick(336)
     await ask('Would going 3 metres wider help him?')
     const first = await drawing()
+    await ask('One more change, 1 metre wider')
+    await nextFrame()
+    assert.notEqual(await drawing(), first)
+    await ask('Undo the edit')
+    await nextFrame()
+    assert.equal(await drawing(), first)
     const box = await ghost.boundingBox()
     const x = box.x + box.width / 2,
       y = box.y + box.height / 2
@@ -207,7 +253,11 @@ await withBrowser(
     await tick(336)
     await click('reopen')
     assert.equal(await drawing(), revised)
+    const main = page
+    const next = main.context().waitForEvent('page')
     await click('changeClip')
+    page = await next
+    dialog = page.locator('#film-review')
     await page.waitForURL('**/eleven.html?seed=20261220&passage=144')
     await page.locator('#match[data-state="playing"]').waitFor()
     await page.keyboard.press('v')
@@ -228,6 +278,25 @@ await withBrowser(
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
     await page.locator('#match[data-state="playing"]').waitFor()
+    await page.close()
+    page = main
+    dialog = page.locator('#film-review')
+    assert(await dialog.isVisible())
+    assert.equal(await drawing(), revised)
+    await click('return')
+    await dialog.waitFor({ state: 'hidden' })
+    assert.equal(await page.locator('#seek').inputValue(), '336')
+    // A previously saved marker cannot replace a changed picture.
+    await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((k) => k.includes('team-talk'))
+      const saved = JSON.parse(localStorage.getItem(key))
+      localStorage.setItem(key, JSON.stringify({ ...saved, picture: 'other-play' }))
+    })
+    await page.keyboard.press('v')
+    await tick(336)
+    assert(await $('reopen').isDisabled())
+    await click('return')
+    assert.deepEqual(fallback, [], 'The fitted footballer was replaced by a procedural fallback')
     console.log(
       'Verified real passage, staff controls, saved edit, clean comparison, movement and return on two seeds.',
     )

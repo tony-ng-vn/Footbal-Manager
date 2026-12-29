@@ -2,7 +2,7 @@ import markup from './room.html?raw'
 import styles from './room.css?inline'
 import { cameraTrack } from '../camera.ts'
 import { showInspector } from '../inspector.ts'
-import { recording, find, dist, fmt, HZ, playerName as name } from './archive.mjs'
+import { recording, canInspect, pictureKey, find, dist, fmt, HZ, playerName as name } from './archive.mjs'
 import {
   scenes,
   sighting,
@@ -56,7 +56,8 @@ export async function openFilm({
     if ($(id).textContent !== s) $(id).textContent = s
   }
   const seek = $('seek'),
-    drawings = $('drawings')
+    drawings = $('drawings'),
+    undoButton = scope.querySelector('[data-act="undo"]')
   const fill = (el, items) => el.replaceChildren(...items.map(([k, v]) => new Option(v, k)))
   const button = (parent, id, title, fn) => {
     const b = document.createElement('button')
@@ -180,6 +181,7 @@ export async function openFilm({
     mode = ''
     ghost = null
     undo.length = 0
+    undoButton.disabled = true
     earlier = null
     questionAt = null
     $('comeBack').hidden = $('runThrough').hidden = $('passerSight').hidden = true
@@ -325,6 +327,23 @@ export async function openFilm({
     const a = find(pose, selected),
       b = find(pose, mark?.other ?? target)
     placed = []
+    if (mode === 'run' && mark?.path) {
+      // Extend only over the part already played. Never project the request
+      // target as if it were where the player's body actually went.
+      const path = mark.path.slice(0, Math.floor(at) - mark.jump + 1)
+      path.push(a)
+      const points = path.map((p) => {
+        const { x, y } = live.project(p, 0.05)
+        return x + ',' + y
+      })
+      svg('polyline', {
+        points: points.join(' '),
+        fill: 'none',
+        stroke: cream,
+        'stroke-width': 3,
+        'stroke-linejoin': 'round',
+      })
+    }
     if (mode === 'lane' && mark?.blocker) route(a, b, cream)
     if (mode === 'pressure') route(a, b, orange)
     tag(a, cream, String(a.number))
@@ -349,7 +368,14 @@ export async function openFilm({
     seek.style.setProperty('--pos', (t / data.end) * 100 + '%')
     seek.setAttribute('aria-valuetext', fmt(t))
     overlay(drawn.pose)
-    if (!trialView?.active && $('inspect').open)
+    if (!trialView?.active && $('inspect').open) {
+      if (!canInspect(data, crossing ? t - 1 : t)) {
+        $('overlay').replaceChildren()
+        $('coach').replaceChildren()
+        $('readout').replaceChildren()
+        set('role', 'This sample has an incomplete player record.')
+        return
+      }
       showInspector({
         config,
         archive,
@@ -360,7 +386,7 @@ export async function openFilm({
         goal: crossing,
         showMarks: paused && !ghost && at === t,
       })
-    else $('overlay').replaceChildren()
+    } else $('overlay').replaceChildren()
   }
   function answer(q, type) {
     resetMarks()
@@ -462,6 +488,7 @@ export async function openFilm({
     event.preventDefault()
     const question = $('question').value.trim()
     if (!question) return
+    $('question').select()
     override(true)
     pause()
     const issued = current()
@@ -586,6 +613,7 @@ export async function openFilm({
     }
     $('question').oninput = () => {
       if (pending) override()
+      if (!paused) pause()
     }
     scope.querySelectorAll('[data-act]').forEach((el) => (el.onclick = () => request(el.dataset.act)))
     canvas.onclick = (e) => {
@@ -640,7 +668,7 @@ export async function openFilm({
     observer.observe(canvas)
   }
   let dragging, compare, choices
-  const teamKey = 'football-film-room:team-talk:v2:' + data.key
+  const teamKey = 'football-film-room:team-talk:' + data.key
   const start = Math.max(0, Math.floor(entry) - 4 * HZ)
   const currentMoment = {
     id: 'current',
@@ -651,6 +679,7 @@ export async function openFilm({
   }
   function installExtras() {
     $('editing').hidden = false
+    undoButton.disabled = true
     if (data.seed === 83167 && data.end >= run.end)
       trialView = comparison({
         $,
@@ -725,6 +754,7 @@ export async function openFilm({
     const g = drawing(data.archive.frame(Math.floor(at)), selected, point)
     if (!g) return
     ghost = g
+    undoButton.disabled = undo.length === 0
     mode = 'ghost'
     label('Drawing only / ' + fmt(Math.floor(at)), g.headline, g.text)
     refresh()
@@ -758,6 +788,7 @@ export async function openFilm({
         version: 1,
         key: data.key,
         seed: data.seed,
+        picture: pictureKey(data, at),
         at,
         selected,
         target: mode === 'sight' && mark?.other ? mark.other : target,
@@ -787,7 +818,8 @@ export async function openFilm({
         !data.ids.includes(v.target) ||
         v.selected === v.target ||
         !Number.isFinite(v.at) ||
-        bound(v.at) !== v.at
+        bound(v.at) !== v.at ||
+        v.picture !== pictureKey(data, v.at)
       )
         return null
       if (
@@ -830,7 +862,7 @@ export async function openFilm({
   }
   function extras(verb, amount) {
     if (verb === 'lane') {
-      const fallback = selected === scene.player ? scene.passer : null
+      const fallback = selected === scene.player && at >= scene.start && at <= scene.end ? scene.passer : null
       return answer(routeEvidence(data, at, selected, target, fallback), 'lane')
     }
     if (verb === 'wider') {
@@ -844,10 +876,9 @@ export async function openFilm({
       showGhost(last ? { x: last.x, y: last.y + (last.y < 0 ? -amount : amount) } : amount)
     }
     if (verb === 'undo') {
-      if (undo.length) {
-        const point = undo.pop()
-        if (point) return showGhost(point)
-      }
+      if (!undo.length) return
+      const point = undo.pop()
+      if (point) return showGhost(point)
       resetMarks()
       mode = 'pair'
       label('Recorded play', 'Drawing removed', 'The original player stayed in place.')
@@ -970,8 +1001,9 @@ export async function openFilm({
   function setup() {
     const main = data.seed === 83167
     const f = archive.frame(Math.floor(entry))
+    const inPassage = main && scenes.some((s) => entry >= s.start && entry <= s.end)
     const focus =
-      player ?? (main ? 'home-8' : f.players.toSorted((a, b) => dist(a, f.ball) - dist(b, f.ball))[0].id)
+      player ?? (inPassage ? 'home-8' : f.players.toSorted((a, b) => dist(a, f.ball) - dist(b, f.ball))[0].id)
     const subject = find(f, focus)
     const opponent = f.players
       .filter((o) => o.team !== subject.team)
@@ -988,7 +1020,7 @@ export async function openFilm({
     scene = currentMoment
     const alt = $('changeClip')
     alt.href = main ? '?seed=20261220&passage=144' : '?seed=83167&passage=250'
-    alt.textContent = main ? 'Watch an unfamiliar passage' : 'Back to the first passage'
+    alt.textContent = (main ? 'Watch an unfamiliar passage' : 'Watch the first passage') + ' in a new tab'
     alt.onclick = () => override()
     fill(
       $('scene'),

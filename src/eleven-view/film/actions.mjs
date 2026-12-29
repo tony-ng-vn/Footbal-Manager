@@ -29,6 +29,8 @@ function valid(s) {
     s.tick <= s.end &&
     Array.isArray(s.roster) &&
     s.roster.includes(s.selected) &&
+    s.roster.includes(s.target) &&
+    s.target !== s.selected &&
     new Set(s.roster).size === s.roster.length &&
     Array.from(s.roster).every((id) => typeof id === 'string' && /^(home|away)-([1-9]|1[01])$/.test(id))
   )

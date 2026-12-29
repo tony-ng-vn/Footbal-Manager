@@ -1,5 +1,5 @@
 import { lane, propose } from './geometry.mjs'
-import { HZ, dist, find, fmt, sight, playerName as name } from './archive.mjs'
+import { HZ, canInspect, dist, find, fmt, sight, playerName as name } from './archive.mjs'
 
 export const scenes = [
   {
@@ -14,7 +14,7 @@ export const scenes = [
   },
   {
     id: 'sighting',
-    title: 'City 6 looking for 8',
+    title: 'Could City 6 see the run?',
     start: 284,
     focus: 332,
     end: 360,
@@ -43,8 +43,10 @@ export function sighting(data, t, id, target) {
     'past-only': 'No current track',
     'age-only': 'Only an age was saved',
     none: 'No stored sighting',
+    unavailable: 'Incomplete player record',
   }[q.kind]
   let text
+  if (q.kind === 'unavailable') text = 'I cannot verify a sighting from this part of the recording.'
   if (q.kind === 'now')
     text =
       'At ' +
@@ -208,10 +210,24 @@ export function offline(question) {
   return { action, player, amount: Number(values[0]?.[1] ?? 0) }
 }
 
+// With no pair selected, suggest the most recent teammate to make contact.
+// This is a direction for a hypothetical pass, never a claim of control.
+function recentTouch(d, end) {
+  const from = Math.max(0, end - 2 * HZ)
+  const packets = d.archive.packetsFor(from, end)
+  for (let i = packets.length - 1; i >= 0; i--) {
+    const last = packets[i].events.findLast(
+      (e) => e.time >= from / HZ && e.time <= end / HZ && ['touch', 'strike'].includes(e.kind),
+    )
+    if (last) return last.player
+  }
+}
+
 export function routeEvidence(d, t, id, target, passer) {
   const end = Math.floor(t),
     f = d.archive.frame(end),
     p = find(f, id)
+  if (!passer && find(f, target)?.team !== p.team) passer = recentTouch(d, end)
   const mate = [target, passer].map((x) => find(f, x)).find((o) => o && o.team === p.team && o.id !== id)
   if (!mate)
     return {
@@ -325,6 +341,12 @@ export function runEvidence(data, t, id, target) {
     return missing
   const rows = []
   for (let k = end; k >= Math.max(0, end - 2 * HZ);) {
+    if (!canInspect(data, k))
+      return {
+        ...missing,
+        headline: 'Incomplete player record',
+        text: 'I cannot trace the run from this part of the recording.',
+      }
     const row = a.inspect(k, index)
     if (row.tick > end || row.tick > k || row.tick < end - 2 * HZ) break
     rows.push(row)
@@ -376,6 +398,10 @@ export function runEvidence(data, t, id, target) {
     headline: name(id) + ' offers again' + (seenTouch ? '' : ' without a recorded touch'),
     text,
     jump: before.tick,
+    path: Array.from({ length: end - before.tick + 1 }, (_, i) => {
+      const { x, y } = find(a.frame(before.tick + i), id)
+      return { x, y }
+    }),
     other: target,
     transition: renew.tick,
     steps: steps.map((s) => [s.tick, s.action]),
@@ -395,7 +421,7 @@ export function asksAboutRun(question) {
 export function lineOfSight(data, tick, owner, view, question) {
   if (!view || ![view.from, view.to].includes(owner) || !question) return null
   const passer = /\b(?:the passer|the (?:man|player) on the ball)\b/i.test(question)
-  if (!passer && (!/\b(?:it|lane|pass|route|option|run)\b/i.test(question) || /\b(?:him|\d+)\b/i.test(question)))
+  if (!passer && (!/\b(?:it|lane|pass|route|option|run)\b/i.test(question) || /\b\d+\b/.test(question)))
     return null
   const observer = passer ? view.from : owner
   const other = observer === view.from ? view.to : view.from
