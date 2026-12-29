@@ -715,12 +715,22 @@ await withBrowser(async page => {
         const entries = performance.getEntriesByName.bind(performance)
         performance.getEntriesByName = (url, type) => type === 'resource'
           ? [{ startTime: 0, decodedBodySize: 1 }] : entries(url, type)
+        PerformanceObserverEntryList.prototype.getEntriesByName = performance.getEntriesByName
+      }
+      // After many seed changes or hot updates the page may stop retaining timings.
+      if (failure === 'downloaded') performance.setResourceTimingBufferSize(0)
+      if (stalled || failure === 'downloaded') {
         // Advance visible startup frames until the retry or terminal failure.
         // Resume real frames before rendering the winning worker's recording.
         const frame = window.requestAnimationFrame
         let now = performance.now(), steps = 0
         window.requestAnimationFrame = callback => {
-          if (++steps > 400 || (failure !== 'silent' && window.attempts.length >= 2)) return frame(callback)
+          if (failure === 'downloaded' && !window.held) return frame(callback)
+          if (++steps > 400 || (failure !== 'silent' && window.attempts.length >= 2)) {
+            window.held?.(steps)
+            window.held = undefined
+            return frame(callback)
+          }
           queueMicrotask(() => callback(now += 125))
         }
       }
@@ -728,9 +738,22 @@ await withBrowser(async page => {
         constructor(url, options) {
           super(url, options)
           this.url = String(url)
+          // Intercept the real first packet before the viewer registers onmessage.
+          if (failure === 'downloaded') this.addEventListener('message', event => {
+            event.stopImmediatePropagation()
+            super.terminate()
+            window.held = frames => {
+              this.heldFrames = frames
+              this.onmessage(event)
+            }
+          }, { once: true })
         }
         postMessage(setup) {
           const attempt = window.attempts.push(this)
+          if (failure === 'downloaded') {
+            if (attempt > 1) return
+            return super.postMessage(setup)
+          }
           if (stalled && attempt > 2) return super.postMessage(setup)
           if (stalled) {
             this.start = () => super.postMessage(setup)
@@ -758,7 +781,10 @@ await withBrowser(async page => {
       }
     })
     const link = '/eleven.html?seed=' + otherSeed + '&tick=' + linked + '&failure='
-    for (const failure of built ? ['recover', 'stall', 'original'] : ['recover']) {
+    await broken.goto(link + 'downloaded')
+    await broken.waitForSelector('#play')
+    assert.deepEqual(await broken.evaluate(() => window.attempts.map(w => w.heldFrames > 400)), [true])
+    for (const failure of ['recover', 'stall', 'original']) {
       await broken.goto(link + failure)
       await broken.waitForSelector('#play')
       const attempts = await broken.evaluate(() => window.attempts.map(w => {
@@ -772,6 +798,7 @@ await withBrowser(async page => {
       const [first, second] = attempts.map(w => new URL(w.url))
       assert.equal(second.origin + second.pathname, first.origin + first.pathname)
       assert.equal(second.search === first.search, failure === 'recover')
+      if (!built && failure !== 'recover') assert(second.search.endsWith('&' + first.search.slice(1)))
       assert.equal(await broken.getAttribute('#match', 'data-state'), 'paused')
       assert.equal(Number(await broken.inputValue('#seek')), linked)
       assert.equal(await broken.locator('#player option').count(), 22)
@@ -788,7 +815,7 @@ await withBrowser(async page => {
       ['message', 1, /Reload/], ['runtime', 1, /Worker crashed/], ['simulation', 1, /Simulation failed/],
       ['partial', 1, /could not load/], ['twice', 2, /could not load/],
       ['setup', 1, /Setup failed/], ['retrySetup', 2, /Setup failed/],
-      ...built ? [['silent', 2, /did not respond/]] : [],
+      ['silent', 2, /did not respond/],
     ]) {
       await broken.goto(link + failure)
       await broken.getByRole('alert').waitFor()
