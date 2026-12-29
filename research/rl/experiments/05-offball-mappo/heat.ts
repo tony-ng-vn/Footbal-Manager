@@ -7,14 +7,15 @@
 import { parseArgs } from 'node:util'
 import { writeFileSync } from 'node:fs'
 import { TICK_HZ } from '../../../../src/types.ts'
-import { run3 } from '../../core/arena.ts'
+import { run3, type PlayOptions } from '../../core/arena.ts'
+import { reportSides } from '../../core/report-sides.ts'
 import { seeds } from '../../core/seeds.ts'
 import { load, readSpec, type TeamSpec } from '../../core/spec.ts'
 
 const { values: v } = parseArgs({ options: {
   candidate: { type: 'string' }, baseline: { type: 'string' }, opponent: { type: 'string' },
   split: { type: 'string', default: 'validation' }, count: { type: 'string', default: '64' }, offset: { type: 'string', default: '0' },
-  out: { type: 'string' },
+  out: { type: 'string' }, stats: { type: 'boolean' },
 } })
 const here = new URL('.', import.meta.url).pathname
 const candidate = readSpec(v.candidate ?? here + 'specs/final.json')
@@ -30,8 +31,9 @@ const arm = (): Arm => ({ cells: {}, metres: {}, offBallMetres: {}, ticks: 0, ga
 
 async function play(spec: TeamSpec, into: Arm) {
   const us = await load(spec), them = await load(opponent)
-  for (const seed of list) for (const side of [0, 1] as const) {
-    const game = run3(side ? [them, us] : [us, them], seed, { seconds: 60, frames: true })
+  const simulate = (seed: number, side: 0 | 1, options: PlayOptions) =>
+    run3(side ? [them, us] : [us, them], seed, options)
+  return reportSides(spec, opponent, list, { seconds: 60, frames: true }, simulate, (game, side) => {
     const sign = side ? -1 : 1
     into.games++
     into.goals += game.score[side]
@@ -52,12 +54,12 @@ async function play(spec: TeamSpec, into: Arm) {
         slot[holder.team === side ? 'attack' : 'defend'][y][x]++
       }
     }
-  }
+  })
 }
 
 const arms = { baseline: arm(), learned: arm() }
-await play(baseline, arms.baseline)
-await play(candidate, arms.learned)
+const baselineGames = await play(baseline, arms.baseline)
+const learnedGames = await play(candidate, arms.learned)
 const round = (o: Record<string, number>, games: number) => Object.fromEntries(Object.entries(o).map(([k, m]) => [k, +(m / games).toFixed(2)]))
 const out = {
   experiment: '05-offball-mappo',
@@ -72,3 +74,4 @@ const out = {
 }
 const text = JSON.stringify(out)
 if (v.out) { writeFileSync(v.out, text + '\n'); console.error('wrote ' + v.out) } else console.log(text)
+if (v.stats) console.error(`Simulated ${baselineGames + learnedGames} games.`)

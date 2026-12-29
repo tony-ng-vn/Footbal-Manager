@@ -200,6 +200,12 @@ $cli seeds
 - To repeat a lever study without updating its reference report or ledger, use a disposable checkout and set `RL08_SANDBOX=1` and `--out artifacts/rl/lever-check.json`. Each setting still reports both sides of every opening. Reused games add zero simulation CPU time.
 - `flags` in every result count contact bursts, repeat strikes, concentrated contacts and how far a runner left the pitch. Compare them between arms before trusting a gain.
 
+The [02 contact report](experiments/02-pass-choice-value/contacts.ts) and [05 heat map](experiments/05-offball-mappo/heat.ts)
+read both sides of one game when swapping identical built-in teams leaves the inputs unchanged.
+Their JSON counts both views. Add `--stats` to print the number of games actually simulated to stderr.
+Use that count once in a new manual budget for contact readings or for the heat map portion of `heatMapAuditClips`.
+Keep the published totals with the runs that produced them.
+
 File formats for `results.json`, `ladder.json`, `media.json` and the replay file are in [SCHEMAS.md](TEMPLATE/SCHEMAS.md).
 
 ## Not covered here
