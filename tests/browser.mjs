@@ -397,13 +397,33 @@ await withBrowser(async page => {
     if (validators.length === 1) return route.fulfill({headers:{etag:previous}, json:{...live, total:2}})
     return route.fulfill(validator === etag ? {headers:{etag}, status:304} : {headers:{etag}, json:live})
   })
-  let historyReady = false
-  await page.route('**/steps.json', route => route.fulfill({json:historyReady ? {id:'test', snapshots} : null}))
-  await page.goto('/watch.html?cloud=1')
-  await page.locator('#epoch', {hasText:'1 / 1'}).waitFor()
+  let histories = 0
+  await page.route('**/steps.json', route => route.fulfill({json:++histories === 1 ? null : {id:'test', snapshots}}))
+  const helper = Promise.withResolvers()
+  let imports = 0
+  await page.route('**/src/training-history.ts*', async route => {
+    imports++
+    await helper.promise
+    await route.continue()
+  })
+  await page.goto('/watch.html?cloud=1', {waitUntil:'commit'})
+  try {
+    await page.locator('#grid span', {hasText:'Pass now'}).waitFor()
+    assert.equal(await page.textContent('#epoch'), '1 / 2')
+    assert(await page.isHidden('#review'))
+    // A return during the import refreshes the live model without polling in a loop.
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await page.locator('#epoch', {hasText:'1 / 1'}).waitFor()
+    assert.equal(await page.textContent('#state'), 'FINISHED')
+    assert.equal(imports, 1)
+    assert.equal(histories, 0)
+    assert.deepEqual(validators, [undefined, previous])
+  } finally {
+    helper.resolve()
+  }
   // A 304 must still retry the missing steps.
-  historyReady = true
   await page.locator('#review').waitFor()
+  assert.equal(histories, 2)
   assert.deepEqual(validators.slice(0,3), [undefined, previous, etag])
   // A finished training replay should stay still until another epoch is selected.
   await page.locator('#grid i', {hasText:'#3 intercepted'}).waitFor()
@@ -509,8 +529,29 @@ await withBrowser(async page => {
     await compare.click('#batchView > summary')
     await compare.locator('#epoch', {hasText:new RegExp('^'+n+' .*1/1$')}).waitFor()
   }
-  await compare.goto(new URL('/watch.html?cloud=1', page.url()).href)
+  // An old live response arrives after a tab return. Only the fresh run may
+  // start a play, even when its history is slow.
+  await compare.route('**/training.json', async route => {
+    await compare.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await route.fulfill({json:{...live, id:'old'}})
+  }, {times:1})
+  const firstHistory = Promise.withResolvers()
+  await compare.route('**/steps.json', async route => {
+    await firstHistory.promise
+    await route.fallback()
+  }, {times:1})
+  await compare.goto(new URL('/watch.html?cloud=1', page.url()).href, {waitUntil:'commit'})
+  try {
+    await compare.locator('#grid i', {hasText:'#3 intercepted'}).waitFor()
+    assert.equal(await compare.textContent('#epoch'), '2 / 2')
+    assert(await compare.isHidden('#review'))
+  } finally {
+    firstHistory.resolve()
+  }
   await compare.locator('#review').waitFor()
+  // Loading the same weights reveals review without starting the play again.
+  await compare.evaluate(() => new Promise(requestAnimationFrame))
+  assert(await compare.isVisible('#grid i'))
   await details(1)
   await details(2)
   await publish(3)
@@ -614,7 +655,17 @@ await withBrowser(async page => {
   await page.goto('about:blank')
   await page.clock.install({time: 0})
   await page.clock.pauseAt(60000)
+  const linked = Promise.withResolvers()
+  await page.route('**/steps.json', async route => {
+    await linked.promise
+    await route.fallback()
+  }, {times:1})
+  const loading = page.waitForRequest('**/steps.json')
   await page.goto('/watch.html?cloud=1&epoch=0')
+  await loading
+  await page.clock.runFor(500)
+  assert.equal(await page.textContent('#grid span'), '')
+  linked.resolve()
   await page.locator('#review').waitFor()
   const immediate = await page.evaluate(tag => {
     window.polls = 0
