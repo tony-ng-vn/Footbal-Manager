@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "required": ["action", "player", "amount"],
+  "additionalProperties": false,
+  "properties": {
+    "action": { "type": "string", "enum": ["explain", "follow", "lane", "sight", "wider", "undo", "clear", "another", "play", "pause", "back", "forward", "slower", "faster", "original", "save", "unknown"] },
+    "player": { "type": "string", "enum": ["selected", "home-1", "home-2", "home-3", "home-4", "home-5", "home-6", "home-7", "home-8", "home-9", "home-10", "home-11", "away-1", "away-2", "away-3", "away-4", "away-5", "away-6", "away-7", "away-8", "away-9", "away-10", "away-11"] },
+    "amount": { "type": "number" }
+  }
+}

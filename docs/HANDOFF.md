@@ -8,6 +8,8 @@ A change ships when its owner integrates it and the consuming path is verified.
 
 ## Player movement and shooting
 
+Use the [film room](FILM_ROOM.md) to see the current match, compare the foot release in both orders and inspect the off-ball decision. Review shares the 11v11 archive, player inspector, canvas and fitted player. Continue to use the same engine and pose path for live play and review.
+
 For awkward turns, see the [backward travel example](../research/experiments/results/replay-turn/README.md) at 13.75 seconds of seed 83167. The [shooting studies](../research/experiments/results/shot-selection/README.md) identify the rule already on main and the checks that stayed experimental. The [kick recovery closeout](../research/experiments/results/kick-recovery-16j-a/README.md) records why training stopped.
 
 ## Check for overlapping work

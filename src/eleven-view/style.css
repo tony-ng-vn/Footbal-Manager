@@ -47,13 +47,17 @@ footer {position:absolute; inset:auto 0 0; padding:45px var(--edge) max(16px,env
 footer>* {pointer-events:auto}
 main.quiet {cursor:none}
 main.quiet footer:not(:hover):not(:focus-within) {opacity:0; pointer-events:none}
+main.passage.quiet .board {visibility:hidden}
+#film {color:#c2f881}
+#film-review {width:100%; height:100dvh; max-width:none; max-height:none; inset:0; padding:0; margin:0;
+  border:0; border-radius:0; overflow:hidden; background:var(--ink); cursor:auto}
 #track {position:relative; height:18px; margin-bottom:3px}
 #seek {appearance:none; width:100%; margin:0; height:100%; position:absolute; cursor:pointer; background:transparent}
 #seek::-webkit-slider-runnable-track {height:3px; background:linear-gradient(to right,#fff var(--at,0%),#ffffff65 var(--at,0%),#ffffff65 var(--ready,0%),#ffffff2a var(--ready,0%)); border-radius:3px}
 #seek::-webkit-slider-thumb {appearance:none; border-radius:50%; width:11px; height:11px; margin-top:-4px; background:#fff; box-shadow:0 1px 6px #0005}
 #marks {pointer-events:none; position:absolute; inset:0 5px}
 #marks i {position:absolute; width:3px; height:7px; bottom:5px; background:#fceb94; border-radius:3px}
-.controls {display:flex; align-items:center; gap:5px; font-size:14px; font-weight:600; text-shadow:0 1px 2px #0005}
+.controls {display:flex; align-items:center; flex-wrap:wrap; gap:5px; font-size:14px; font-weight:600; text-shadow:0 1px 2px #0005}
 .controls select {padding-right:6px}
 .spacer {flex:1}
 #play {padding-left:3px; width:38px}

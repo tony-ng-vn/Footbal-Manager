@@ -114,6 +114,12 @@ export async function matchScene(canvas: HTMLCanvasElement, ground: Fixture['pit
   return { canvas, pitch, cast, renderer, world, ball, visibility }
 }
 
+type Review = {
+  guide?: (camera: Camera, pose: ReturnType<ReturnType<typeof strip>['reel']['pose']>,
+    width: number, height: number) => Camera
+  originalStep?: boolean
+}
+
 // Strips, camera cuts and ball turns belong to one recording.
 export function presentation(scene: Awaited<ReturnType<typeof matchScene>>, archive: Archive, config: Fixture,
   orient = ballOrientation(archive)) {
@@ -124,7 +130,7 @@ export function presentation(scene: Awaited<ReturnType<typeof matchScene>>, arch
   let shot: ((time: number) => Camera) | undefined
   let width = 0, height = 0, angle: View | undefined, goalEnd = 1
   const projected = new Vector3()
-  function draw(at: number, view: View, crossing?: MatchEvent, inspection?: DOMRect) {
+  function draw(at: number, view: View, crossing?: MatchEvent, inspection?: DOMRect, review?: Review) {
     // Score and controls use the result tick. Hold the last pre-placement
     // camera and the real fractional pose at the instant of the crossing.
     const tick = crossing ? Math.min(at - 1e-6, crossing.time * TICK_HZ) : at
@@ -157,8 +163,9 @@ export function presentation(scene: Awaited<ReturnType<typeof matchScene>>, arch
       shot ??= cameraTrack(current.frames, pitch, width / height, view, goalEnd, current.reel.cuts, height)
       camera = shot(t)
     }
+    if (review?.guide) camera = review.guide(camera, pose, width, height)
     const inView = visibility(camera)
-    cast.update(pose, camera, height, false, inView)
+    cast.update(pose, camera, height, false, inView, review?.originalStep)
     ball.position.set(pose.ball.x, pose.ball.z + displayRadius, pose.ball.y)
     orient(current.first + t, ball.quaternion)
     renderer.render(world, camera)
@@ -172,5 +179,5 @@ export function presentation(scene: Awaited<ReturnType<typeof matchScene>>, arch
     projected.set(p.x, y, p.y).project(camera)
     return { x: (1 + projected.x) * width / 2, y: (1 - projected.y) * height / 2, depth: projected.z }
   }
-  return { draw, project }
+  return { draw, project, camera: () => camera }
 }

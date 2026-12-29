@@ -151,7 +151,7 @@ export async function matchPlayers(colours?: MatchKits) {
   }
 
   function update(frame: Frame & {boots?: Boot[]}, camera: Camera, height: number, fullDetail = false,
-    inView?: (p: Player, bounds: Sphere) => boolean) {
+    inView?: (p: Player, bounds: Sphere) => boolean, originalStep = false) {
     for (const [i,p] of frame.players.entries()) {
       const {actor,track,state,hair,reach,perform} = players.get(p.id)!
       const mesh = actor.mesh
@@ -182,7 +182,7 @@ export async function matchPlayers(colours?: MatchKits) {
         gaze:k.gaze===undefined ? undefined : k.gaze+t*wrap((next.gaze ?? k.gaze)-k.gaze),
         phase:phase-Math.floor(phase),idle:((time+firstTick)/TICK_HZ+p.number*.25)%motion.tracks.Idle.duration,
         cadence:k.cycles*TICK_HZ})
-      const left = reach?.(time/TICK_HZ,state,motion,mirrored)
+      const left = reach?.(time/TICK_HZ,state,motion,mirrored,originalStep)
       if (!reach) state.boots = sampleBoots(motion,state,false)
       // Use the existing shared rig at every distance. Choose a mesh from its
       // projected size so zoom and player count never change the recorded pose.
