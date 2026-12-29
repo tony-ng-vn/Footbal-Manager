@@ -24,7 +24,7 @@ for arg in sys.argv[4:]:
 openings = seeds(EXPERIMENT, "train", count, offset)
 measures = ["shots", "shotsAgainst", "goals", "conceded", "fitness", "possession", "territory", "finalThird", "passes", "turnovers", "coach"]
 with Lab(f"compare-{name}") as lab:
-    rows = versus(lab, variants, [INTENSITY], openings)
+    rows = versus(lab, variants, [INTENSITY], openings, reuse_plans=True)
     print(f"seeds {openings[0]}..{openings[-1]} ({count} openings, both ends, 900 s) fresh {lab.fresh} cached {lab.cached}")
     print(table([v["label"] for v in variants], [r[0] for r in rows], measures))
     (HERE / "logs").mkdir(exist_ok=True)
