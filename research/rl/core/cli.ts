@@ -101,17 +101,25 @@ if (command === 'play') {
     progress: progress('ladder') }))
 } else if (command === 'record') {
   if (v.media) {
-    // Render every clip of a media.json into --out (a directory).
+    // Only a partial resume from the media pipeline supplies a list on stdin.
+    // A standalone record --media still records the entire manifest.
     const dir = dirname(resolve(v.media)), manifest = JSON.parse(readFileSync(v.media, 'utf8'))
     const out = need(v.out, 'out')
+    const wanted = process.env.FM_RL_RECORD_LIST_FOR === out
+      ? new Set((JSON.parse(readFileSync(0, 'utf8')) as string[]).map(name => join(out, name))) : undefined
     const outputs: { file: string, request: RecordRequest }[] = []
     for (const clip of manifest.clips) {
       for (const half of ['left', 'right'] as const) {
         const part = clip[half]
         if (!part) continue
         const file = join(out, `${clip.id}.${half}.json.gz`)
+        const skip = wanted && !wanted.has(file)
+        if (skip && (part.recording || part.replay)) continue
+        // Keep reporting invalid match specs even when a recording exists.
+        const home = readSpec(part.home, dir), away = readSpec(part.away, dir)
+        if (skip) continue
         outputs.push({ file, request: {
-          env: clip.env, home: readSpec(part.home, dir), away: readSpec(part.away, dir), seed: clip.seed,
+          env: clip.env, home, away, seed: clip.seed,
           from: clip.from, to: clip.to, experiment: manifest.experiment, sample: manifest.sample,
           halfSeconds: clip.halfSeconds, label: part.label, caption: clip.caption, focus: clip.focus, gaze: clip.gaze,
         } })
