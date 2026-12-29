@@ -33,7 +33,7 @@ export type PlayOptions = {
 
 // Local observers see each sample after scoring. Keep callbacks off the job wire.
 type LocalOptions = PlayOptions & {
-  onSample?: (frame: MatchFrame, events: readonly MatchEvent[]) => void
+  onSample?: (frame: MatchFrame, events: readonly MatchEvent[], hits: readonly FrameImpact[]) => void
 }
 
 type RecordedFrame = MatchFrame & { halfEnd?: HalfEnd }
@@ -153,7 +153,7 @@ export function run3(teams: [Loaded, Loaded], seed: number, options: LocalOption
     metrics.frame(s.frame)
     metrics.events(s.events)
     score = s.frame.score
-    options.onSample?.(s.frame, s.events)
+    options.onSample?.(s.frame, s.events, s.frameHits ?? [])
     if (keep && s.frame.tick >= keep[0] && s.frame.tick <= keep[1]) {
       if (p.sight) stamp(s.frame, p.sight)
       frames.push(s.frame)
@@ -229,7 +229,7 @@ export function run11(teams: [Loaded, Loaded], seed: number, options: LocalOptio
     metrics.frame(s.frame, s.period === 1 ? game.homeDirection : game.homeDirection === 1 ? -1 : 1)
     metrics.events(s.events)
     score = s.frame.score
-    options.onSample?.(s.frame, s.events)
+    options.onSample?.(s.frame, s.events, s.frameHits ?? [])
     for (const c of s.changes) coach[c.team]++
     if (keep && s.frame.tick >= keep[0] && s.frame.tick <= keep[1]) {
       if (p.sight) stamp(s.frame, p.sight)

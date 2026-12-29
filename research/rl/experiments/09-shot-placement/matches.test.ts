@@ -26,4 +26,18 @@ test('shot summary preserves mirror sides, seed pairing and absolute aim percent
   const expected = summarize([-1, -.5, 0])
   assert.deepEqual(panel.diffPerTeamGame.goals.boot95, expected.boot95)
   assert.equal(panel.diffPerTeamGame.goalDifference.mean, expected.mean)
+  assert.equal(result.aimSample,'legacy')
+
+  const current = join(dir,'current.jsonl')
+  writeFileSync(current, rows.map(row => JSON.stringify({...row,
+    teams:row.teams.map(t => ({...t,aimExclusions:{'pass: restart':1}}))})).join('\n'))
+  const summarizeFile = (path: string) => JSON.parse(execFileSync(process.execPath,
+    [join(import.meta.dirname,'matches.ts'),'summarize','--rows',path],{encoding:'utf8',stdio:'pipe'}))
+  const measured = summarizeFile(current)
+  assert.equal(measured.aimSample,'open-play decision, two-frame estimate')
+  assert.throws(()=>execFileSync(process.execPath,
+    [join(import.meta.dirname,'matches.ts'),'play','--count','1','--shard','1/2','--rows',file],{stdio:'pipe'}),/Legacy aim sample/)
+  assert.equal(measured.opponents.mirror.on.aimExclusions['pass: restart'],6)
+  assert.deepEqual(measured.opponents.mirror.on.passAimError,panel.on.passAimError)
+  assert.throws(()=>summarizeFile(file+','+current),/Cannot combine legacy/)
 })
