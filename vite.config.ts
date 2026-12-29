@@ -42,13 +42,24 @@ async function monitorFile(path: string, req: IncomingMessage) {
   return historyRange(file, range, prefix) ?? 'null'
 }
 
-let lastGzip: { body: Buffer | string, f32: boolean, encoded: Buffer, packed: boolean } | undefined
+type MonitorInput = { body: Buffer | string, f32: boolean }
+let lastGzip: (MonitorInput & { encoded: Buffer, packed: boolean }) | undefined
+const pendingGzip = new Set<MonitorInput & { reply: ReturnType<typeof encodeMonitor> }>()
 
-async function gzipMonitor(body: Buffer | string, size: number, f32: boolean) {
+function gzipMonitor(body: Buffer | string, size: number, f32: boolean) {
   // Compare the fresh file or validated range. A run can replace an epoch in place.
-  if (lastGzip?.f32 === f32 && (lastGzip.body === body ||
-      Buffer.isBuffer(body) && Buffer.isBuffer(lastGzip.body) && body.equals(lastGzip.body))) return lastGzip
+  const matches = (entry: MonitorInput) => entry.f32 === f32 && (entry.body === body ||
+    Buffer.isBuffer(body) && Buffer.isBuffer(entry.body) && body.equals(entry.body))
+  if (lastGzip && matches(lastGzip)) return lastGzip
+  for (const job of pendingGzip) if (matches(job)) return job.reply
 
+  // Different epochs and formats can be in flight together. Share only the encoding work.
+  const job = { body, f32, reply: encodeMonitor(body, size, f32) }
+  pendingGzip.add(job)
+  return job.reply.finally(() => pendingGzip.delete(job))
+}
+
+async function encodeMonitor(body: Buffer | string, size: number, f32: boolean) {
   const packed = f32 && Buffer.isBuffer(body) ? packUpdate(body) : undefined
   const encoded = await compress(packed ?? body, { level: 1 }).catch(() => undefined)
   if (!encoded || encoded.length >= size) return
