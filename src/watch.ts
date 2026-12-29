@@ -460,7 +460,7 @@ if(cloud){
       }
     }catch{state('OFFLINE')}
   })
-}else if(import.meta.env.DEV) samples.restore().then(train)
+}else if(import.meta.env.DEV) samples.restore(import.meta.url).then(train)
 else train()
 
 function train(){
