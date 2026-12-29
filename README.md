@@ -22,6 +22,15 @@ In Tactical, select a shirt number to see that player's information and intentio
 The simulation runs through two 45-minute halves with a change of ends.
 Keepers use their feet, touchline restarts are kicked, and fouls and cards are outside the current rules.
 
+### Study a passage with the staff
+
+Run `npm run film` for a [short 11v11 passage](docs/FILM_ROOM.md) from the same engine.
+Watch City 8 below the centre circle at normal speed. Press V, choose **The run beside City 6**
+and ask "Why did we get trapped here?" Try **Play through**, then "Move him three metres wider."
+Drag the dotted shirt to revise the idea. **Back to match** restores the game.
+The offline demo works locally. **Ask Codex** uses an existing ChatGPT sign-in only when selected.
+V also opens review in the usual full match. R keeps its ten-second replay.
+
 Run `npm run build:match` to type-check the 11v11 viewer and its worker and bundle them without the research directory.
 Run `npm run test:eleven -- --built` to compare that bundle with the Node simulation.
 Serve `artifacts/build/match` at the site root and open `/eleven.html`.
