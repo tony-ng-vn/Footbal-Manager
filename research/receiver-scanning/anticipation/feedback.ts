@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { rng } from '../../../src/random.ts'
 import { TICK_HZ } from '../../../src/types.ts'
 import { track, type Attention } from '../attention.ts'
-import { decisionTicks, play, type Outcome, type Start } from '../drill.ts'
+import { decisionTicks, observeOpening, play, type Outcome, type Start } from '../drill.ts'
 import { bearing, type Look } from '../perception.ts'
 import { interval } from '../stats.ts'
 import { candidate } from './frozen.ts'
@@ -27,27 +27,30 @@ function randomize(seed: number): Attention {
     return action ? (draw() < .5 ? -1 : 1) : 0
   } }
 }
-function opposite(run: ReturnType<typeof play>, side: number) {
-  return Number(run.frames.some(f => f.tick > 0 && f.tick <= .8 * TICK_HZ &&
+const throughTick = Math.floor(.8 * TICK_HZ)
+type Frames = ReturnType<typeof play>['frames']
+function opposite(frames: Frames, side: number) {
+  return Number(frames.some(f => f.tick > 0 && f.tick <= throughTick &&
     f.tick % decisionTicks === 0 && f.look === -side))
 }
-function checkPair(s: Start, a: ReturnType<typeof play>) {
+function checkPair(s: Start, a: Frames) {
+  if (a[0].mind.defender) return
   // No change to either the kick or the player's first image.
   const mirror = structuredClone(s)
   mirror.defender.y = 2 * s.receiver.y - s.defender.y
   mirror.defender.facing = bearing(mirror.defender, mirror.ball.position)
-  const b = play(mirror, candidate(), { record: true, plan: anticipate() })
-  if (a.frames[0].mind.defender || b.frames[0].mind.defender) return
+  const { frames: b } = observeOpening(mirror, candidate(), throughTick, { plan: anticipate() })
+  if (b[0].mind.defender) return
   for (let i = 0; i <= decisionTicks; i++) {
-    const x = a.frames[i], y = b.frames[i]
+    const x = a[i], y = b[i]
     if (x.mind.defender || y.mind.defender) break
     assert.deepEqual(x.mind, y.mind)
     assert.equal(x.look, y.look)
     assert.deepEqual(x.intent, y.intent)
   }
-  const side = a.frames[0].look
-  const sawA = !!a.frames[decisionTicks].mind.defender
-  const sawB = !!b.frames[decisionTicks].mind.defender
+  const side = a[0].look
+  const sawA = !!a[decisionTicks].mind.defender
+  const sawB = !!b[decisionTicks].mind.defender
   if (!side || sawA === sawB) return
   return { empty: opposite(sawA ? b : a, side), seen: opposite(sawA ? a : b, side) }
 }
@@ -62,10 +65,10 @@ function inspect(condition: Condition, index: number) {
   const pairs: { empty: number, seen: number }[] = []
   for (let i = 0; i < n; i++) {
     const s = scenario(first + i, condition), mirror = condition === 'standard'
-    const active = play(s, candidate(), { plan: anticipate(), record: mirror })
+    const active = play(s, candidate(), { plan: anticipate(), record: mirror && { throughTick } })
     trials.active.push(active.outcome)
     if (mirror) {
-      const pair = checkPair(s, active)
+      const pair = checkPair(s, active.frames)
       if (pair) pairs.push(pair)
     }
     const trial = (actor: Attention, forgetDefender = false) =>
