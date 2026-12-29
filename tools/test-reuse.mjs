@@ -1,7 +1,7 @@
 // Fast feedback only. The release runner always executes every test.
 import { spawnSync } from 'node:child_process'
-import { hash } from 'node:crypto'
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
+import { hash, randomUUID } from 'node:crypto'
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -54,10 +54,11 @@ const runtime = [process.version, process.platform, process.arch, digest(readFil
 const records = new Map()
 const checked = new Set()
 const checkpoint = /^research\/intelligence\/checkpoints\/(?:untrained|early|best)\.json$/
+const supported = file => typeof file === 'string' &&
+  (checkpoint.test(file) || /^(?:(?:src|tests|research)\/[\w/-]+(?:\.test)?\.ts|package(?:-lock)?\.json)$/.test(file))
 function input(file) {
   if (!records.has(file)) {
-    if ((!checkpoint.test(file) && !/^(?:(?:src|tests|research)\/[\w/-]+(?:\.test)?\.ts|package(?:-lock)?\.json)$/.test(file)) ||
-        realpathSync.native(file) !== resolve(file)) throw Error('Unsupported input: ' + file)
+    if (!supported(file) || realpathSync.native(file) !== resolve(file)) throw Error('Unsupported input: ' + file)
     for (let dir = dirname(file); dir !== '.' && !checked.has(dir); dir = dirname(dir)) {
       if (existsSync(join(dir, 'package.json'))) throw Error('Nested package: ' + dir)
       checked.add(dir)
@@ -72,13 +73,32 @@ function fingerprint(paths) {
   return digest(JSON.stringify([runtime, paths.map(file => [file, input(file).sum])]))
 }
 
+// Keep only flat manifests, never arbitrary fields or nested history from disk.
+const maxReceiptBytes = 64 * 1024
+function passes(test) {
+  try {
+    const file = join(cache, test + '.json')
+    const stat = lstatSync(file)
+    if (!stat.isFile() || stat.size > maxReceiptBytes) return []
+    const list = JSON.parse(readFileSync(file, 'utf8'))
+    if (Array.isArray(list) && list.length <= 2) {
+      return list.filter(pass => Array.isArray(pass?.paths) && pass.paths[0] === test &&
+        pass.paths.at(-2) === 'package.json' && pass.paths.at(-1) === 'package-lock.json' &&
+        pass.paths.every(supported) && typeof pass.key === 'string' && /^[0-9a-f]{64}$/.test(pass.key) &&
+        Object.keys(pass).length === 2)
+    }
+  } catch { /* Missing or damaged receipt. */ }
+  return []
+}
+
 // The manifest is itself covered by the digest. A hit needs no compiler.
 function cached(test) {
   if (!cache || !reviewed.has(test)) return
-  try {
-    const { paths, key } = JSON.parse(readFileSync(join(cache, test + '.json'), 'utf8'))
-    if (paths.includes(test) && key === fingerprint(paths)) return { paths, key }
-  } catch { /* Missing or invalid receipt. */ }
+  for (const pass of passes(test)) {
+    try {
+      if (pass.key === fingerprint(pass.paths)) return pass
+    } catch { /* An import in this version may be absent in the other checkout. */ }
+  }
 }
 
 const require = createRequire(import.meta.url)
@@ -130,13 +150,28 @@ function snapshot(test) {
   } catch { /* Unknown inputs must run fresh. */ }
 }
 
-function publish(test, stamp) {
+async function publish(test, stamp) {
   const file = join(cache, test + '.json')
-  const tmp = file + '.' + process.pid
+  const tmp = file + '.' + randomUUID()
   try {
-    mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(tmp, JSON.stringify(stamp))
-    renameSync(tmp, file)
+    // Overlapping requests can publish the same test. Serialize only this
+    // read and rename, and skip saving if a writer stalls.
+    let release = claim(file)
+    for (let pause = 1; !release && pause <= 64; pause *= 2) {
+      await delay(pause)
+      release = claim(file)
+    }
+    if (!release) return
+    try {
+      const prior = passes(test).find(pass => pass.key !== stamp.key)
+      const data = JSON.stringify(prior ? [stamp, prior] : [stamp])
+      if (data.length > maxReceiptBytes) return
+      writeFileSync(tmp, data, { flag: 'wx', mode: 0o600 })
+      renameSync(tmp, file)
+    } finally {
+      release()
+      rmSync(tmp, { force: true })
+    }
   } catch (error) { console.warn('Could not save validation:', error.message) }
 }
 
@@ -231,7 +266,7 @@ async function validate(files, deadline) {
     for (const [test, stamp] of stamps) {
       if (stamp && fingerprint(stamp.paths) !== stamp.key) throw Error('Inputs changed during validation: ' + test)
     }
-    for (const test of pending) if (stamps.get(test)) publish(test, stamps.get(test))
+    for (const test of pending) if (stamps.get(test)) await publish(test, stamps.get(test))
   }
   console.log('Validation: %d reused, %d executed', files.length - pending.length, pending.length)
 }
