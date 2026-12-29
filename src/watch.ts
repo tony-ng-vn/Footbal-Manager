@@ -164,7 +164,7 @@ function plotSteps(counts:number[],i:number){
   c.fill()
 }
 
-function review(n:number){
+function review(n:number,restart=true){
   const checkpoint=snapshots[n]
   if(!checkpoint) return
   const i=batchSlider.valueAsNumber
@@ -227,7 +227,7 @@ function review(n:number){
   el('prior').textContent=batch?'Before update':'Epoch '+(n-1)
   el('current').textContent=batch?'After update':'Epoch '+n
   if(batch) el('pair').textContent='Epoch '+n
-  field.replay()
+  if(restart) field.replay()
 }
 
 function inspect(n:number){
@@ -380,8 +380,18 @@ let sampling:MessageChannel|undefined
 let runId='', historyTime=0
 type Live=Pick<Snapshot,'epoch'|'weights'|'bce'|'reception'> & {id:string,total:number,rates:number[],time:number}
 let lastLive:{tag:string,data:Live}|undefined
-let displayedLiveTag:string|undefined
+let displayedLive:{tag?:string,id:string,time:number}|undefined
 function showLive(data:Live){
+  // A progress-only response cannot drive the chart or the two network layers.
+  const w=data.weights
+  const vector=(row:number[],size:number)=>Array.isArray(row) && row.length===size && row.every(Number.isFinite)
+  const matrix=(rows:number[][],size:number,width:number)=>Array.isArray(rows) && rows.length===size &&
+    rows.every(row=>vector(row,width))
+  const hidden=w?.b1?.length
+  if(!Number.isSafeInteger(data.epoch) || data.epoch<0 || !Number.isSafeInteger(data.total) || data.total<data.epoch ||
+    !vector(data.rates,data.epoch+1) || !Number.isFinite(data.bce) || !Number.isFinite(data.reception) ||
+    !hidden || !vector(w.b1,hidden) || !matrix(w.w1,hidden,passInput(passStart(playSeed)).length) ||
+    !vector(w.b2,timings.length) || !matrix(w.w2,timings.length,hidden)) return state('WAITING')
   rates=data.rates
   prepareHistory()
   el('review').hidden=el('explain').hidden=true
@@ -389,12 +399,26 @@ function showLive(data:Live){
   el('loss').previousElementSibling!.textContent='Validation loss'
   update(data,data.total)
   // A failed history request can leave the displayed fallback behind the cached response.
-  displayedLiveTag=lastLive?.tag
+  displayedLive={tag:lastLive?.tag,id:data.id,time:data.time}
+  if(!done && feedDelayed(data)) state('STALE')
   field.replay()
 }
 if(cloud){
   const monitor={url:'/training.json'}
-  pollTraining(250,async()=>{
+  const interval=250
+  const requested=new URLSearchParams(location.search).get('epoch')
+  let opening:Promise<typeof import('./training-history.ts')>|undefined
+  pollTraining(interval,async()=>{
+    const startup=runId?undefined:new AbortController()
+    let preview:ReturnType<typeof setTimeout>|undefined
+    // A tab return already queues a fresh poll. The live response in flight
+    // can predate that return, so do not start a preview from it.
+    const returned=startup && new Promise<undefined>(resolve=>{
+      document.addEventListener('visibilitychange',()=>{
+        clearTimeout(preview)
+        if(!document.hidden) resolve(undefined)
+      },{signal:startup.signal})
+    })
     try{
       const headers=lastLive?{'If-None-Match':lastLive.tag}:undefined
       const response=await fetch(monitor.url,{cache:'no-store',headers,signal:AbortSignal.timeout(3000)})
@@ -420,12 +444,24 @@ if(cloud){
             playSeed=12690
             showLive(data)
           }
-          const {readHistory,checkpointChanged}=await import('./training-history.ts')
+          const linked=!runId && requested!==null
+          const unseen=!snapshots.length && !linked && (epoch!==data.epoch || displayedLive?.id!==data.id ||
+            displayedLive.time!==data.time || displayedLive.tag!==lastLive?.tag)
+          // Give normal review one poll interval before showing just the field.
+          // Reuse an unfinished import on return. Once the download starts,
+          // readHistory checks for replacements and keeps progress alive.
+          if(startup && unseen && !document.hidden) preview=setTimeout(()=>showLive(data),interval)
+          opening??=import('./training-history.ts').catch(error=>{opening=undefined;throw error})
+          const reader=await (returned?Promise.race([returned,opening]):opening)
+          if(!reader) return
+          const {readHistory,checkpointChanged}=reader
           const next=await readHistory('/steps.json',data,changed || republished?[]:snapshots,monitor)
           if(next===undefined) return
           if(next){
-            const first=!runId
             const selected=slider.valueAsNumber
+            // Revealing the controls should not restart the very same live play.
+            const playing=!snapshots.length && displayedLive?.id===data.id && epoch===data.epoch &&
+              JSON.stringify(model)===JSON.stringify(next[data.epoch].weights)
             // Only a verified append preserves the original history prefix.
             const replaced=next[0]!==snapshots[0]
             const refresh=inspecting && !changed && replaced && (batchView.open ||
@@ -439,26 +475,28 @@ if(cloud){
             rates=data.rates
             snapshots=next
             prepareHistory()
-            if(!inspecting && data.epoch===data.total && first && location.search.includes('epoch=')) {
-              const n=Number(new URLSearchParams(location.search).get('epoch'))
+            if(!inspecting && data.epoch===data.total && linked) {
+              const n=Number(requested)
               inspect(Number.isInteger(n) && n>=0 && n<=data.total?n:data.total)
-            }else if(!inspecting) review(data.epoch)
+            }else if(!inspecting) review(data.epoch,!playing)
             else if(refresh) inspect(selected)
             else {
               slider.max=String(data.epoch)
               btn('forward').disabled=slider.valueAsNumber===data.epoch
             }
-          }else if(!snapshots.length && (epoch!==data.epoch || !model || displayedLiveTag!==lastLive?.tag)){
-            showLive(data)
-          }
+          }else if(unseen && model!==data.weights) showLive(data)
         }
         if(inspecting) state('REVIEW')
-        else if(snapshots.length && pending) state('WAITING')
+        else if(pending && (snapshots.length || !model)) state('WAITING')
         else state(done?'FINISHED':feedDelayed(data)?'STALE':'LIVE')
         // Match Timing only after history catches up. During review, done describes the selected epoch.
         if(!pending && snapshots.length===data.epoch+1) return data
       }
     }catch{state('OFFLINE')}
+    finally{
+      clearTimeout(preview)
+      startup?.abort()
+    }
   })
 }else if(import.meta.env.DEV) samples.restore().then(train)
 else train()
