@@ -57,8 +57,8 @@ test('large Watch updates and training histories negotiate gzip and preserve the
   // A new reader can reopen a history too large to keep as normalized text.
   const steps = 'artifacts/intelligence/steps.json'
   const rows = [{ epoch: 0, score: 2 }, { epoch: 1, hits: '1'.repeat(1024 * 1024) }]
-  const publish = () => writeFile(steps, JSON.stringify({ id: 'run', snapshots: rows }) + '\n')
-  const reopen = () => download('/steps.json', 'gzip', true, { 'X-Training-Epochs': '0-1' })
+  const publish = (end = '\n') => writeFile(steps, JSON.stringify({ id: 'run', snapshots: rows }) + end)
+  const reopen = (gzip = true) => download('/steps.json', 'gzip', gzip, { 'X-Training-Epochs': '0-1' })
   await publish()
   const initial = await reopen()
   const parses = t.mock.method(JSON, 'parse')
@@ -69,6 +69,14 @@ test('large Watch updates and training histories negotiate gzip and preserve the
   await publish()
   const corrected = await reopen()
   assert.deepEqual(JSON.parse(corrected).snapshots, rows)
+
+  // Drop a stale candidate even when the replacement cannot be parsed.
+  await publish('!')
+  assert.equal(await reopen(false), 'null')
+  await publish()
+  parses.mock.resetCalls()
+  assert.equal(await reopen(), corrected)
+  assert.equal(parsedHistory(), true)
 
   // A short read can displace the verified prefix needed for the next append.
   const short = await download('/steps.json', 'gzip', false, { 'X-Training-Epochs': '0-0' })

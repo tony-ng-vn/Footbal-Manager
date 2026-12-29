@@ -51,6 +51,8 @@ async function monitorFile(path: string, req: IncomingMessage): Promise<MonitorF
       acceptsGzip(req.headers['accept-encoding'])) {
     fingerprint = hash('sha256', file, 'base64url')
     if (fingerprint === lastGzip.initial.fingerprint) return { cached: lastGzip.encoded }
+    // A broken replacement can fail validation on every retry. Stop hashing it against a stale reply.
+    lastGzip = undefined
   }
   const body = historyRange(file, range, prefix, fingerprint) ?? 'null'
   const key = initial ? historyRange.initialKey(file.length, range) : undefined
