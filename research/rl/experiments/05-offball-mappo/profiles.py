@@ -42,7 +42,8 @@ def profile(r, d):
 
 def score(bridge, specs, seed_list):
     jobs, index = paired_jobs("3v3", specs, [BASELINE], seed_list, seconds=60)
-    results = bridge.run(jobs)
+    # Reuse built-in profiles only. A module on either team keeps the batch fresh.
+    results = bridge.run(jobs, cache_module=lambda _: False)
     per = [dict(gd=[], bursts=0, **{k: 0 for k in KEYS}, conceded=0) for _ in specs]
     by_seed = [dict() for _ in specs]
     for (c, side), job, r in zip(index, jobs, results):
