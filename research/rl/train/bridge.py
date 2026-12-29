@@ -42,6 +42,21 @@ def default_workers() -> int:
     return n
 
 
+def _reusable(j, cache_module, cache_plan):
+    # Never drop request options to fit a cache key. Approval for one arena
+    # must not implicitly enable the other, even for teams without modules.
+    if j.keys() != {"env", "home", "away", "seed", "seconds"}:
+        return False
+    teams = (j["home"], j["away"])
+    if j["env"] == "11v11":
+        return (cache_plan is not None
+                and all(isinstance(t, dict) and t.keys() <= {"label", "plan", "planValues", "roles", "abilities"}
+                        for t in teams)
+                and cache_plan(j))
+    return (j["env"] == "3v3" and cache_module is not None
+            and all(cache_module(m) for t in teams for m in t.get("modules") or []))
+
+
 class Bridge:
     """A pool of match workers. Use as a context manager."""
 
@@ -113,20 +128,15 @@ class Bridge:
             self._stop_workers()
             raise
 
-    def run(self, jobs: list[dict], *, cache_module: Callable[[dict], bool] | None = None) -> list[dict]:
-        """Keep request order. For evaluation, opt in by approving fully tracked deterministic modules."""
+    def run(self, jobs: list[dict], *, cache_module: Callable[[dict], bool] | None = None,
+            cache_plan: Callable[[dict], bool] | None = None) -> list[dict]:
+        """Keep request order. Opt in by approving each 3v3 module or each built-in 11v11 plan job."""
         if self.closed:
             raise RuntimeError("Bridge is closed")
         if not jobs:
             return []
-        # Never strip options to fit a cache key. Training, collection and
-        # unfamiliar request shapes stay on the persistent worker path.
         directory = os.environ.get("FM_RL_CACHE_DIR")
-        if cache_module and directory and all(
-            j.keys() == {"env", "home", "away", "seed", "seconds"} and j["env"] == "3v3"
-            and all(cache_module(m) for team in (j["home"], j["away"]) for m in team.get("modules") or [])
-            for j in jobs
-        ):
+        if directory and (cache_module or cache_plan) and all(_reusable(j, cache_module, cache_plan) for j in jobs):
             # Bound each JSON line even when a study supplies a large seed list.
             out = []
             for start in range(0, len(jobs), 256):

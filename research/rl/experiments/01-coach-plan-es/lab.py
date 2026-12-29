@@ -1,14 +1,14 @@
 """Shared helpers for experiment 01: team specs, cached match batches and the registered fitness.
 
 Every match here is the game's own 11v11 engine through research/rl/core.
-Finished matches are cached under the ignored artifacts folder, keyed by the
-whole job, so a rerun of any script continues where it stopped. The cache
-assumes `src/` and `research/rl/core` do not change during the experiment.
+The default local cache keys on the whole job and assumes unchanged sources.
+Opted-in comparisons use the verified pool instead when FM_RL_CACHE_DIR is set.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -21,7 +21,7 @@ os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "train"))
-from bridge import REPO, Bridge, indexed_jobs, job, seeds  # noqa: E402
+from bridge import BASES, REPO, SPLITS, Bridge, indexed_jobs, job, seeds  # noqa: E402
 
 EXPERIMENT = "01-coach-plan-es"
 OUT = REPO / "artifacts/rl/01-coach-plan-es"
@@ -63,6 +63,27 @@ def key(j: dict) -> str:
     return hashlib.sha256(json.dumps(j, sort_keys=True).encode()).hexdigest()
 
 
+def _plan_data(value) -> bool:
+    # The pool parses and re-encodes the job before dispatch. JSON.stringify
+    # loses the sign of zero and serializes non-finite numbers as null.
+    if isinstance(value, dict):
+        return all(isinstance(k, str) and _plan_data(v) for k, v in value.items())
+    if isinstance(value, list):
+        return all(_plan_data(v) for v in value)
+    if type(value) is float:
+        return math.isfinite(value) and (value != 0 or math.copysign(1, value) > 0)
+    return isinstance(value, str) or (type(value) is int and abs(value) < 2**53)
+
+
+def _development_plan(j: dict) -> bool:
+    """Only the familiar plans on this study's fifteen-minute training openings."""
+    lo, hi = SPLITS["train"]
+    return (type(j["seed"]) is int and lo <= j["seed"] - BASES[EXPERIMENT] <= hi
+            and j["seconds"] == SECONDS
+            and all(t.get("plan") in ("possession", "intensity") and isinstance(t.get("label"), str) and _plan_data(t)
+                    for t in (j["home"], j["away"])))
+
+
 class Lab:
     """A worker pool with an on-disk result cache and a ledger of fresh games by phase."""
 
@@ -79,36 +100,53 @@ class Lab:
         if self.bridge:
             self.bridge.close()
 
-    def run(self, jobs: list[dict]) -> list[dict]:
+    def run(self, jobs: list[dict], *, reuse_plans: bool = False) -> list[dict]:
+        # Local records have no engine fingerprint. Never read or populate
+        # them on a shared comparison, even if a request must run fresh.
+        shared = reuse_plans and bool(os.environ.get("FM_RL_CACHE_DIR"))
         out: list = [None] * len(jobs)
         todo = []
         for i, j in enumerate(jobs):
-            path = CACHE / key(j)[:2] / (key(j) + ".json")
-            if not j.get("frames") and path.exists():
-                out[i] = json.loads(path.read_text())
-                self.cached += 1
-            else:
-                todo.append((i, path))
-        if todo:
-            if not self.bridge:
-                self.bridge = Bridge()
-            # Chunk so an interrupted batch keeps what it finished.
-            size = 4 * self.bridge.workers
-            for at in range(0, len(todo), size):
-                part = todo[at:at + size]
-                results = self.bridge.run([jobs[i] for i, _ in part])
-                LEDGER.parent.mkdir(parents=True, exist_ok=True)
-                with LEDGER.open("a") as ledger:
-                    for (i, path), result in zip(part, results):
-                        out[i] = result
-                        if not jobs[i].get("frames"):
-                            path.parent.mkdir(parents=True, exist_ok=True)
-                            tmp = path.with_suffix(f".{os.getpid()}.tmp")
-                            tmp.write_text(json.dumps(result))
-                            tmp.replace(path)
-                        ledger.write(json.dumps({"phase": self.phase, "seconds": result["seconds"], "ms": round(result["ms"]),
-                                                 "env": result["env"], "at": round(time.time())}) + "\n")
-                self.fresh += len(part)
+            path = None
+            if not shared and not j.get("frames"):
+                digest = key(j)
+                path = CACHE / digest[:2] / (digest + ".json")
+                if path.exists():
+                    out[i] = json.loads(path.read_text())
+                    self.cached += 1
+                    continue
+            todo.append((i, path))
+        if not todo:
+            return out
+        if not self.bridge:
+            self.bridge = Bridge()
+        # The verified pool saves each match as it finishes. Account for one
+        # wave of workers at a time so a restart keeps completed progress.
+        size = self.bridge.workers if shared else 4 * self.bridge.workers
+        for at in range(0, len(todo), size):
+            part = todo[at:at + size]
+            batch = [jobs[i] for i, _ in part]
+            results = self.bridge.run(batch, cache_plan=_development_plan) if shared else self.bridge.run(batch)
+            fresh = []
+            for (i, path), result in zip(part, results, strict=True):
+                out[i] = result
+                if shared and result["ms"] == 0:
+                    self.cached += 1
+                else:
+                    fresh.append((path, result))
+            if not fresh:
+                continue
+            LEDGER.parent.mkdir(parents=True, exist_ok=True)
+            with LEDGER.open("a") as ledger:
+                for path, result in fresh:
+                    if path is not None:
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        tmp = path.with_suffix(f".{os.getpid()}.tmp")
+                        tmp.write_text(json.dumps(result))
+                        tmp.replace(path)
+                    ledger.write(json.dumps({"phase": self.phase, "seconds": result["seconds"], "ms": round(result["ms"]),
+                                             "env": result["env"], "at": round(time.time())}) + "\n")
+                    self.fresh += 1
         return out
 
 
@@ -135,10 +173,11 @@ def versus_jobs(candidates: list[dict], opponents: list[dict], seed_list: list[i
     return indexed_jobs("11v11", candidates, opponents, seed_list, seconds=seconds)
 
 
-def versus(lab: Lab, candidates: list[dict], opponents: list[dict], seed_list: list[int], seconds: int = SECONDS):
+def versus(lab: Lab, candidates: list[dict], opponents: list[dict], seed_list: list[int], seconds: int = SECONDS,
+           *, reuse_plans: bool = False):
     """rows[c][o][seed] = mean over the two sides of each measure for candidate c."""
     jobs, index = versus_jobs(candidates, opponents, seed_list, seconds)
-    results = lab.run(jobs)
+    results = lab.run(jobs, reuse_plans=reuse_plans)
     rows = [[{} for _ in opponents] for _ in candidates]
     for (c, o, seed, side), result in zip(index, results):
         r = row(result, side)
