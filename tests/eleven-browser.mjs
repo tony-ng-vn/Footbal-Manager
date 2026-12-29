@@ -1,6 +1,6 @@
 // Compare the first 30 seconds, or use --full for both halves and the exact final frame.
 import assert from 'node:assert/strict'
-import { Matrix4, Vector3 } from 'three'
+import { LessEqualCompare, LinearFilter, Matrix4, RedFormat, UnsignedByteType, UnsignedIntType, Vector3 } from 'three'
 import { skyAndRed } from '../src/body/match.ts'
 import { match, reference } from '../src/eleven/match.ts'
 import { lookahead, packetRows, stripTicks } from '../src/eleven/playback.ts'
@@ -20,6 +20,7 @@ const finish = 90 * 60 * TICK_HZ
 // Compare whole packets through at least the first 30 seconds.
 const prefix = Math.ceil(30 * TICK_HZ / packetRows) * packetRows - 1
 const pictures = new Map(), inspections = new Map()
+const otherSeed = (fixture.seed + 1) >>> 0, otherPictures = new Map()
 let recording
 
 await withBrowser(async page => {
@@ -27,14 +28,26 @@ await withBrowser(async page => {
   page.on('worker', worker => workers.push(new URL(worker.url()).pathname))
   await page.addInitScript(({ until, full }) => {
     // Observe complete packets from the real worker without retaining the pose buffers.
-    const log = window.recording = { end: -1, events: [], hits: [], changes: [] }
+    window.recording = { end: -1 }
     window.Worker = class extends Worker {
       constructor(...args) {
         super(...args)
+        const log = window.recording = { end: -1, events: [], hits: [], changes: [] }
+        const held = []
+        if (window.holdOpening) window.heldPackets = held
+        // Interrupt startup after the canvas opens, while players load.
+        if (location.hash === '#slow') queueMicrotask(() => {
+          const gl = document.querySelector('#pitch').getContext('webgl2')
+          window.interruption = gl.getExtension('WEBGL_lose_context')
+          window.interruption.loseContext()
+        })
         this.addEventListener('message', event => {
           const { data } = event
-          if (location.hash === '#slow' && data.first > 0) {
+          if (location.hash === '#resume' && (data.first > 0 || window.holdOpening)) {
             event.stopImmediatePropagation()
+            held.push(() => this.onmessage(event))
+            window.heldPackets = held
+            if (held.length === 3) this.terminate()
             return
           }
           if (data.error || log.end >= until) return
@@ -44,8 +57,7 @@ await withBrowser(async page => {
           log.hits.push(...data.hits)
           log.changes.push(...data.changes)
           log.final = data.final
-          // Opening checks only consume the prefix. The stalled viewer
-          // needs just its first packet, including the linked tick's padding.
+          // The linked tick needs only its first packet, including the padding.
           if (!full && (location.hash === '#slow' || log.end >= until)) this.terminate()
         })
       }
@@ -53,6 +65,7 @@ await withBrowser(async page => {
     window.__THREE_DEVTOOLS__ = new EventTarget()
     window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail }) => {
       if (detail.isScene) window.world = detail
+      if (detail.isWebGLRenderer) window.renderer = detail
     })
   }, { until: full ? finish : prefix, full })
 
@@ -86,11 +99,28 @@ await withBrowser(async page => {
     assert(await page.locator('#loading').isHidden(), await page.textContent('#loading'))
   }
   await ready(prefix)
+  // Check after rendering. Three can replace a supplied target on the first shadow pass.
+  const shadow = await page.evaluate(() => {
+    const sun = window.world.children.find(light => light.isDirectionalLight && light.castShadow)
+    const { texture, depthTexture } = sun.shadow.map
+    return [texture.format, texture.type, depthTexture.type, depthTexture.compareFunction,
+      depthTexture.minFilter, depthTexture.magFilter]
+  })
+  assert.deepEqual(shadow, [RedFormat, UnsignedByteType, UnsignedIntType, LessEqualCompare, LinearFilter, LinearFilter])
   assert.deepEqual(await page.locator('#home, #away').allTextContents(), fixture.teams.map(t => t.short))
   assert.equal(await seek.getAttribute('max'), String(finish))
   assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
-  await page.click('#play')
+  const pauseDraws = await page.evaluate(async () => {
+    let draws = 0
+    const previous = window.world.onAfterRender
+    window.world.onAfterRender = () => draws++
+    document.querySelector('#play').click()
+    await new Promise(requestAnimationFrame)
+    window.world.onAfterRender = previous
+    return draws
+  })
   assert.equal(await page.getAttribute('#match', 'data-state'), 'paused')
+  assert.equal(pauseDraws, 0, 'Pause redrew an unchanged pitch')
 
   // Measure the actual tick deltas, allowing for the viewer's 125 ms frame cap.
   for (const speed of [1, 8]) {
@@ -112,9 +142,8 @@ await withBrowser(async page => {
     await page.click('#play')
   }
 
-  async function picture(tick, period) {
-    const shot = await page.evaluate(async () => {
-      await new Promise(requestAnimationFrame)
+  function capturePicture(replayAt) {
+    function read() {
       const players = [], balls = []
       window.world.traverseVisible(o => {
         if (o.isMesh && o.name === 'Match ball') balls.push(o.position.toArray())
@@ -129,12 +158,25 @@ await withBrowser(async page => {
         score: document.querySelector('#score').textContent,
         period: document.querySelector('#period').textContent,
       }
-    })
+    }
+    if (!replayAt) return new Promise(requestAnimationFrame).then(read)
+    // The hold can expire during a trip back to Playwright. Read and click
+    // in the same callback that sees the requested period.
+    if (document.querySelector('#period').textContent !== replayAt) return
+    const shot = read()
+    document.querySelector('#replay').click()
+    return shot
+  }
+
+  async function picture(tick, period, { shots = pictures, replay = false } = {}) {
+    const shot = replay
+      ? await page.waitForFunction(capturePicture, period).then(handle => handle.jsonValue())
+      : await page.evaluate(capturePicture)
     assert.equal(shot.tick, tick)
     assert.equal(shot.period, period)
-    if (pictures.has(tick))
-      assert.deepEqual(shot.rotation, pictures.get(tick).rotation, 'Seeking changed the ball orientation')
-    pictures.set(tick, shot)
+    if (shots.has(tick))
+      assert.deepEqual(shot.rotation, shots.get(tick).rotation, 'Seeking changed the ball orientation')
+    shots.set(tick, shot)
   }
 
   await seek.press('Home')
@@ -222,6 +264,21 @@ await withBrowser(async page => {
   await page.selectOption('#camera', 'Broadcast')
   await page.evaluate(() => new Promise(requestAnimationFrame))
   assert.equal(await page.locator('#shape button:visible').count(), 0)
+  // A stale local tick can change the gait even when the player positions match.
+  async function boundary() {
+    await seek.fill(String(stripTicks))
+    await picture(stripTicks, '1H')
+    const feet = await page.evaluate(() => {
+      const rigs = window.views.get(window.renderCamera.position.toArray().join())
+      return [...rigs].map(rig => rig.getBoneByName('mixamorigRightFoot').matrixWorld.toArray())
+    })
+    return { players: pictures.get(stripTicks), camera: await cameraMatrix(), feet }
+  }
+  const overlapping = await boundary()
+  await seek.fill(String(4 * stripTicks))
+  await picture(4 * stripTicks, '1H')
+  assert.deepEqual(await boundary(), overlapping, 'Overlapping and freshly decoded strips disagree')
+
   // Follow an observed result back to the short-lived request and then
   // the original choice, even if that choice was made at tick zero.
   const strike = await page.evaluate(() => window.recording.events.find(e => e.kind === 'strike'))
@@ -380,10 +437,10 @@ await withBrowser(async page => {
       await page.click('#play')
     }
     await seek.fill(String(finish / 2 - 1))
-    await page.click('#play')
-    await page.waitForFunction(() => document.querySelector('#period').textContent === 'HT')
-    await picture(finish / 2, 'HT')
-    await page.click('#replay')
+    await Promise.all([
+      picture(finish / 2, 'HT', { replay: true }),
+      page.click('#play'),
+    ])
     await page.evaluate(() => new Promise(requestAnimationFrame))
     assert.equal(await page.textContent('#period'), '1H')
     assert(Number(await seek.inputValue()) < finish / 2)
@@ -410,10 +467,38 @@ await withBrowser(async page => {
     assert.equal(recording.end, prefix)
     // Stall only packet delivery in a fresh run. The original first packet
     // and all user interaction still use the live controller.
-    await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=0#slow')
+    await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=0&camera=Wide#resume')
     await page.waitForSelector('#play')
     await page.selectOption('#speed', '32')
-    await page.click('#play')
+    // A paused link can sleep before the worker finishes. A resize must still
+    // redraw once, then leave the next frame for Play to request.
+    const wake = await page.evaluate(async () => {
+      const frame = window.requestAnimationFrame, previous = window.world.onAfterRender
+      let requests = 0, draws = 0
+      window.requestAnimationFrame = callback => { requests++; return frame(callback) }
+      window.world.onAfterRender = () => draws++
+      await new Promise(frame)
+      const paused = requests
+      window.dispatchEvent(new Event('resize'))
+      window.dispatchEvent(new Event('resize'))
+      await new Promise(frame)
+      const resized = draws
+      // Play can arrive after the browser has timestamped the next frame.
+      // Only the 25 ms after Play count, or 16 ticks at 32x.
+      let next
+      window.requestAnimationFrame = callback => { next = callback }
+      const click = performance.now()
+      performance.now = () => click
+      document.querySelector('#play').click()
+      delete performance.now
+      next(click - 10)
+      const stale = draws - resized
+      window.requestAnimationFrame = frame
+      next(click + 25)
+      window.world.onAfterRender = previous
+      return { paused, requests, resized, stale, tick: document.querySelector('#seek').valueAsNumber }
+    })
+    assert.deepEqual(wake, { paused: 0, requests: 1, resized: 1, stale: 0, tick: 16 })
     await page.waitForFunction(tick => document.querySelector('#seek').valueAsNumber === tick, stripTicks)
     const renders = await page.evaluate(async () => {
       let count = 0
@@ -429,19 +514,317 @@ await withBrowser(async page => {
     assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering', 'Hidden wait at live edge')
     assert.equal(Number(await seek.inputValue()), stripTicks, 'First packet must cover one padded strip')
     assert.equal(await page.textContent('#announcement'), 'Preparing match')
+    await page.selectOption('#speed', '1')
+    await page.waitForFunction(() => window.heldPackets?.length === 3)
+    await page.evaluate(() => window.heldPackets[0]())
+    await page.waitForFunction(tick => document.querySelector('#seek').valueAsNumber > tick, stripTicks)
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
+    assert(await page.getByText('Preparing match', { exact: true }).isHidden())
+    await page.selectOption('#speed', '32')
+    await page.waitForFunction(tick => document.querySelector('#seek').valueAsNumber === tick, stripTicks + packetRows)
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering')
+    // Replace a long seek with a tick in the third packet's camera padding.
+    // Stay asleep through that packet and display it on the fourth delivery.
+    const clock = await page.textContent('#clock')
+    await seek.press('End')
+    const target = stripTicks + 2 * packetRows + 1
+    const pending = await page.evaluate(async target => {
+      const frame = window.requestAnimationFrame, seek = document.querySelector('#seek')
+      await new Promise(frame)
+      let requests = 0
+      window.requestAnimationFrame = callback => { requests++; return frame(callback) }
+      seek.valueAsNumber = target
+      seek.dispatchEvent(new Event('input'))
+      await new Promise(frame)
+      window.heldPackets[1]()
+      await new Promise(frame)
+      const waiting = [requests, document.querySelector('#match').dataset.state, document.querySelector('#clock').textContent]
+      window.heldPackets[2]()
+      await new Promise(frame)
+      window.requestAnimationFrame = frame
+      return { waiting, requests, state: document.querySelector('#match').dataset.state, tick: seek.valueAsNumber }
+    }, target)
+    assert.deepEqual(pending, { waiting: [1, 'buffering', clock], requests: 2, state: 'paused', tick: target })
     await seek.press('End')
     await page.click('#play')
     await page.evaluate(() => new Promise(requestAnimationFrame))
     assert.equal(Number(await seek.inputValue()), finish, 'Play discarded a pending seek')
     assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering')
 
-    // The original first packet can also open a link just past the first strip.
+    // Change seed with a pending seek and deliver a late packet from the old match.
+    await page.click('#inspect-toggle')
+    await page.click('#seed')
+    await page.fill('#number', String(otherSeed))
+    await page.evaluate(() => {
+      window.originalScene = window.world
+      document.querySelector('#settings').requestSubmit()
+      window.heldPackets[0]()
+    })
+    await page.waitForSelector('#play')
+    assert.equal(new URL(page.url()).search, '?seed=' + otherSeed)
+    assert(await page.evaluate(() => window.originalScene === window.world))
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
+    assert.equal(await page.getAttribute('#inspect-toggle', 'aria-pressed'), 'false')
+    assert.equal(await page.inputValue('#camera'), 'Broadcast')
+    assert.equal(await page.inputValue('#speed'), '1')
+    assert.equal(await shirts.count(), 22)
+    assert.equal(await page.locator('#player option').count(), 22)
+    // Home only dispatches an input event after the clock has advanced.
+    await page.waitForFunction(() => document.querySelector('#seek').valueAsNumber > 0)
+    await seek.press('Home')
+    await picture(0, '1H', { shots: otherPictures })
+    // Neither return can use the new worker until we explicitly release it.
+    await page.evaluate(() => { window.holdOpening = true })
+    await page.goBack()
+    await page.waitForSelector('#play')
+    assert.equal(await page.textContent('#seed'), 'Seed ' + fixture.seed)
+    assert.equal(await page.inputValue('#camera'), 'Wide')
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'paused')
+    await picture(0, '1H')
+    await page.waitForFunction(() => window.heldPackets.length >= 2)
+    await page.evaluate(tick => {
+      const seek = document.querySelector('#seek')
+      seek.valueAsNumber = tick
+      seek.dispatchEvent(new Event('input'))
+      window.heldPackets[0]()
+    }, stripTicks + 1)
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering')
+    await page.evaluate(() => window.heldPackets[1]())
+    await page.waitForFunction(() => document.querySelector('#match').dataset.state === 'paused')
+    assert.equal(await page.textContent('#clock'), '00:06')
+    assert.equal(await page.locator('#player option').count(), 22)
+    await page.goForward()
+    await page.waitForSelector('#play')
+    assert.equal(await page.textContent('#seed'), 'Seed ' + otherSeed)
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
+
+    // A link just past the first strip still fits in one compact packet.
     const linked = stripTicks + 1
     await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=' + linked + '#slow')
     await page.waitForFunction(() => window.recording.end >= 0)
-    assert(await page.evaluate(() => window.recording.end) >= linked + lookahead)
+    const end = await page.evaluate(() => window.recording.end)
+    assert(end >= linked + lookahead && (end + 1) * 22 <= 4096)
+    await page.locator('#loading', { hasText: 'Reload' }).waitFor()
+    await page.evaluate(() => window.interruption.restoreContext())
     await page.waitForSelector('#play')
     assert.equal(Number(await seek.inputValue()), linked)
+
+    // This worker has stopped after its first packet. Recover twice using
+    // only that recording, first asleep and then with a frame in flight.
+    const starts = workers.length
+    const recovery = await page.evaluate(async () => {
+      const pitch = document.querySelector('#pitch'), seek = document.querySelector('#seek')
+      const world = window.world, renderer = window.renderer
+      const frame = window.requestAnimationFrame
+      const next = () => new Promise(frame)
+      const event = name => new Promise(resolve => pitch.addEventListener(name, resolve, { once: true }))
+      const state = () => document.querySelector('#match').dataset.state
+      const color = () => renderer.getClearColor({ copy: c => c.getHex() })
+      const background = color(), previous = world.onAfterRender
+      let draws = 0, requests = 0, delay = 0
+      world.onAfterRender = () => draws++
+      window.requestAnimationFrame = callback => {
+        requests++
+        return frame(now => callback(now + delay))
+      }
+      const results = []
+      for (const playing of [false, true]) {
+        const ext = pitch.getContext('webgl2').getExtension('WEBGL_lose_context')
+        if (playing) document.querySelector('#play').click()
+        const lost = event('webglcontextlost')
+        ext.loseContext()
+        await lost
+        await next()
+        draws = requests = 0
+        const tick = seek.valueAsNumber
+        dispatchEvent(new Event('resize'))
+        await next()
+        const asleep = !draws && !requests && document.querySelector('#panel').hidden
+        // Charge a full second to the interruption, independent of GPU speed.
+        delay = 1000
+        const restored = event('webglcontextrestored')
+        ext.restoreContext()
+        await restored
+        await next()
+        delay = 0
+        results.push({ asleep, draws, requests, state: state(), sameTick: tick === seek.valueAsNumber,
+          sameScene: world === window.world && renderer === window.renderer && color() === background })
+      }
+      world.onAfterRender = previous
+      window.requestAnimationFrame = frame
+      return results
+    })
+    assert.deepEqual(recovery, ['paused', 'playing'].map((state, i) =>
+      ({ asleep: true, draws: 1, requests: 1 + i, state, sameTick: true, sameScene: true })))
+    await page.waitForFunction(tick => document.querySelector('#seek').valueAsNumber > tick, linked)
+    await page.click('#play')
+    assert.equal(workers.length, starts)
+
+    // Isolate expected failures. Successful starts still use the real worker.
+    const broken = await page.context().browser().newPage({ baseURL: new URL(page.url()).origin })
+    {
+      // Lose both attempts for each asset, then only the first after a manual reload.
+      let requests = 0, styles = 0, starts = 0
+      const entry = built ? '**/assets/eleven-*.js' : '**/src/eleven-view/view.ts'
+      const stylesheet = built ? '**/assets/eleven-*.css' : '**/src/eleven-view/style.css'
+      broken.on('worker', () => starts++)
+      await broken.route(entry, route => ++requests <= 3 ? route.abort('connectionreset') : route.continue())
+      await broken.route(stylesheet, async route => {
+        if (++styles <= 3) return route.abort('connectionreset')
+        // Let the paused viewer draw at the default canvas size before CSS arrives.
+        await broken.waitForFunction(() => performance.getEntriesByName('match-first-frame').length)
+        await route.continue()
+      })
+      await broken.goto('/eleven.html?seed=' + otherSeed + '&tick=' + linked)
+      await broken.getByRole('alert').waitFor()
+      assert.equal(requests, 2)
+      assert.equal(styles, 2)
+      assert.equal(starts, 0)
+      await broken.getByRole('button', { name: 'Reload' }).click()
+      await broken.waitForSelector('#play')
+      await broken.waitForFunction(() => {
+        const gl = document.querySelector('#pitch').getContext('webgl2')
+        return gl.drawingBufferWidth === innerWidth && gl.drawingBufferHeight === innerHeight
+      })
+      assert.equal(requests, 4)
+      assert.equal(styles, 4)
+      assert.equal(starts, 1)
+      assert.equal(await broken.textContent('#seed'), 'Seed ' + otherSeed)
+      assert.equal(Number(await broken.inputValue('#seek')), linked)
+      await broken.unroute(entry)
+      await broken.unroute(stylesheet)
+      if (!built) {
+        // Vite reports transform errors over HTTP before the overlay arrives.
+        const failed = []
+        await broken.route('**/src/eleven-view/*', route => {
+          failed.push(route.request().resourceType())
+          return route.fulfill({ status: 500 })
+        })
+        await broken.reload()
+        assert.deepEqual(failed.sort(), ['script', 'stylesheet'])
+        await broken.unroute('**/src/eleven-view/*')
+      }
+    }
+    await broken.addInitScript(() => {
+      const failure = new URLSearchParams(location.search).get('failure')
+      window.attempts = []
+      const stalled = ['stall', 'original', 'silent'].includes(failure)
+      if (stalled) {
+        // The test holds setup instead of the network. Only expose a
+        // previous seed's timing, which must not suppress a retry.
+        const entries = performance.getEntriesByName.bind(performance)
+        performance.getEntriesByName = (url, type) => type === 'resource'
+          ? [{ startTime: 0, decodedBodySize: 1 }] : entries(url, type)
+        PerformanceObserverEntryList.prototype.getEntriesByName = performance.getEntriesByName
+      }
+      // After many seed changes or hot updates the page may stop retaining timings.
+      if (failure === 'downloaded') performance.setResourceTimingBufferSize(0)
+      if (stalled || failure === 'downloaded') {
+        // Advance visible startup frames until the retry or terminal failure.
+        // Resume real frames before rendering the winning worker's recording.
+        const frame = window.requestAnimationFrame
+        let now = performance.now(), steps = 0
+        window.requestAnimationFrame = callback => {
+          if (failure === 'downloaded' && !window.held) return frame(callback)
+          if (++steps > 400 || (failure !== 'silent' && window.attempts.length >= 2)) {
+            window.held?.(steps)
+            window.held = undefined
+            return frame(callback)
+          }
+          queueMicrotask(() => callback(now += 125))
+        }
+      }
+      window.Worker = class extends Worker {
+        constructor(url, options) {
+          super(url, options)
+          this.url = String(url)
+          // Intercept the real first packet before the viewer registers onmessage.
+          if (failure === 'downloaded') this.addEventListener('message', event => {
+            event.stopImmediatePropagation()
+            super.terminate()
+            window.held = frames => {
+              this.heldFrames = frames
+              this.onmessage(event)
+            }
+          }, { once: true })
+        }
+        postMessage(setup) {
+          const attempt = window.attempts.push(this)
+          if (failure === 'downloaded') {
+            if (attempt > 1) return
+            return super.postMessage(setup)
+          }
+          if (stalled && attempt > 2) return super.postMessage(setup)
+          if (stalled) {
+            this.start = () => super.postMessage(setup)
+            if (attempt === 2 && failure !== 'silent') window.attempts[failure === 'original' ? 0 : 1].start()
+            return
+          }
+          if (failure === 'recover' && attempt === 2) return super.postMessage(setup)
+          if (failure === 'partial') {
+            this.addEventListener('message', () => this.dispatchEvent(new Event('error')), { once: true })
+            return super.postMessage(setup)
+          }
+          if (failure === 'message') return this.dispatchEvent(new MessageEvent('messageerror'))
+          if (failure === 'runtime') return this.dispatchEvent(new ErrorEvent('error', { message: 'Worker crashed' }))
+          if (failure === 'simulation')
+            return this.dispatchEvent(new MessageEvent('message', { data: { error: 'Simulation failed' } }))
+          if (failure === 'setup' || (failure === 'retrySetup' && attempt === 2)) throw new Error('Setup failed')
+          this.dispatchEvent(new Event('error'))
+          // A late error from the replaced worker must not kill its successor.
+          if (failure === 'recover') this.dispatchEvent(new MessageEvent('messageerror'))
+        }
+        terminate() {
+          this.stopped = true
+          super.terminate()
+        }
+      }
+    })
+    const link = '/eleven.html?seed=' + otherSeed + '&tick=' + linked + '&failure='
+    await broken.goto(link + 'downloaded')
+    await broken.waitForSelector('#play')
+    assert.deepEqual(await broken.evaluate(() => window.attempts.map(w => w.heldFrames > 400)), [true])
+    for (const failure of ['recover', 'stall', 'original']) {
+      await broken.goto(link + failure)
+      await broken.waitForSelector('#play')
+      const attempts = await broken.evaluate(() => window.attempts.map(w => {
+        if (w.stopped) {
+          w.dispatchEvent(new MessageEvent('message', { data: { error: 'Late packet' } }))
+          w.dispatchEvent(new ErrorEvent('error', { message: 'Late error' }))
+        }
+        return { url: w.url, stopped: !!w.stopped }
+      }))
+      assert.deepEqual(attempts.map(w => w.stopped), failure === 'original' ? [false, true] : [true, false])
+      const [first, second] = attempts.map(w => new URL(w.url))
+      assert.equal(second.origin + second.pathname, first.origin + first.pathname)
+      assert.equal(second.search === first.search, failure === 'recover')
+      if (!built && failure !== 'recover') assert(second.search.endsWith('&' + first.search.slice(1)))
+      assert.equal(await broken.getAttribute('#match', 'data-state'), 'paused')
+      assert.equal(Number(await broken.inputValue('#seek')), linked)
+      assert.equal(await broken.locator('#player option').count(), 22)
+      if (failure === 'stall') {
+        await broken.evaluate(seed => {
+          history.pushState(null, '', '?seed=' + seed)
+          dispatchEvent(new PopStateEvent('popstate'))
+        }, fixture.seed)
+        await broken.waitForSelector('#play')
+        assert.deepEqual(await broken.evaluate(() => window.attempts.map(w => w.url)), [first.href, second.href, second.href])
+      }
+    }
+    for (const [failure, attempts, message] of [
+      ['message', 1, /Reload/], ['runtime', 1, /Worker crashed/], ['simulation', 1, /Simulation failed/],
+      ['partial', 1, /could not load/], ['twice', 2, /could not load/],
+      ['setup', 1, /Setup failed/], ['retrySetup', 2, /Setup failed/],
+      ['silent', 2, /did not respond/],
+    ]) {
+      await broken.goto(link + failure)
+      await broken.getByRole('alert').waitFor()
+      assert.equal(await broken.getAttribute('#match', 'data-state'), 'failed')
+      assert.match(await broken.textContent('#loading'), message)
+      assert.deepEqual(await broken.evaluate(() => window.attempts.map(w => w.stopped)), Array(attempts).fill(true))
+      if (failure === 'partial') assert.equal(await broken.locator('#player option').count(), 22)
+    }
+    await broken.close()
   }
 }, { width: 1280, height: 800 }, { previewMode: built ? 'match' : undefined })
 
@@ -501,6 +884,7 @@ function observe({ tick, self, others, ball }) {
 }
 
 const changes = [], hits = []
+if (otherPictures.size) checkPicture(match(reference(otherSeed)).next().value.frame, otherPictures.get(0))
 let index = 0, last, anchor
 for (const { frame, events, frameHits, changes: commands } of match(fixture, { seconds: recording.end / TICK_HZ, observe })) {
   // Identical replays can both be stuck. Flag a live ball confined to a

@@ -1,15 +1,15 @@
 // Training and diagnostics only. The policy never imports these rollouts.
-import { decisionTicks, finishPossession, observe } from '../../../../src/possession.ts'
-import { passOptions, passStart } from '../../../../src/pass-scenarios.ts'
+import { decisionTicks, observe } from '../../../../src/possession.ts'
+import { passStart } from '../../../../src/pass-scenarios.ts'
 import { trainingRuns } from '../../../../src/stopping.ts'
-import { outcome } from '../../../../src/timing-traces.ts'
+import { timingOutcomes } from '../../../../src/timing-traces.ts'
 import { features } from './policy.ts'
 
 export function table(seed: number) {
   const start = passStart(seed)
   const x = features(observe(start, start.players[0], false))
-  const y = decisionTicks.map(wait => trainingRuns.map(run =>
-    outcome(finishPossession(start, passOptions(wait, run)))))
+  const columns = trainingRuns.map(run => timingOutcomes(start, run))
+  const y = decisionTicks.map((_, i) => columns.map(column => column[i]))
   return { x, y }
 }
 

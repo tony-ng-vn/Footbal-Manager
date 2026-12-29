@@ -2,12 +2,126 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Quaternion, Vector3 } from 'three'
 import { ballOrientation } from '../src/eleven-view/ball.ts'
+import { opening, restoreOpening } from '../src/eleven-view/opening.ts'
 import { substeps } from '../src/small-match/engine.ts'
 import type { Belief } from '../src/small-match/model.ts'
 import { match, reference } from '../src/eleven/match.ts'
+import { lookahead, packetRows, playbackRows, stripTicks } from '../src/eleven/playback.ts'
+import { checkDeltas, packPoses, unpackPoses } from '../src/eleven/poses.ts'
 import { Archive, packetArrays, record, traceStep } from '../src/eleven/recording.ts'
 import { strip } from '../src/eleven-view/presentation.ts'
 import { TICK_HZ } from '../src/types.ts'
+
+test('the archive rejects incompatible or incomplete transfers before publishing any ticks', () => {
+  const config = reference(83167)
+  config.halfSeconds = .6
+  const [sender] = record(config, 6)
+  const first = structuredClone(sender, { transfer: packetArrays(sender).map(a => a.buffer) })
+  const unversioned = { ...first }
+  Reflect.deleteProperty(unversioned, 'layout')
+  const archive = new Archive()
+  for (const packet of [
+    unversioned, { ...first, layout: 1 }, { ...first, layout: first.layout + 1 }, sender, { ...first, roster: undefined },
+    { ...first, poses: first.poses.slice(1) }, { ...first, turns: first.turns.slice(1) },
+    { ...first, bootIndex: first.bootIndex.slice(0, -1) },
+    { ...first, bootIndex: first.bootIndex.with(1, first.bootIndex[1] + 1) },
+    { ...first, bootValues: new Float32Array(first.bootValues.length + 1) },
+    { ...first, rows: first.rows.slice(0, first.count) },
+    { ...first, rows: first.rows.with(0, -1) },
+    { ...first, rows: first.rows.with(4, 0) },
+    { ...first, rows: first.rows.with(4, first.decisions.length) },
+  ]) {
+    assert.throws(() => archive.append(packet), /recording/)
+    assert.deepEqual(archive, new Archive())
+  }
+  // Dropping just one buffer must also fail, even if its payload can be empty.
+  for (const i of packetArrays(first).keys()) {
+    const partial = structuredClone(first)
+    const buffer = packetArrays(partial)[i].buffer
+    structuredClone(buffer, { transfer: [buffer] })
+    assert.throws(() => archive.append(partial), /Detached/)
+    assert.deepEqual(archive, new Archive())
+  }
+  archive.append(first)
+  assert.equal(archive.end, 5)
+})
+
+test('pose differences preserve Float32 bits at width changes and fall back on expansion', () => {
+  const stride = 20, count = 3
+  const bits = new Int32Array(count * stride)
+  // Include a NaN payload, negative zero, both signed limits and a short final read.
+  bits.set([0x7faacdef, -2147483648])
+  bits.set([0, -2147483648, -32768, 32767, -32769, 32768, -8388608, 8388607,
+    -8388609, 8388608, 2147483647, 0x7faacdef], 6)
+  bits.copyWithin(stride, 0, stride)
+  bits[2 * stride + 7] = 2147483647
+  bits[bits.length - 1] = -1
+  const packed = packPoses(new Float32Array(bits.buffer), count, stride)!
+  // Pin the layout independently of the reader's interpretation of each width.
+  assert.deepEqual([...packed.deltas.subarray(0, 3)], [0x5c, 0xaa, 0xff])
+  checkDeltas(packed.deltas, count, stride)
+  const decoded = new Int32Array(bits.length).fill(42)
+  unpackPoses(packed.poses, packed.deltas, stride, new Float32Array(decoded.buffer))
+  assert.deepEqual(decoded, bits)
+  bits.fill(0x40000000)
+  bits.fill(0, stride, 2 * stride)
+  assert.equal(packPoses(new Float32Array(bits.buffer), count, stride), undefined)
+})
+
+test('compressed packets reject damaged transfers and seek across earlier keeper traces', () => {
+  const config = reference(42)
+  config.halfSeconds = 3.5
+  const raw = new Archive(), archive = new Archive()
+  for (const packet of record(config, 72)) {
+    assert.equal(packet.deltas, undefined)
+    raw.append(packet)
+  }
+  const [first, next, ...rest] = Array.from(record(config, 21), p =>
+    structuredClone(p, { transfer: packetArrays(p).map(a => a.buffer) }))
+  assert.equal(first.deltas, undefined)
+  assert.equal(rest.at(-1)!.deltas, undefined)
+  const d = next.deltas!
+  assert(d && rest[0].deltas)
+  archive.append(first)
+  const bytes = archive.bytes
+  const detached = structuredClone(next)
+  structuredClone(detached.deltas, { transfer: [detached.deltas!.buffer] })
+  for (const invalid of [
+    detached, { ...next, layout: 2 }, rest[0], { ...next, poses: next.poses.slice(1) },
+    { ...next, deltas: undefined }, { ...next, deltas: d.slice(0, -1) },
+    { ...next, deltas: d.with(0, d[0] ^ 1) }, { ...next, deltas: d.with(-1, 1) },
+  ]) {
+    assert.throws(() => archive.append(invalid), /recording/)
+    assert.equal(archive.end, 20)
+    assert.equal(archive.bytes, bytes)
+  }
+  for (const packet of [next, ...rest]) archive.append(packet)
+  assert(archive.traceTick(42) < 42) // The keeper looks into the previous compressed packet.
+  const saved = archive.frame(42)
+  for (let tick = archive.end; tick >= 0; tick--) {
+    assert.equal(archive.ballX(tick), raw.ballX(tick))
+    assert.deepEqual(archive.frame(tick), raw.frame(tick))
+    assert.deepEqual(archive.inspect(tick, tick % 22), raw.inspect(tick, tick % 22))
+  }
+  assert.deepEqual(saved, raw.frame(42))
+})
+
+test('only the final packet can be shorter than the seek stride', () => {
+  const config = reference(83167)
+  config.halfSeconds = .6
+  const [first, ...rest] = record(config, 6)
+  const short = [...record(config, 3)][2]
+  const archive = new Archive()
+  archive.append(first)
+  assert.equal(short.first, archive.end + 1)
+  assert.throws(() => archive.append(short), /recording/)
+  assert.throws(() => archive.append({ ...short, final: rest.at(-1)!.final }), /recording/)
+  assert.throws(() => archive.append({ ...rest[0], roster: first.roster }), /recording/)
+  for (const packet of rest) archive.append(packet)
+  assert.equal(archive.packet(9).first, 6)
+  assert.equal(archive.packet(24).count, 1)
+  assert.equal(archive.inspect(24, 0).tick, 24)
+})
 
 test('uneven chunks preserve every event, final frame and private sightings through halftime', () => {
   const config = reference(20261220)
@@ -72,6 +186,65 @@ test('uneven chunks preserve every event, final frame and private sightings thro
   }
 })
 
+test('linked views keep compact decisions without waiting for a later tick', () => {
+  const game = reference(42)
+  const rows = (tick: number) => playbackRows(game, tick)
+  assert.equal(rows(stripTicks), packetRows)
+  assert.equal(rows(stripTicks + 1), 186)
+  // Tick 145 with padding fits in 186 rows. Tick 146 still needs a single delivery.
+  assert.equal(rows(145), 186)
+  assert.equal(rows(146), 200)
+  assert.equal(rows(159), 200)
+  assert.equal(rows(160), 186)
+  assert.equal(rows(513), 186)
+  const half = game.halfSeconds * TICK_HZ
+  // 180 divides the old cutoff exactly. A 186-row packet would cross it.
+  assert.equal(rows(half - lookahead - 1), 180)
+  assert.equal(rows(half), 186)
+  assert.equal(rows(2 * half - lookahead - 1), 180)
+  assert.equal(rows(2 * half), 186)
+  game.halfSeconds = 4.65 // A single 187-row packet reaches full time.
+  assert.equal(rows(186), 200)
+})
+
+test('a return keeps only the whole packets needed for the linked view, within the storage limit', () => {
+  const archive = new Archive()
+  const [first, second] = record(reference(83167), packetRows)
+  archive.append(first)
+  assert.equal(opening(archive, stripTicks + 1), undefined)
+  archive.append(second)
+  assert.deepEqual(opening(archive, stripTicks), [first])
+  assert.deepEqual(opening(archive, stripTicks + 1), [first, second])
+  // A small view into a large allocation would retain the whole allocation.
+  const large = new Uint8Array(4 * 1024 * 1024)
+  large.set(second.ages)
+  second.ages = large.subarray(0, second.ages.length)
+  const weak = opening(archive, stripTicks + 1)
+  assert(weak && 'weak' in weak)
+  assert.deepEqual(restoreOpening(weak), [first, second])
+  assert.deepEqual(opening(archive, stripTicks), [first])
+  second.ages = new Uint8Array(2 * large.length).subarray(0, second.ages.length)
+  assert.equal(opening(archive, stripTicks + 1), undefined)
+})
+
+test('long links can reuse a complete opening weakly, with bounded restore work', () => {
+  const archive = new Archive()
+  const rows = 160 // A multiple of traceStep keeps repeated decision samples aligned.
+  const [first, next] = record(reference(83167), rows)
+  archive.append(first)
+  // Repeat a valid non-roster packet to exercise packet boundaries cheaply.
+  while (archive.end < 8192) archive.append({ ...next, first: archive.end + 1 })
+  const link = (count: number) => opening(archive, count * rows - 1 - lookahead)
+  assert(Array.isArray(link(25)))
+  const weak = link(26)
+  assert(weak && 'weak' in weak)
+  assert.deepEqual(restoreOpening(weak), archive.packets.slice(0, 26))
+  weak.weak[12].deref = () => undefined
+  assert.deepEqual(restoreOpening(weak), [])
+  assert(link(51))
+  assert.equal(opening(archive, 51 * rows - lookahead), undefined)
+})
+
 test('transferred decisions agree across the packet reason limit', () => {
   const config = reference(42)
   config.halfSeconds = 4.65 // 187 ticks. Only 186 * 22 possible reasons fit in 12 bits.
@@ -95,6 +268,68 @@ test('transferred decisions agree across the packet reason limit', () => {
   assert.equal(bytes(wide) - bytes(compact), 12 * decisions)
 })
 
+test('layout 3 reads a compact decision independently of the current writer', () => {
+  const [packet] = record(reference(42), 161)
+  assert.equal(packet.layout, 3)
+  // After eight players with distinct kicks and sightings, the ninth player's
+  // kick is 4 * (22 - 8) + 9 * 8 = 128 words from its row. The sight follows.
+  const row = packet.rows[160] + 8 * 4
+  const kick = row + 128
+  const payload = [-0, -0, 2.5, 158, .25, 3, 4, -1, -0]
+  const decisions = new Float32Array(Math.max(packet.decisions.length, kick + payload.length))
+  decisions.set(packet.decisions)
+  // The fixed word encodes sight 132, kick 128, reason 0xabc and action 2.
+  new Uint32Array(decisions.buffer)[row + 3] = 0x8480abc2
+  decisions.set(payload, kick)
+  packet.decisions = decisions
+  packet.reasons[0xabc] = 'close down the ball'
+  const archive = new Archive()
+  archive.append(structuredClone(packet, { transfer: packetArrays(packet).map(a => a.buffer) }))
+  const saved = archive.inspect(160, 8)
+  assert.equal(saved.action, 'chase')
+  assert.equal(saved.reason, 'close down the ball')
+  assert.equal(saved.chosenAt, 158)
+  assert.equal(saved.swing, -0)
+  assert.deepEqual(saved.aim, { x: -0, y: 2.5 })
+  assert.deepEqual(saved.ball, { age: .25, x: 3, y: 4, vx: -1, vy: -0 })
+})
+
+test('a one-tick packet preserves kick and sighting offsets beyond one byte', () => {
+  const config = reference(42)
+  // Put the taker first. Even compact rows would put the first kick
+  // 64 * 4 words away, which would wrap to the absent offset of zero.
+  for (const { plan, roster, starter } of config.teams) {
+    const roles = plan.roles
+    for (let number = 12; number <= 32; number++) {
+      roles.push({ ...roles[1], number, home: [-.7, (number - 22) / 12] })
+      roster.push({ ...roster[1], number })
+    }
+    roles.unshift(...roles.splice(roles.findIndex(p => p.number === starter), 1))
+  }
+  const views: Belief[] = []
+  const [opening] = match(config, { observe(view) { views.push(view) } })
+  const intent = opening.frame.intents[0], ball = views[0].ball
+  assert(intent.aim && ball)
+
+  const [packet] = record(config, 1)
+  // The integer view must start at the same byte as the decision view.
+  const shifted = new Float32Array(packet.decisions.length + 1).subarray(1)
+  shifted.set(packet.decisions)
+  packet.decisions = shifted
+  const archive = new Archive()
+  archive.append(structuredClone(packet, { transfer: packetArrays(packet).map(a => a.buffer) }))
+  const saved = archive.inspect(0, 0)
+  assert.equal(saved.action, intent.action)
+  assert.equal(saved.reason, intent.reason)
+  assert.equal(saved.chosenAt, intent.chosenAt)
+  assert.equal(saved.swing, Math.fround(intent.swing))
+  assert.deepEqual(saved.aim, { x: Math.fround(intent.aim.x), y: Math.fround(intent.aim.y) })
+  assert.deepEqual(saved.ball, {
+    age: Math.fround(ball.age), x: Math.fround(ball.x), y: Math.fround(ball.y),
+    vx: Math.fround(ball.vx), vy: Math.fround(ball.vy),
+  })
+})
+
 test('a keeper sees only their last recorded estimate with elapsed time, including after a seek', () => {
   const config = reference(83167)
   config.halfSeconds = 1.05 // ends change between two 5 Hz traces
@@ -114,13 +349,18 @@ test('a keeper sees only their last recorded estimate with elapsed time, includi
 })
 
 test('transferred tracks preserve fresh, missing and remembered players in roster order', () => {
-  // With two players even one older sighting makes a dense trace as small.
-  for (const small of [false, true]) {
+  for (const variant of ['standard', 'pair', 'narrow']) {
     const config = reference(83167)
-    config.halfSeconds = 3.05
-    if (small) for (const team of config.teams) {
+    config.halfSeconds = variant === 'narrow' ? 6 : 3.05
+    // With two players even one older sighting makes a dense trace as small.
+    if (variant === 'pair') for (const team of config.teams) {
       team.plan.roles = team.plan.roles.filter(p => p.number === team.starter)
       team.roster = team.roster.filter(p => p.number === team.starter)
+    }
+    // Narrow vision at speed leaves enough older sightings to overflow a byte offset.
+    if (variant === 'narrow') for (const team of config.teams) for (const p of team.roster) {
+      p.physical = { speed: 9 }
+      p.peripheral = .95
     }
     const views: Belief['others'][] = []
     const expected = [...match(config, { observe(view) { views.push(view.others) } })]
@@ -132,23 +372,30 @@ test('transferred tracks preserve fresh, missing and remembered players in roste
       archive.append(structuredClone(packet, { transfer }))
     }
     const n = archive.roster.length
+    let overflow = false
     for (const { frame } of expected.toReversed()) {
       const at = archive.traceTick(frame.tick)
       if (at === frame.tick) traces++
+      let offset = 0
       for (let i = 0; i < n; i++) {
-        const seen = new Map(views[at * n + i].map(p => [p.id, p.age]))
+        const others = views[at * n + i]
+        const older = others.filter(p => p.age > 1 / TICK_HZ).length
+        if (offset > 255 && older) overflow = true
+        offset += older
+        const seen = new Map(others.map(p => [p.id, p.age]))
         const tracks = archive.roster.filter(p => seen.has(p.id)).map(p => ({ ...p, age: seen.get(p.id) }))
         assert.deepEqual(archive.inspect(frame.tick, i).tracks, tracks)
       }
     }
     assert(bytes <= traces * n * n)
-    if (!small) assert(bytes < traces * n * n / 2)
+    if (variant === 'standard') assert(bytes < traces * n * n / 2)
+    if (variant === 'narrow') assert(overflow, 'an observer must read older ages beyond offset 255')
   }
 })
 
 test('the final interval survives the cut without a second decision or a sprint across the field', () => {
   const config = reference(42)
-  config.halfSeconds = 1.4
+  config.halfSeconds = 1.45
   const cut = config.halfSeconds * TICK_HZ
   const seen: string[] = []
   const prefix = [...match(config, { seconds: config.halfSeconds })].at(-1)!
@@ -194,7 +441,7 @@ test('a final interval goal keeps its crossing at full time and only halftime st
       team.roster = team.roster.filter(p => p.number === team.starter)
       team.plan.roles[0].home = [-.8, .75]
     }
-    game.halfSeconds = 3.6
+    game.halfSeconds = 3.4
     const tape = [...match(game)]
     const half = tape[game.halfSeconds * TICK_HZ]
     const end = tape.at(-1)!
@@ -210,7 +457,7 @@ test('a final interval goal keeps its crossing at full time and only halftime st
     assert.equal(end.frame.restart, undefined)
     // Stopping a recording at that instant must not end a longer half.
     game.halfSeconds = 4
-    const prefix = [...match(game, { seconds: 3.6 })].at(-1)!
+    const prefix = [...match(game, { seconds: half.frame.tick / TICK_HZ })].at(-1)!
     assert.equal(prefix.frame.restart?.kind, 'kickoff')
     assert.deepEqual(prefix, [...match(game)][prefix.frame.tick])
   }
@@ -226,6 +473,7 @@ test('ball panels follow recorded spin, including fast rolls, stops and reverse 
   }
   const a = tape(13), b = tape(41)
   const first = ballOrientation(a), second = ballOrientation(b)
+  for (const _ of a.packets) first.prepareNext()
   const qa = new Quaternion(), qb = new Quaternion()
   const turns = a.packets.flatMap(p => Array.from(p.turns))
   assert.deepEqual(turns, b.packets.flatMap(p => Array.from(p.turns)))
@@ -274,22 +522,34 @@ test('a paused replay only reads spin through the packet being viewed', () => {
   assert.deepEqual([...reads], [30, 40])
 })
 
-test('a coach adjustment on the whistle is logged exactly once on the shared clock', () => {
-  // Find the first adjustment in the opening five minutes, then put
-  // halftime on that tick. Coaching has no scheduled adjustment time.
-  const config = reference()
-  for (const sample of match(config, { seconds: 300 })) {
-    if (!sample.changes.length) continue
-    const tick = sample.frame.tick
-    config.halfSeconds = tick / TICK_HZ
-    for (const seconds of [config.halfSeconds, config.halfSeconds + .1]) {
-      const reported = []
-      for (const s of match(config, { seconds })) reported.push(...s.changes)
-      assert.deepEqual(reported, sample.changes)
+test('preparing spin advances one packet and shares the lazy seek history', () => {
+  const game = reference(83168)
+  game.halfSeconds = 1
+  const archive = new Archive(), sample = ballOrientation(archive), q = new Quaternion()
+  const reads = new Set<number>()
+  for (const packet of record(game, 10)) {
+    if (packet.first === 0) {
+      // A tiny positive turn about X rounds to negative zero in the draw cache.
+      packet.turns.fill(0)
+      packet.turns[0] = 2 ** -149
     }
-    return
+    archive.append({ ...packet, get turns() { reads.add(packet.first); return packet.turns } })
   }
-  assert.fail('The probe needs a live coaching change.')
+  reads.clear()
+  sample.prepareNext()
+  assert.deepEqual([...reads], [0])
+  reads.clear()
+  assert(Object.is(sample(10, q).x, -0))
+  assert.deepEqual([...reads], [10])
+  reads.clear()
+  sample.prepareNext()
+  sample(20, q)
+  sample(0, q)
+  assert.deepEqual([...reads], [20])
+  reads.clear()
+  sample(archive.end, q)
+  sample.prepareNext()
+  assert.deepEqual([...reads], [30, 40])
 })
 
 test('transfers preserve boot poses, contact decisions and earlier aims', () => {
@@ -303,7 +563,7 @@ test('transfers preserve boot poses, contact decisions and earlier aims', () => 
     const received = structuredClone(data, { transfer })
     for (const field of Object.values(data)) if (ArrayBuffer.isView(field)) assert.equal(field.byteLength, 0)
     for (const field of Object.values(received)) if (ArrayBuffer.isView(field)) bytes += field.buffer.byteLength
-    bootBytes += received.bootIndex.byteLength + received.swings.byteLength
+    bootBytes += received.bootIndex.byteLength + received.bootValues.byteLength
     archive.append(received)
   }
   assert.equal(archive.bytes, bytes)
@@ -317,6 +577,8 @@ test('transfers preserve boot poses, contact decisions and earlier aims', () => 
     for (const [index, boot] of frame.boots.entries()) {
       const replay = picture.boots[index]
       plants.add(replay.plant)
+      assert.equal(replay.x, Math.fround(boot.x))
+      assert.equal(replay.y, Math.fround(boot.y))
       assert.equal(replay.plant, boot.plant)
       assert.equal(replay.phase, Math.fround(boot.phase))
       assert.equal(replay.swing, Math.fround(boot.swing))
@@ -345,6 +607,56 @@ test('transfers preserve boot poses, contact decisions and earlier aims', () => 
   }
   assert(between && choices)
   assert.deepEqual(plants, new Set([-1, 0, 1]))
+})
+
+test('boot corrections and simultaneous swings keep roster order across replay masks', () => {
+  const config = reference(42)
+  const [packet] = record(config, 3)
+  // With 22 players, slots 9 and 10 on tick 1 are samples 31 and 32.
+  // The low nibble is x. A 7 predicts exactly and 15 consumes a stored float.
+  const high = 1 << 31
+  const same = 0x77777777
+  packet.bootIndex.set([
+    0, 1, 6, // Payload offsets for the three ticks.
+    high, high | 1, high | 1, // Plant, sign and swing for samples 0-31.
+    same, same, same, same, same, same, same, 0xff777777,
+    1, 0, 1, // Samples 32-63. Only y is explicit at 32.
+    0x777777f7, same, same, same, same, same, same, same,
+    0, 0, 2, // Samples 64-65. Only x is explicit at 65.
+    0x77777f77, 0, 0, 0, 0, 0, 0, 0,
+  ])
+  const max = (2 - 2 ** -23) * 2 ** 127
+  packet.bootValues = Float32Array.of(-0, -0, max, 2.7, -max, 6.5, 2 ** -149, 4)
+  const archive = new Archive()
+  assert.throws(() => archive.append({ ...packet, bootValues: packet.bootValues.slice(0, -1) }), /recording/)
+  assert.throws(() => archive.append({ ...packet, bootIndex: packet.bootIndex.with(13, same) }), /recording/)
+  assert.deepEqual(archive, new Archive())
+  archive.append(structuredClone(packet, { transfer: packetArrays(packet).map(a => a.buffer) }))
+  assert.equal(archive.frame(2).boots[21].x, 2 ** -149)
+  const middle = archive.frame(1).boots
+  assert.equal(middle[9].x, -0)
+  assert.equal(middle[9].y, max)
+  assert.equal(middle[10].y, -max)
+  const { reel } = strip(archive, config, 1)
+  const boots = (at: number) => reel.pose(at).boots.map(b => [b.plant, b.swing])
+  assert.deepEqual(boots(2)[21], [0, 4])
+  assert.deepEqual(boots(1.5).slice(8, 12), [[0, 0], [-1, Math.fround(2.7)], [1, 6.5], [0, 0]])
+  assert.deepEqual(boots(0)[0], [-0, -0])
+})
+
+test('a single tick needs no payload for signed corrections through both limits', () => {
+  const [packet] = record(reference(42), 1)
+  // Facing zero gives predictions of +1 and -1 after Float32 rounding.
+  packet.poses.set([.6, -1, 0], 6)
+  packet.poses.set([.6, -1, 0], 13)
+  packet.bootIndex.fill(0)
+  packet.bootIndex[4] = 0x680e // +7, -7, +1, -1 in bit order
+  packet.bootValues = new Float32Array()
+  const archive = new Archive()
+  archive.append(structuredClone(packet, { transfer: packetArrays(packet).map(a => a.buffer) }))
+  const [a, b] = archive.frame(0).boots
+  assert.deepEqual([a.x, a.y], [1 + 7 * 2 ** -23, -1 + 7 * 2 ** -24])
+  assert.deepEqual([b.x, b.y], [1 + 2 ** -23, -1 + 2 ** -24])
 })
 
 test('a live strip expires before a later packet can change the shot on a repeat seek', () => {

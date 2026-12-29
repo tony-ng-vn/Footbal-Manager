@@ -1,9 +1,7 @@
 import { TICK_HZ } from '../../types.ts'
 import type { Belief, Runner } from '../model.ts'
 
-// Learn how far a teammate typically continues along an observed run.
-// Use pairs of actual sightings half a second apart, never extrapolated positions,
-// contact labels or outcomes. Each observer keeps a separate estimate per runner.
+// Learn how far a teammate continues a run from pairs of actual sightings.
 export function runMemory() {
   const samples = new Map<string, { tick: number, start: Runner }>()
   const continuation = new Map<string, number>()

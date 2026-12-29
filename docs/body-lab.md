@@ -44,11 +44,12 @@ Research forward, left and up map to Three.js +Z, +X and +Y. Match coordinates (
   Choose **11v11 preview** from the scenario menu to compare the full pitch.
 
 All three use [the Body Lab adapter](../src/body/match.ts) and the local `public/motion/actions.bin`.
-Development and tools read the original files. The [production build](../tools/pack-motion.ts) also emits
-`motion/actions.v1.bin` and `motion/recordings.v1.bin`. Deploy them alongside the originals.
-The browser loads one version and [restores the original samples](../src/body/motion-data.ts) before playback.
-Only Mocap review requests recordings.
-Missing motion produces a visible error. There is no substitute 3D player.
+Development and tools read the original files. The [full build](../tools/pack-motion.ts) also emits
+`motion/actions.v1.bin` and `motion/recordings.v1.bin`. Only Mocap review requests recordings.
+The match-only build ships just the packed actions.
+After rebaking motion, start a fresh build and deploy the HTML, JavaScript and motion files together.
+The browser uses a checksum in each motion URL and [checks the restored bytes](../src/body/motion-data.ts)
+before playback. Missing or mismatched motion produces a visible error.
 The adapter reuses a rig per ID and selects geometry from projected height.
 The preview inspector can force the close mesh. All detail levels use the same pose.
 

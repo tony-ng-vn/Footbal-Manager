@@ -1,8 +1,6 @@
 import { TICK_HZ } from '../types.ts'
 
-// From the centre, facing +x, in fractions of half the pitch length and width.
-// Home is a legal starting point even when defending the kickoff. The other
-// anchors describe preferred spacing with the ball near halfway.
+// Kickoff, attack and defence use fractions of the half-pitch facing +x.
 type Anchor = [number, number]
 export type Role = {
   number: number
@@ -26,12 +24,10 @@ function role(number: number, name: string, duty: Role['duty'], home: Anchor, at
   return { number, name, duty, home, attack, defend }
 }
 
-// The inverting defender joins the pivot ahead of three backs. Two eights
-// have room inside the wings. Slight extra width and short support favour circulation.
+// The inverted defender joins the pivot, leaving three backs.
 export const possession: Plan = {
   width: 1.04, line: 1, press: .64, direct: .32, support: 1,
   roles: [
-    // Number, name, duty, kickoff, in possession, out of possession.
     role(1, 'Ivo Vale', 'keeper', [-.91, 0], [-.73, 0], [-.93, 0]),
     role(2, 'Nico Reed', 'back', [-.47, .64], [-.17, .46], [-.44, .61]),
     role(3, 'Teo Marin', 'back', [-.47, -.64], [-.17, -.46], [-.44, -.61]),
@@ -46,9 +42,7 @@ export const possession: Plan = {
   ],
 }
 
-// The full-backs provide width outside two inside forwards. The nine drops
-// between them and the midfield, which stays closer to the two covering backs.
-// A higher line shortens the distance to press after a more direct attack.
+// The full-backs supply width when the nine drops between the inside forwards.
 export const intensity: Plan = {
   width: 1, line: 3, press: .86, direct: .65, support: 0,
   roles: [
@@ -83,8 +77,7 @@ export type Adjustment = {
   cooldownUntil: number
 }
 
-// A few metres change the length of an outlet or the space behind the line
-// without moving an entire rank. Each offset applies once to the starting plan.
+// Offsets apply once to the starting plan.
 export const lineDrop = 4
 const responses = {
   support: {
@@ -103,8 +96,7 @@ const responses = {
 
 type Reading = { tick: number, risk: boolean }
 
-// Keep one coach per team across halves and recording chunks. A fresh coach
-// can reconstruct its plan and memory by replaying the same one-second views.
+// Coach memory spans both halves and all recording chunks.
 export function makeCoach(initial: Plan) {
   const plan = structuredClone(initial)
   const baseline = { support: plan.support, line: plan.line }
@@ -115,16 +107,12 @@ export function makeCoach(initial: Plan) {
     if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError('Expected a nonnegative match tick')
     if (tick < nextSample) return
     nextSample = tick + TICK_HZ
-    // Compare build-ups or opposition attacks in our half. One marker is
-    // ordinary, two can close exits. When they have the ball, pressure counts
-    // their own players, so use the observed threats to our line instead.
+    // Pressure counts their players even when they have the ball, so defend on runs behind.
     if (possession === 'loose' || progress >= 0) return
     const key = possession === 'us' ? 'support' : 'line'
     const risk = key === 'support' ? pressure >= 2 : behind > 0
     const readings = recent[key]
-    // Require four agreeing samples out of at most six, including this one.
-    // A single sighting or a split vote is weak evidence. Forget play after
-    // half a minute so isolated sightings across long gaps cannot accumulate.
+    // Forget isolated sightings before testing for four agreeing samples.
     while (readings.length && readings[0].tick <= tick - 30 * TICK_HZ) readings.shift()
     readings.push({ tick, risk })
     if (readings.length > 6) readings.shift()
@@ -135,7 +123,6 @@ export function makeCoach(initial: Plan) {
     const before = plan[key], after = risk ? baseline[key] + response.offset : baseline[key]
     if (before === after) return
     plan[key] = after
-    // Give the team a minute to respond before changing either instruction.
     cooldownUntil = tick + 60 * TICK_HZ
     const evidence = `In ${count} of ${readings.length} ${response.phase} samples in our half, ` +
       `${risk ? response.risk : response.clear}.`

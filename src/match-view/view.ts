@@ -1,5 +1,5 @@
 import './style.css'
-import { watch, watchForView } from '../small-match/index.ts'
+import { finish, recordView, watch, watchForView } from '../small-match/index.ts'
 import { TICK_HZ, type Player } from '../types.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import type { Angle } from './camera.ts'
@@ -12,6 +12,7 @@ const recordMatch = import.meta.env.DEV ? watch : watchForView
 type Match = ReturnType<typeof recordMatch>
 type MatchFrame = Match['frames'][number]
 type Scene = Awaited<ReturnType<typeof scene>>
+export type Viewport = { width: number, height: number, portrait: boolean, pixelRatio: number }
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const select = (id: string) => byId<HTMLSelectElement>(id)
@@ -93,12 +94,42 @@ function inspect(frames: MatchFrame[], tick: number, i: number, event?: MatchEve
     (event.speed === undefined ? '.' : '. Ball speed after contact was ' + pace(event.speed) + '.') : 'No event yet.')
 }
 
+// Only an explicit link fixes the seed before the scene is ready. Leave the
+// editable default alone and give navigation a turn between short batches.
+async function prepare(scene: Promise<Scene>, seed: number) {
+  const steps = recordView(seed)
+  let initial: () => Match = () => finish(steps)
+  let timer = window.setTimeout(advance)
+  function advance() {
+    try {
+      const until = performance.now() + 16
+      do {
+        const step = steps.next()
+        if (step.done) {
+          initial = () => step.value
+          return
+        }
+      } while (performance.now() < until)
+      timer = window.setTimeout(advance)
+    } catch (cause) {
+      // Report recording errors through load(), after installing retry controls.
+      initial = () => { throw cause }
+    }
+  }
+  try {
+    return { view: await scene, initial }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | Promise<Scene>) {
   const canvas = byId<HTMLCanvasElement>('pitch')
   const seed = byId<HTMLInputElement>('seed'), seek = byId<HTMLInputElement>('seek')
   const subject = select('subject'), events = select('event'), panel = byId('panel')
   const error = byId('error')
   let view: Scene, run: ReturnType<typeof timeline<Match>>
+  let previousReplay: { seed: number, replay: WeakRef<Match> } | undefined
   const camera = select('camera')
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const highlights = button('highlights'), clips = byId('clips')
@@ -109,8 +140,16 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
   const labels = new Map<string, HTMLButtonElement>()
   const hits = new Map<string, Point>()
 
+  const query = new URLSearchParams(location.search)
+  const raw = query.get('seed')
+  const value = Number(raw)
+  const linked = raw?.trim() && Number.isInteger(value) && value >= 0 && value <= Number(seed.max)
+  let initial: (() => Match) | undefined
   try {
-    view = await createScene(canvas)
+    const scene = createScene(canvas)
+    if (import.meta.env.PROD && linked && scene instanceof Promise) {
+      ({ view, initial } = await prepare(scene, value))
+    } else view = await scene
   } catch (cause) {
     error.textContent = cause instanceof Error ? cause.message : 'Unable to draw this match.'
     error.hidden = false
@@ -126,6 +165,7 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
   }
 
   function fail(reason: unknown) {
+    previousReplay = undefined
     dismiss(false)
     run?.clock.setPaused(true)
     enable(false)
@@ -138,20 +178,35 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
     pending = true
   }
 
-  function refresh() {
+  function refresh(change: 'frame' | 'player' = 'frame') {
     if (manualLink.value && (panel.hidden || !run.clock.paused || manualLink.value !== frameLink())) {
       manualLink.value = ''
       manualLink.hidden = true
       text('copy-result', 'Copy frame link')
     }
-    painted = -1
+    // A player change can reuse a paused pitch, but never cancel a pending redraw.
+    if (change === 'frame' || panel.hidden || !run.clock.paused) painted = -1
     last = performance.now()
     schedule()
   }
 
-  function fit() {
+  let viewport: Viewport | undefined
+  function fit(reason: 'change' | 'resize' = 'change') {
     if (!run || !error.hidden) return
-    view.fit(camera.value as Angle, run.replay.frames, run.replay.events)
+    const width = canvas.clientWidth, height = canvas.clientHeight
+    if (!width || !height) {
+      viewport = undefined
+      return
+    }
+    // The inspector can resize the pitch without changing which end is up.
+    const portrait = innerWidth < .94 * innerHeight
+    const pixelRatio = view.flat ? 1 : devicePixelRatio
+    // A panel change already fitted the pitch before its resize notification.
+    // Controls, a new recording and WebGL restoration still need a fresh draw.
+    if (reason === 'resize' && viewport?.width === width && viewport.height === height &&
+      viewport.portrait === portrait && viewport.pixelRatio === pixelRatio) return
+    viewport = { width, height, portrait, pixelRatio }
+    view.fit(viewport, camera.value as Angle, run.replay.frames, run.replay.events)
     byId('numbers').classList.toggle('labelled', !panel.hidden || view.flat || camera.value === 'Tactical')
     refresh()
   }
@@ -176,7 +231,8 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
       }
     }
     subject.value = id
-    open(true)
+    if (panel.hidden || !run.clock.paused) open(true)
+    else refresh('player')
   }
 
   function shirts(players: Player[]) {
@@ -205,12 +261,23 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
     }
   }
 
-  function load(value: number) {
+  function recording(value: number) {
+    if (!run || !error.hidden) return recordMatch(value)
+    const current = run.replay
+    if (current.seed === value) return current
+    if (typeof WeakRef === 'undefined') return recordMatch(value)
+
+    // Only the seed varies here. Allow a quick comparison without pinning a second minute.
+    const saved = previousReplay?.seed === value ? previousReplay.replay.deref() : undefined
+    previousReplay = { seed: current.seed, replay: new WeakRef(current) }
+    return saved ?? recordMatch(value)
+  }
+
+  function load(value: number, first?: () => Match) {
     try {
       dismiss(false)
-      // Only the seed varies here. Keep the recording, but reset the clock, event and reel.
-      const replay = error.hidden && run?.replay.seed === value ? run.replay : recordMatch(value)
-      const next = timeline(replay)
+      // Even a reused recording needs a fresh clock, event selection and reel.
+      const next = timeline(first ? first() : recording(value))
       const { players } = next.replay.frames[0]
       const previous = subject.value
       run = next
@@ -326,7 +393,7 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
 
   function draw(now: number) {
     pending = false
-    if (!error.hidden) return
+    if (!viewport || !error.hidden) return
     try {
       const { clock, replay } = run
       const elapsed = last ? Math.max(0, now - last) : 0
@@ -335,16 +402,19 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
       if (clip !== run.reel?.index) painted = -1
       const frame = replay.frames[clock.tick], pose = run.pose()
       const i = Math.max(0, frame.players.findIndex(p => p.id === subject.value))
-      view.draw(pose, elapsed, clock.paused)
-      shirts(pose.players)
-      if (!view.flat) {
-        // Keep the outline centred at the ball even through a cluster of legs.
-        const h = pose.ball.z + displayRadius
-        const c = view.project(pose.ball, h)
-        const r = view.project({ x: pose.ball.x + displayRadius, y: pose.ball.y + displayRadius }, h)
-        const radius = Math.max(4.5, Math.abs(r.x - c.x))
-        byId('locator').setAttribute('r', String(radius))
-        dot('locator', pose.ball, h)
+      const playerOnly = clock.paused && painted === clock.tick
+      if (!playerOnly) {
+        view.draw(pose, elapsed, clock.paused)
+        shirts(pose.players)
+        if (!view.flat) {
+          // Keep the outline centred at the ball even through a cluster of legs.
+          const h = pose.ball.z + displayRadius
+          const c = view.project(pose.ball, h)
+          const r = view.project({ x: pose.ball.x + displayRadius, y: pose.ball.y + displayRadius }, h)
+          const radius = Math.max(4.5, Math.abs(r.x - c.x))
+          byId('locator').setAttribute('r', String(radius))
+          dot('locator', pose.ball, h)
+        }
       }
       byId('plan').toggleAttribute('hidden', panel.hidden)
       if (!panel.hidden) {
@@ -355,7 +425,7 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
         dot('aim', intent.aim)
         dot('foot', pose.boots[i])
       }
-      if (painted !== clock.tick) update(frame, i)
+      if (playerOnly || painted !== clock.tick) update(frame, i)
       // The ball may already be at centre when the screen refreshes. Mark
       // the recorded crossing briefly, even if no refresh landed on it.
       const age = goal ? (pose.tick / TICK_HZ - goal.time) / .45 : 1
@@ -491,8 +561,6 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
   document.addEventListener('pointerdown', outside)
   document.addEventListener('focusin', outside)
 
-  select('scenario').onchange = () => location.assign('/' + select('scenario').value)
-  window.addEventListener('pageshow', () => { select('scenario').value = '' })
   document.addEventListener('visibilitychange', () => { last = performance.now() })
   button('play').onclick = () => {
     if (!run.clock.paused) run.clock.step(0)
@@ -518,8 +586,8 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
   button('next').onclick = () => jump(run.eventIndex() + 1)
   button('inspect').onclick = () => open(panel.hidden)
   button('close').onclick = () => { open(false); button('inspect').focus() }
-  subject.onchange = refresh
-  camera.onchange = fit
+  subject.onchange = () => refresh('player')
+  camera.onchange = () => fit()
   const full = button('fullscreen')
   full.hidden = !document.fullscreenEnabled
   full.onclick = async () => {
@@ -577,12 +645,10 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
       fail(new Error('The 3D view was interrupted. Reload the page if it does not recover.'))
     })
     canvas.addEventListener('webglcontextrestored', () => { enable(true); fit() })
-    const query = new URLSearchParams(location.search)
     const angle = query.get('camera')
     if (!view.flat && angle && Array.from(camera.options).some(o => o.value === angle)) camera.value = angle
-    const raw = query.get('seed')
-    const value = Number(raw)
-    load(raw?.trim() && Number.isInteger(value) && value >= 0 && value <= Number(seed.max) ? value : seed.valueAsNumber)
+    load(linked ? value : seed.valueAsNumber, initial)
+    initial = undefined
     if (error.hidden) restoreFrame(query)
     if (import.meta.env.DEV) {
       Object.assign(window, { __MATCH__: {
@@ -594,6 +660,16 @@ export async function mount(createScene: (canvas: HTMLCanvasElement) => Scene | 
         restart: (value = run.clock.seed) => load(value),
       } })
     }
-    new ResizeObserver(fit).observe(canvas)
+    const resize = () => fit('resize')
+    new ResizeObserver(resize).observe(canvas)
+    window.addEventListener('resize', resize)
+    // Moving between displays can change density without resizing the canvas.
+    function watchDensity() {
+      matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => {
+        watchDensity()
+        resize()
+      }, { once: true })
+    }
+    if (!view.flat) watchDensity()
   } catch (e) { button('apply').disabled = true; fail(e) }
 }

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RADIUS } from '../physics/types.ts'
+import { optionalSimplifier, type Simplifier } from './detail.ts'
 import { Animator } from './animation.ts'
 import { soleHeight } from './boots.ts'
 import type { Athlete, Point, World } from './controller.ts'
@@ -54,7 +55,11 @@ function ring(radius:number, color:number) {
   return mesh
 }
 
-export function createBodyView(canvas: HTMLCanvasElement, clips: T.AnimationClip[]) {
+// Benchmarks supply a ready simplifier. The interactive lab can keep drawing
+// at full detail until the first wide shot needs a smaller mesh.
+type DetailOptions = { invalidate: () => void } | { reduce: Simplifier }
+
+export function createBodyView(canvas: HTMLCanvasElement, clips: T.AnimationClip[], detail: DetailOptions) {
   const renderer = new T.WebGLRenderer({canvas,antialias:true,alpha:false})
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
@@ -67,6 +72,8 @@ export function createBodyView(canvas: HTMLCanvasElement, clips: T.AnimationClip
   controls.maxPolarAngle = Math.PI/2-.012
   controls.minPolarAngle = .08
   const wardrobe = new Wardrobe()
+  let redraw = 'invalidate' in detail ? detail.invalidate : undefined
+  if ('reduce' in detail) wardrobe.reduce = detail.reduce
   let outfit = defaultLook
   const actor = new Animator(wardrobe.player(),clips)
   const others: { actor:Animator, look:Look }[] = []
@@ -133,7 +140,6 @@ export function createBodyView(canvas: HTMLCanvasElement, clips: T.AnimationClip
   }
 
   function squad(count:number) {
-    population=count
     while (others.length < count-1) {
       const i=others.length+1
       const look: Look = {
@@ -141,10 +147,13 @@ export function createBodyView(canvas: HTMLCanvasElement, clips: T.AnimationClip
         skin:(i*3)%5, hair:i%2?'Sweep':'Crop',
       }
       const other = new Animator(wardrobe.player(look,'tactical'),clips)
-      scene.add(other.mesh)
       others.push({actor:other,look})
     }
-    others.forEach((o,i)=>o.actor.mesh.visible = i<count-1)
+    // Three updates world matrices even for invisible bones. Keep inactive
+    // players in the pool and attach only the active prefix in formation order.
+    for (let i=count-1;i<population-1;i++) scene.remove(others[i].actor.mesh)
+    for (let i=population-1;i<count-1;i++) scene.add(others[i].actor.mesh)
+    population=count
     setPitch(count>1 || pitch)
     setCamera(count>1?'Broadcast':mode)
   }
@@ -177,6 +186,14 @@ export function createBodyView(canvas: HTMLCanvasElement, clips: T.AnimationClip
     room.follow(subject,controls.getDistance())
     const pixels = canvas.clientHeight*1.8/(2*Math.tan(camera.fov*Math.PI/360)*controls.getDistance())
     const level = pixels<130 ? 'tactical' : pixels<235 ? 'middle' : 'close'
+    if (level!=='close' && redraw) {
+      const invalidate = redraw
+      redraw = undefined
+      void optionalSimplifier().then(reduce=>{
+        wardrobe.reduce = reduce
+        if (reduce) invalidate()
+      })
+    }
     actor.mesh.geometry = wardrobe.shape(outfit.hair,level)
     for (const [i,p] of group.entries()) {
       const other = others[i]

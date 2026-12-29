@@ -8,7 +8,7 @@ import { match, reference } from '../../../src/eleven/match.ts'
 import { play11, play3 } from './arena.ts'
 import { runJob, type Job } from './jobs.ts'
 import { fitElo } from './ladder.ts'
-import { categorical, forward, gaussian } from './mlp.ts'
+import { categorical, check, forward, gaussian } from './mlp.ts'
 import { fingerprint, Pool, runJobs } from './pool.ts'
 import { makeRng } from './rng.ts'
 import { assertOwned, experiments, owner, range, seeds, seedRecord } from './seeds.ts'
@@ -103,7 +103,14 @@ test('a policy fingerprint follows external helpers and imported data, ignoring 
   assert.notEqual(fingerprint(policy), updated)
 })
 
-test('only identical cacheable requests share a failure and a new batch can retry', async t => {
+test('only identical local cache requests share a failure and a new batch can retry', async t => {
+  // This test counts eager submissions. Shared caches claim work only as
+  // workers become free, so a failed first job may prevent later submissions.
+  const shared = process.env.FM_RL_CACHE_DIR
+  if (shared !== undefined) {
+    delete process.env.FM_RL_CACHE_DIR
+    t.after(() => { process.env.FM_RL_CACHE_DIR = shared })
+  }
   const pool = new Pool(1)
   t.after(() => pool.close())
   const worker = t.mock.method(pool, 'one', async () => { throw new Error('test worker failed') })
@@ -116,6 +123,28 @@ test('only identical cacheable requests share a failure and a new batch can retr
   await assert.rejects(pool.run(pair), /test worker failed/)
   await assert.rejects(pool.run(pair.map(j => ({ ...j, frames: true })), { cache: true }), /test worker failed/)
   assert.equal(worker.mock.callCount(), 7)
+})
+
+test('network checks preserve sparse weights but visit every bias and recheck edits', () => {
+  const layer = { w: [[-0], new Array<number>(1)], b: [0, -0] }
+  const model = { layers: [layer] }
+  assert.equal(check(model, 1, 2), model)
+  assert.ok(Object.is(layer.w[0][0], -0) && Object.is(layer.b[1], -0))
+  layer.w[1][0] = Infinity
+  assert.throws(() => check(model), /Non-finite weight/)
+  delete layer.w[1]
+  assert.equal(check(model), model)
+  delete layer.b[1]
+  assert.throws(() => check(model), /Non-finite weight/)
+})
+
+test('network checks preserve error order for bad shapes, rows and matrices', () => {
+  const layer = { w: [[NaN], [1, 2]], b: [0, 0] }
+  assert.throws(() => check({ layers: [layer] }), /Inconsistent layer shape/)
+  const row = { length: 1, 0: 42 } as unknown as number[]
+  assert.throws(() => check({ layers: [{ w: [row], b: [0] }] }, 1, 2), /Non-finite weight/)
+  const matrix = new Float64Array([1]) as unknown as number[][]
+  assert.throws(() => check({ layers: [{ w: matrix, b: [0] }] }), TypeError)
 })
 
 test('sampling heads report the log-probability of what they drew', () => {
@@ -207,4 +236,26 @@ test('warm duplicates have independent values and charge no CPU', async t => {
 test('an untimed 3v3 study rejects an inactive contact placement treatment', async () => {
   const placed = { label: 'placed', brain: { placeContact: true } }
   await assert.rejects(play3(placed, idle, seed, { seconds: 1 }), /placeContact requires timedRoutes/)
+})
+
+test('a shared cache survives pool restarts and never serves a different job', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'shared-rl-'))
+  const prior = process.env.FM_RL_CACHE_DIR
+  t.after(() => {
+    if (prior === undefined) delete process.env.FM_RL_CACHE_DIR
+    else process.env.FM_RL_CACHE_DIR = prior
+    rmSync(dir, { recursive: true, force: true })
+  })
+  const job: Job = { env: '3v3', home: { label: 'shared' }, away: idle, seed, seconds: 1 }
+  process.env.FM_RL_CACHE_DIR = dir
+  const [first] = await runJobs([job], { cache: true })
+  const pool = new Pool(1)
+  t.after(() => pool.close())
+  t.mock.method(pool, 'one', async () => { throw new Error('fresh') })
+  assert.deepEqual(await pool.run([job], { cache: true }), [{ ...first, ms: 0 }])
+  await assert.rejects(pool.run([{ ...job, seed: seed + 1 }], { cache: true }), /fresh/)
+  await assert.rejects(pool.run([job], { cache: false }), /fresh/)
+  await assert.rejects(pool.run([{ ...job, frames: true }], { cache: true }), /fresh/)
+  process.env.FM_RL_CACHE_DIR = 'relative'
+  await assert.rejects(pool.run([job], { cache: true }), /absolute path/)
 })

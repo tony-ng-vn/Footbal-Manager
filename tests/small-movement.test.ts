@@ -2,14 +2,56 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { DT } from '../src/physics/types.ts'
 import { clearPosts } from '../src/small-match/ankle.ts'
-import type { Boot, Intent, Point, Runner } from '../src/small-match/model.ts'
-import { motor } from '../src/small-match/movement.ts'
+import { accelerate, length2D, outfield, resolvePhysical, type Boot, type Intent, type Point, type Runner } from '../src/small-match/model.ts'
+import { arrival } from '../src/small-match/perception/reach.ts'
+import { sprintTime } from '../src/small-match/perception/sprint.ts'
+import { bootAt, motor, type Legs } from '../src/small-match/movement.ts'
 
 const body = (id: string, x = 0, vx = 0): Runner =>
   ({ id, team: 0, number: 7, keeper: false, x, y: 0, vx, vy: 0, facing: 0 })
 const aim = (x: number, facing = 0, swing = 0): Intent =>
   ({ action: 'hold', reason: 'test', target: { x, y: 0 }, facing, swing })
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+
+test('planar lengths preserve native rounding, signed zeros and extreme components', () => {
+  const values = [0, -0, Number.MIN_VALUE, -3 * Number.MIN_VALUE, 2 ** -1022, 1e-200,
+    -.05, 2, -3, 6.25, 1e200, Number.MAX_VALUE, Infinity, -Infinity, NaN]
+  for (const x of values) for (const y of values)
+    assert.equal(length2D(x, y), Math.hypot(x, y), `length of (${x}, ${y})`)
+})
+
+test('small velocity changes preserve rounding and respect tapered acceleration', () => {
+  const braking = body('a', 0, .03125)
+  braking.vy = -0
+  accelerate(braking, Number.MIN_VALUE, -0)
+  assert.equal(braking.vx, 0)
+  assert.equal(braking.vy, 0)
+
+  const sprinting = body('b', 0, outfield.speed)
+  sprinting.physical = outfield
+  accelerate(sprinting, outfield.speed + .01, 0)
+  assert.equal(sprinting.vx, outfield.speed)
+})
+
+test('boots follow the current turn and individual gait when runners change slots', () => {
+  const legs: Legs = new Map()
+  const step = motor(legs)
+  const a = body('a', -3), b = body('b', 3, 5)
+  a.facing = -0
+  b.facing = Math.PI - .01
+  const kick = aim(-3, -0, 12), run = aim(12, -Math.PI + .01)
+  for (let i = 0; i < 8; i++) step([a, b], [kick, run])
+  assert.equal(a.facing, 0)
+  assert(b.facing > Math.PI)
+  kick.facing = Number.EPSILON
+  const [running, kicking] = step([b, a], [run, kick])
+  assert.equal(a.facing, Number.EPSILON)
+  assert.equal(kicking.preparationSteps, 9)
+  assert.deepEqual(kicking, bootAt(a, legs.get(a.id)))
+  assert.deepEqual(running, bootAt(b, legs.get(b.id)))
+  legs.clear()
+  assert.equal(step([a], [kick])[0].preparationSteps, 1)
+})
 
 test('walk, run, coast between plants and brake without reversing momentum on demand', () => {
   const p = body('a'), step = motor()
@@ -160,4 +202,53 @@ test('a fixed post stops a pressure chain while the opening and sideways motion 
   clearPosts(new Map(), feet, feet.map(b => ({ ...b, x: 15.84 })), [toe, toe])
   assert(Math.abs(feet[0].x - 15.85) < 1e-10)
   assert.equal(feet[1], wide)
+})
+
+test('running and swing limits belong to the individual runner', () => {
+  const p = body('a'), step = motor()
+  p.physical = resolvePhysical({ turn: 3, acceleration: 4, prepare: 2 * DT, swingAcceleration: 30, swingSpeed: 1 })
+  step([p], [aim(10, 1)])
+  assert.equal(p.facing, 3 * DT)
+  assert.equal(p.vx, 4 * DT)
+  const swing = () => step([p], [aim(0, 0, 12)])[0].swing
+  assert.equal(swing(), 0)
+  assert.equal(swing(), 0)
+  assert.equal(swing(), 30 * DT)
+  for (let i = 0; i < 5; i++) swing()
+  assert.equal(swing(), 1)
+})
+
+test('a faster pair cannot step through each other outside the default collision search', () => {
+  const a = body('a', -.38, 9), b = body('b', .38, -9)
+  a.physical = b.physical = resolvePhysical({ speed: 9 })
+  b.facing = Math.PI
+  motor()([a, b], [aim(10), aim(-10, Math.PI)])
+  assert(distance(a, b) >= .64 - 1e-9)
+})
+
+test('the outfield sprint estimate tracks a planted start and a running start', () => {
+  for (const vx of [0, 5]) {
+    const p = { ...body('sprinter', 0, vx), physical: outfield, race: outfield }
+    const prediction = arrival(p, { x: 25, y: 0 }, 0)
+    const step = motor(), run = aim(60)
+    let ticks = 0
+    while (p.x < 25 && ticks < 6 / DT) {
+      step([p], [run])
+      ticks++
+    }
+    assert(Math.abs(ticks * DT - prediction) < .05)
+    assert(p.vx > 8 && p.vx < outfield.speed)
+  }
+})
+
+test('sprint times preserve fractional starts, crowded samples and individual limits', () => {
+  // At this pace each step halves the speed left to gain, starting at .5, .75, .875.
+  const body = { speed: 1, acceleration: 60 }
+  assert.equal(sprintTime(body, .5, .75 * DT), DT)
+  assert.equal(sprintTime({ ...body }, .625, .375 * DT), .5 * DT)
+  assert.equal(sprintTime(body, 1 - 2 ** -20, (1 - 2 ** -21) * DT), DT)
+  assert.equal(sprintTime({ ...body, speed: 2 }, .5, .875 * DT), DT)
+  assert.equal(sprintTime({ speed: 2, acceleration: 30 }, .25, .46875 * DT), DT)
+  assert.equal(sprintTime({ ...body, speed: .5 }, .25, .25 * DT), .5 * DT)
+  assert.equal(sprintTime(body, .75, .875 * DT), DT)
 })

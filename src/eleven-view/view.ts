@@ -1,10 +1,14 @@
+import { Color } from 'three'
 import { TICK_HZ, type Player } from '../types.ts'
 import { skyAndRed } from '../body/match.ts'
-import { reference, type Command } from '../eleven/match.ts'
+import { reference, type Command, type Fixture } from '../eleven/match.ts'
 import { lookahead } from '../eleven/playback.ts'
 import { Archive, type Packet } from '../eleven/recording.ts'
+import workerAsset from '../eleven/worker.ts?worker&url'
+import { opening, restoreOpening, type Opening } from './opening.ts'
+import { ballOrientation } from './ball.ts'
 import { labelShape, shirt } from './shape.ts'
-import { presentation } from './presentation.ts'
+import { matchScene, presentation } from './presentation.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import type { View } from './camera.ts'
 
@@ -18,36 +22,87 @@ const play = $('play'), seek = $<HTMLInputElement>('seek'), speed = $<HTMLSelect
 const camera = $<HTMLSelectElement>('camera'), choose = $<HTMLSelectElement>('player')
 const inspector = $('inspect'), announcement = $('announcement')
 const options = $<HTMLDialogElement>('options'), number = $<HTMLInputElement>('number')
-const args = new URLSearchParams(location.search)
-const initial = args.has('seed') ? Number(args.get('seed')) : undefined
-const archive = new Archive()
-const config = reference(initial)
-const half = config.halfSeconds * TICK_HZ, finish = 2 * half
+let search: string, config: Fixture, archive: Archive
+let setup: Fixture & { viewTick: number }
+let previous: { key: string, packets: Opening } | undefined
+let half: number, finish: number
 const clamp = (n: number, end = finish) => Math.min(end, Math.max(0, n))
 const delay = (t: number) => Math.floor(t).toString().padStart(2, '0')
 const stamp = (tick: number) => delay(tick / TICK_HZ / 60) + ':' + delay(tick / TICK_HZ % 60)
 const fine = (tick: number) => stamp(tick) + '.' + delay(tick % TICK_HZ * (100 / TICK_HZ))
 const set = (id: string, value: string) => { if ($(id).textContent !== value) $(id).textContent = value }
-let at = clamp(Math.round(Number(args.get('tick')) || 0))
-let paused = args.has('tick')
-let live: Awaited<ReturnType<typeof presentation>>
-let worker: Worker
+let at: number, paused: boolean
+let live: ReturnType<typeof presentation>
+const workers = new Map<Worker, { url: URL, started: number, downloaded?: boolean }>()
+let workerUrl = new URL(workerAsset, import.meta.url)
+let workerTimestamp = 0
+// A long-lived page can fill its resource timing buffer. Observe the entry
+// download even then, before waiting for imports or the first simulation step.
+const workerDownloads = globalThis.PerformanceObserver?.supportedEntryTypes?.includes('resource')
+  ? new PerformanceObserver(checkDownloads) : undefined
+let retryWorker: ((reason: 'cut' | 'stall') => void) | undefined
+let silentMs: number | undefined
 let prior = 0, lastInput = performance.now(), failed = false
+let graphics: 'lost' | 'restored' | undefined
+let graphicsTimeout: number | undefined
 // A crossing and the following kickoff can share a tick. Keep the visible
 // hold and its remaining display time with the replay return point.
 type Hold = { remainingMs: number, goal?: MatchEvent }
 let hold: Hold | undefined
 let review: { tick: number, paused: boolean, speed: string, camera: string, hold?: Hold } | undefined
 let drawn: ReturnType<typeof live.draw> | undefined
-let changed = true, ready = false, resume = false, lastMark = 0
+let pending = false, changed = true, ready = false, resume = false, lastMark = 0
 const goals: { tick: number, event: MatchEvent }[] = []
 const halfTime = () => ({ remainingMs: 2500 })
 let notice = '', noticeUntil = 0
 
+function stopWorker(source: Worker) {
+  workers.delete(source)
+  source.terminate()
+}
+
+function stopWorkers(keep?: Worker) {
+  workerDownloads?.disconnect()
+  retryWorker = undefined
+  silentMs = undefined
+  for (const source of workers.keys()) if (source !== keep) stopWorker(source)
+}
+
+function checkDownloads(timing: PerformanceObserverEntryList = performance) {
+  // Some browsers report the worker fetch before the first packet. Never
+  // time out computation on that signal, or use a previous seed's timing.
+  let downloaded = false
+  for (const start of workers.values()) {
+    const entries = timing.getEntriesByName(start.url.href, 'resource') as PerformanceResourceTiming[]
+    if (entries.some(e => e.startTime >= start.started && e.decodedBodySize > 0)) start.downloaded = true
+    if (start.downloaded) {
+      // A seed change can arrive after the retry loads but before its first packet.
+      workerUrl = start.url
+      downloaded = true
+    }
+  }
+  return downloaded
+}
+
+function freshWorkerUrl() {
+  // Chrome can join a request still waiting for headers even after its
+  // worker was terminated. Use a distinct cache key for that start.
+  const url = new URL(workerAsset, import.meta.url)
+  if (import.meta.env.DEV) {
+    // Keep Vite's raw worker_file&type=module suffix. Vite strips its
+    // timestamp before resolving the module, so retries share one HMR entry.
+    workerTimestamp = Math.max(Date.now(), workerTimestamp + 1)
+    url.search = '?t=' + workerTimestamp + '&' + url.search.slice(1)
+  } else url.searchParams.set('retry', String(performance.now()))
+  return url
+}
+
 function fail(error: unknown) {
+  if (failed) return
   failed = true
+  clearTimeout(graphicsTimeout)
   root.dataset.state = 'failed'
-  worker?.terminate()
+  stopWorkers()
   loading.hidden = false
   loading.setAttribute('role', 'alert')
   loading.textContent = 'Match unavailable. ' + (error instanceof Error ? error.message : String(error))
@@ -60,8 +115,19 @@ function wake() {
   root.classList.remove('quiet')
 }
 
+function schedule() {
+  if (pending || failed || graphics === 'lost' || !live) return
+  pending = true
+  requestAnimationFrame(animate)
+}
+
+function invalidate() {
+  changed = true
+  schedule()
+}
+
 function syncPlayback() {
-  if (failed) return
+  if (failed || graphics) return
   // A requested seek can outrun the simulation. Only the displayed last
   // frame ends the match, and moving away from it clears that state.
   const state = drawn?.absolute !== Math.floor(at) || waiting() ? 'buffering'
@@ -70,9 +136,14 @@ function syncPlayback() {
 }
 
 function pause(value: boolean) {
+  if (!value) {
+    // Play starts the clock immediately. A restored hold counts down only
+    // after its first visible frame.
+    if (hold) prior = 0
+    else if (paused && ready) prior = performance.now()
+    schedule()
+  }
   paused = value
-  // Count down a resumed hold only after its first visible frame.
-  if (!paused && hold) prior = 0
   play.setAttribute('aria-label', paused ? 'Play' : 'Pause')
   syncPlayback()
   wake()
@@ -98,7 +169,7 @@ function go(tick: number, savedHold?: Hold) {
   hold = savedHold
   noticeUntil = 0
   syncPlayback()
-  changed = true
+  invalidate()
   wake()
 }
 
@@ -127,7 +198,7 @@ function closeInspection() {
   inspector.hidden = true
   overlay.replaceChildren()
   $('inspect-toggle').setAttribute('aria-pressed', 'false')
-  changed = true
+  invalidate()
 }
 
 function inspect(index?: number) {
@@ -146,7 +217,7 @@ function inspect(index?: number) {
   shape.hidden = true
   inspector.hidden = false
   $('inspect-toggle').setAttribute('aria-pressed', 'true')
-  if ((review || hold) && at <= playableThrough()) changed = true
+  if ((review || hold) && at <= playableThrough()) invalidate()
   else go(at)
 }
 
@@ -321,8 +392,35 @@ function markGoals(now: number) {
 
 function animate(now: number) {
   if (failed) return
+  // A frame can already be queued when the context goes away.
+  if (graphics === 'lost' || (graphics && document.hidden)) {
+    pending = false
+    return
+  }
   try {
+    const restored = graphics === 'restored'
+    if (restored) {
+      graphics = undefined
+      prior = 0
+      if (ready) {
+        loading.hidden = true
+        panel.hidden = false
+        syncPlayback()
+      }
+    }
+    // The browser may have timestamped this frame before the Play input.
+    now = Math.max(now, prior)
     const elapsed = prior ? now - prior : 0
+    // Start counting only after the pitch is ready. A suspended tab or a
+    // blocked renderer cannot spend the entire allowance in one frame.
+    if (silentMs !== undefined && !document.hidden) {
+      silentMs += Math.min(125, elapsed)
+      if (silentMs >= (retryWorker ? 12_000 : 30_000)) {
+        if (checkDownloads()) silentMs = undefined
+        else if (retryWorker) retryWorker('stall')
+        else return fail('The simulation worker did not respond. Reload to try again.')
+      }
+    }
     const buffered = playableThrough()
     const available = live && buffered >= at
     if (available) {
@@ -342,7 +440,7 @@ function animate(now: number) {
           hold = hold.goal && at === half && !review ? halfTime() : undefined
           changed = true
         }
-      } else if (!paused && ready && at < buffered) {
+      } else if (!paused && ready && elapsed > 0 && at < buffered) {
         const next = Math.min(buffered, at + Math.min(125, elapsed) * TICK_HZ * Number(speed.value) / 1000)
         // The simulation can place the kickoff on the very next sample. Show
         // the crossing even if one fast display frame spans the whole play.
@@ -375,18 +473,24 @@ function animate(now: number) {
       if (!ready) performance.mark('match-first-submit')
     }
     if (!paused && !review && now - lastInput > 3750 && !options.open) root.classList.add('quiet')
-    prior = now
-    requestAnimationFrame(animate)
+    // Keep the startup watchdog ticking until the first packet. A paused
+    // link can then sleep until playable, but still needs its post-draw frame.
+    pending = false
+    if (!paused || silentMs !== undefined || archive.end < 0 || (available && !ready) || noticeUntil > now) {
+      // Like kickoff, the restored frame must upload the scene again.
+      prior = restored ? 0 : now
+      schedule()
+    } else prior = 0
   } catch (error) { fail(error) }
 }
 
 function toggle() {
-  closeInspection()
+  if (!inspector.hidden) closeInspection()
   if (at >= finish && drawn?.absolute === finish && !hold) go(0)
   pause(!paused)
 }
 
-function controls() {
+function controls(navigate: (historyReturn: boolean) => void) {
   play.onclick = toggle
   $('back').onclick = () => go(at - 10 * TICK_HZ)
   camera.onchange = () => { closeInspection(); camera.blur() }
@@ -403,15 +507,21 @@ function controls() {
   $('close').onclick = closeInspection
   choose.onchange = () => inspect(choose.selectedIndex)
   $('expand').onclick = () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()
-  number.valueAsNumber = config.seed
-  set('seed', 'Seed ' + config.seed)
   $('seed').onclick = () => { resume = !paused; pause(true); options.showModal() }
-  options.onclose = () => { if (resume) pause(false) }
+  options.onclose = () => { if (resume && !options.open) pause(false) }
   $('cancel').onclick = () => options.close()
-  $('new').onclick = () => { location.search = '?seed=' + crypto.getRandomValues(new Uint32Array(1))[0] }
+  function newMatch(seed: string) {
+    const url = new URL(location.href)
+    url.search = '?seed=' + seed
+    try { history.pushState(null, '', url) }
+    catch { location.search = url.search; return }
+    navigate(false)
+  }
+  window.addEventListener('popstate', () => { if (search !== location.search) navigate(true) })
+  $('new').onclick = () => newMatch(String(crypto.getRandomValues(new Uint32Array(1))[0]))
   $('settings').onsubmit = e => {
     e.preventDefault()
-    if (number.valueAsNumber !== config.seed) location.search = '?seed=' + number.value
+    if (number.valueAsNumber !== config.seed) newMatch(number.value)
     else {
       resume = false
       options.close()
@@ -438,9 +548,9 @@ function controls() {
     else toggle()
   }
   window.addEventListener('pointermove', wake)
-  window.addEventListener('resize', () => { changed = true })
+  window.addEventListener('resize', invalidate)
   window.addEventListener('keydown', e => {
-    if (!ready || options.open || e.altKey || e.ctrlKey || e.metaKey) return
+    if (!ready || graphics || failed || options.open || e.altKey || e.ctrlKey || e.metaKey) return
     const sliderStep = !inspector.hidden && e.target === seek && e.code.startsWith('Arrow')
     if (!sliderStep && (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement)) return
     if (e.code === 'Space') toggle()
@@ -465,42 +575,188 @@ function controls() {
   })
 }
 
-async function boot() {
+function startMatch(historyReturn = false) {
+  if (silentMs !== undefined && !checkDownloads()) workerUrl = freshWorkerUrl()
+  stopWorkers()
+  search = location.search
+  const args = new URLSearchParams(search)
+  config = reference(args.has('seed') ? Number(args.get('seed')) : undefined)
   if (!Number.isSafeInteger(config.seed) || config.seed < 0 || config.seed > 0xffffffff)
     throw new RangeError('Use a whole-number seed from 0 to 4294967295.')
+  half = config.halfSeconds * TICK_HZ
+  finish = 2 * half
+  at = clamp(Math.round(Number(args.get('tick')) || 0))
+  // Match the full worker input, including the tick that chose the packet stride.
+  const next = { ...config, viewTick: at }
+  const saved = historyReturn && previous?.key === JSON.stringify(next) ? restoreOpening(previous.packets) : []
+  const packets = archive && opening(archive, setup.viewTick)
+  previous = packets ? { key: JSON.stringify(setup), packets } : undefined
+  setup = next
+  archive = new Archive()
+  const orient = ballOrientation(archive)
+  drawn = review = hold = undefined
+  ready = resume = false
+  prior = noticeUntil = lastMark = 0
+  goals.length = labels.length = 0
+  options.close()
+  closeInspection()
+  shape.hidden = announcement.hidden = panel.hidden = true
+  loading.hidden = false
+  shape.replaceChildren(ring)
+  choose.replaceChildren()
+  for (const id of ['role', 'readout', 'coach', 'marks', 'announcement']) $(id).replaceChildren()
+  set('replay', 'Replay')
+  set('score', '0 - 0')
+  set('clock', stamp(0))
+  set('period', '1H')
+  seek.valueAsNumber = 0
+  seek.style.removeProperty('--at')
+  seek.style.removeProperty('--ready')
+  number.valueAsNumber = config.seed
+  set('seed', 'Seed ' + config.seed)
+  pause(args.has('tick'))
+  for (const mark of ['match-first-submit', 'match-first-frame', 'match-full-time-ready'])
+    performance.clearMarks(mark)
   for (const [param, select] of [['camera', camera], ['speed', speed]] as const) {
     const value = args.get(param)
-    if (value && [...select.options].some(o => o.value === value)) select.value = value
+    select.value = value ?? ''
+    if (select.selectedIndex < 0) select.value = select === camera ? 'Broadcast' : '1'
   }
   const [home, away] = config.teams
   set('home', home.short)
   set('away', away.short)
-  controls()
-  worker = new Worker(new URL('../eleven/worker.ts', import.meta.url), { type: 'module' })
-  worker.onerror = event => fail(event.message || 'The simulation worker could not load.')
-  worker.onmessage = ({ data }: MessageEvent<Packet | { error: string }>) => {
-    if ('error' in data) return fail(data.error)
+  for (const packet of saved) receive(packet, orient)
+  startWorker(orient)
+  return orient
+}
+
+function receive(data: Packet, orient: ReturnType<typeof ballOrientation>) {
+  // Graphics recovery already schedules a frame when visible again.
+  const pendingSeek = paused && !graphics && at > playableThrough()
+  archive.append(data)
+  orient.prepareNext()
+  if (data.roster) for (const p of data.roster) {
+    const team = config.teams[p.team]
+    const name = team.roster.find(r => r.number === p.number)!.name
+    const entry = new Option(team.short + '  ' + p.number + '  ' + name, p.id)
+    choose.add(entry)
+    labels.push(shirt(shape, p, entry.text, () => inspect(entry.index)))
+  }
+  for (const e of data.events) if (e.kind === 'goal') goals.push({ tick: Math.ceil(e.time * TICK_HZ - 1e-9), event: e })
+  seek.style.setProperty('--ready', (archive.end / finish * 100) + '%')
+  if (pendingSeek && at <= playableThrough()) schedule()
+}
+
+function startWorker(orient: ReturnType<typeof ballOrientation>, retry?: 'cut' | 'stall') {
+  const url = retry === 'stall' ? freshWorkerUrl() : workerUrl
+  if (!retry) workerDownloads?.observe({ entryTypes: ['resource'] })
+  const started = performance.now()
+  const source = new Worker(url, { type: 'module' })
+  workers.set(source, { url, started })
+  silentMs = import.meta.env.PROD || workerDownloads ? 0 : undefined
+  retryWorker = retry ? undefined : reason => startWorker(orient, reason)
+  // A delivery already queued by the previous worker cannot belong to this archive.
+  const active = () => workers.has(source)
+  let catchingUp = archive.end < 0 ? undefined : new Archive()
+  source.onerror = event => {
+    if (!active()) return
+    // A failed script fetch can emit a plain Event. Runtime errors use ErrorEvent.
+    if (event instanceof ErrorEvent) return fail(event.message || 'The simulation worker could not load.')
+    stopWorker(source)
+    if (workers.size) {
+      // The download timing may have belonged to the worker that failed.
+      silentMs ??= 0
+      return
+    }
+    if (!retryWorker) return fail('The simulation worker could not load.')
+    try { retryWorker('cut') }
+    catch (error) { fail(error) }
+  }
+  source.addEventListener('messageerror', () => {
+    if (active()) fail('Could not read the match recording. Reload to try again.')
+  })
+  source.onmessage = ({ data }: MessageEvent<Packet | { error: string }>) => {
+    if (!active()) return
+    if ((catchingUp ?? archive).end < 0) {
+      // Let either attempt win and reuse its working URL on seed changes.
+      workerUrl = url
+      stopWorkers(source)
+    }
     try {
-      archive.append(data)
-      if (data.roster) for (const p of data.roster) {
-        const team = config.teams[p.team]
-        const name = team.roster.find(r => r.number === p.number)!.name
-        const entry = new Option(team.short + '  ' + p.number + '  ' + name, p.id)
-        choose.add(entry)
-        labels.push(shirt(shape, p, entry.text, () => inspect(entry.index)))
+      if ('error' in data) return fail(data.error)
+      if (catchingUp) {
+        // Validate the new worker from tick zero, without publishing the same
+        // roster, goals, or turns twice. Only join at a whole packet boundary.
+        catchingUp.append(data)
+        if (data.final || data.count !== archive.packets[0].count)
+          throw new Error('Inconsistent match recording length.')
+        if (catchingUp.end === archive.end) catchingUp = undefined
+        return
       }
-      for (const e of data.events) if (e.kind === 'goal') goals.push({ tick: Math.ceil(e.time * TICK_HZ - 1e-9), event: e })
-      seek.style.setProperty('--ready', (archive.end / finish * 100) + '%')
+      receive(data, orient)
       if (data.final) {
         performance.mark('match-full-time-ready')
-        worker.terminate()
+        stopWorker(source)
       }
     } catch (error) { fail(error) }
   }
-  worker.postMessage({ ...config, viewTick: at })
-  canvas.addEventListener('webglcontextlost', () => fail('The graphics device lost its context. Reload to resume.'))
-  live = await presentation(canvas, archive, config)
-  requestAnimationFrame(animate)
+  source.postMessage(setup)
+}
+
+function watchGraphics() {
+  const status = loading.querySelector('span')!
+  const preparing = status.textContent
+  function checkGraphics() {
+    clearTimeout(graphicsTimeout)
+    if (failed || document.hidden) return
+    if (graphics === 'lost') {
+      graphicsTimeout = window.setTimeout(() => fail('The graphics device did not recover. Reload the match.'), 15_000)
+    } else if (graphics === 'restored') invalidate()
+  }
+  document.addEventListener('visibilitychange', checkGraphics)
+  canvas.addEventListener('webglcontextlost', event => {
+    // The context can be lost while the players load, before Three listens.
+    event.preventDefault()
+    if (failed) return
+    graphics = 'lost'
+    root.dataset.state = 'buffering'
+    panel.hidden = true
+    status.textContent = 'Waiting for graphics to recover. Reload if the pitch does not return.'
+    loading.hidden = false
+    checkGraphics()
+  })
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (failed || graphics !== 'lost') return
+    graphics = 'restored'
+    status.textContent = preparing
+    checkGraphics()
+  })
+}
+
+async function boot() {
+  const orient = startMatch()
+  if (failed) return
+  watchGraphics()
+  const scene = await matchScene(canvas, config.pitch).catch(async error => {
+    // Three cannot construct a renderer on a lost context. Retry just the
+    // scene once, keeping the original worker and its recording.
+    if (failed || !canvas.getContext('webgl2')?.isContextLost()) throw error
+    await new Promise<void>(resolve => canvas.addEventListener('webglcontextrestored', () => resolve(), { once: true }))
+    if (!failed) return matchScene(canvas, config.pitch)
+  })
+  if (failed || !scene) return
+  // Three rebuilds its GL state on restore, including the default background.
+  const clearColor = scene.renderer.getClearColor(new Color())
+  canvas.addEventListener('webglcontextrestored', () => scene.renderer.setClearColor(clearColor))
+  live = presentation(scene, archive, config, orient)
+  controls(historyReturn => {
+    if (failed) return location.reload()
+    try {
+      const orient = startMatch(historyReturn)
+      live = presentation(scene, archive, config, orient)
+    } catch (error) { fail(error) }
+  })
+  schedule()
 }
 
 boot().catch(fail)

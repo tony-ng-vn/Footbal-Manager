@@ -6,7 +6,7 @@ import { displayRadius, stage } from '../match-view/stage.ts'
 import { matchMotion } from '../match-view/timeline.ts'
 import { TICK_HZ } from '../types.ts'
 import { lookahead as pad, stripTicks as span } from '../eleven/playback.ts'
-import type { Archive } from '../eleven/recording.ts'
+import type { Archive, Picture } from '../eleven/recording.ts'
 import type { Fixture } from '../eleven/match.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import { cameraTrack, inspectionCamera, type View } from './camera.ts'
@@ -14,6 +14,11 @@ import { cameraTrack, inspectionCamera, type View } from './camera.ts'
 // Decode only the current strip. The warm-up overlap supplies cadence, contact
 // lead-in and camera lookahead. Never interpolate players across a half-time cut.
 export function strip(archive: Archive, config: Fixture, tick: number) {
+  return decodeStrip(archive, config, tick)
+}
+
+function decodeStrip(archive: Archive, config: Fixture, tick: number,
+  previous?: { first: number, last: number, frames: Picture[] }) {
   const half = config.halfSeconds * TICK_HZ
   const start = tick < half ? 0 : half
   const stop = tick < half ? half : 2 * half
@@ -21,9 +26,14 @@ export function strip(archive: Archive, config: Fixture, tick: number) {
   const block = start + Math.floor((tick - start) / span) * span
   const first = Math.max(start, block - pad), last = Math.min(end, block + span + pad)
   const frames = Array.from({ length: last - first + 1 }, (_, i) => {
-    if (tick < half && first + i === half && archive.halfEnd)
+    const at = first + i
+    if (tick < half && at === half && archive.halfEnd)
       return { ...archive.halfEnd, tick: i, period: 1, beliefs: [] }
-    const frame = archive.frame(first + i)
+    // Only the half-time tick can belong to both halves. Elsewhere the
+    // recording is append-only and only the strip-local tick changes.
+    if (previous && at !== half && at >= previous.first && at <= previous.last)
+      return { ...previous.frames[at - previous.first], tick: i }
+    const frame = archive.frame(at)
     frame.tick = i
     return frame
   })
@@ -62,7 +72,7 @@ export function goalTrack(archive: Pick<Archive, 'ballX'>, length: number, count
 // A player outside the shot can still shade the turf or another player.
 // Sweep the rig along the stage's fixed sunlight. Reject only when the
 // entire sweep lies outside a single plane of the current camera.
-function playerVisibility(sun: DirectionalLight) {
+export function playerVisibility(sun: DirectionalLight) {
   const { camera, mapSize, radius, normalBias, bias } = sun.shadow
   const ray = sun.target.position.clone().sub(sun.position)
   const texel = Math.hypot((camera.right - camera.left) / mapSize.x,
@@ -92,15 +102,22 @@ function playerVisibility(sun: DirectionalLight) {
   }
 }
 
-export async function presentation(canvas: HTMLCanvasElement, archive: Archive, config: Fixture) {
+// All seeds of the reference fixture share this pitch, wardrobe and player pool.
+export async function matchScene(canvas: HTMLCanvasElement, ground: Fixture['pitch']) {
   if (!canvas.getContext('webgl2', { antialias: true, alpha: false }))
     throw new Error('WebGL 2 is unavailable. Enable graphics acceleration and reload the match.')
   const cast = await matchPlayers(skyAndRed)
-  const pitch = { ...fullPitch, ...config.pitch }
+  const pitch = { ...fullPitch, ...ground }
   const { renderer, world, ball, sun } = stage(canvas, pitch, cast.group)
   const visibility = playerVisibility(sun)
   ball.name = 'Match ball'
-  const orient = ballOrientation(archive)
+  return { canvas, pitch, cast, renderer, world, ball, visibility }
+}
+
+// Strips, camera cuts and ball turns belong to one recording.
+export function presentation(scene: Awaited<ReturnType<typeof matchScene>>, archive: Archive, config: Fixture,
+  orient = ballOrientation(archive)) {
+  const { canvas, pitch, cast, renderer, world, ball, visibility } = scene
   const behind = goalTrack(archive, pitch.length, 2 * config.halfSeconds * TICK_HZ + 1)
   let current: ReturnType<typeof strip> | undefined
   let camera: Camera
@@ -116,12 +133,13 @@ export async function presentation(canvas: HTMLCanvasElement, archive: Archive, 
     if (resized) {
       width = w
       height = h
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(2_300_000 / (w*h))))
-      renderer.setSize(w, h, false)
+      // Setting the ratio first would resize the old viewport at the new density.
+      const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(2_300_000 / (w*h)))
+      renderer.setDrawingBufferSize(w, h, ratio)
     }
     let reload = false
     if (!current || tick < current.block || tick >= current.limit) {
-      current = strip(archive, config, tick)
+      current = decodeStrip(archive, config, tick, current)
       cast.prepare(current.frames, false, current.impacts)
       reload = true
     }

@@ -1,6 +1,6 @@
 import { sin, cos, atan2 } from './angles.ts'
 import { mustReturn } from './rules/boundary.ts'
-import { field, inside, limit, type Point, type Restart, type Support } from './model.ts'
+import { between, field, inside, limit, type Point, type Restart, type Support } from './model.ts'
 
 export type SupportProfile = {
   range: number // preferred passing distance in metres
@@ -13,7 +13,6 @@ function distance(a: Point, b: Point) {
   const dx = a.x - b.x, dy = a.y - b.y
   return Math.sqrt(dx * dx + dy * dy)
 }
-const between = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
 const ahead = (p: Point & { vx: number, vy: number }) => ({ x: p.x + .25 * p.vx, y: p.y + .25 * p.vy })
 const directions = Array.from({ length: 16 }, (_, i) => ({
   x: cos(i * Math.PI / 8), y: sin(i * Math.PI / 8)
@@ -51,6 +50,9 @@ function destination(here: Estimate, focus: Point, situation: Situation) {
     let value = attack
       ? sign * (to.x - origin.x) * progress - .7 * Math.abs(pass - range) - .38 * distance(here, to)
       : -distance(to, focus) - .22 * distance(here, to)
+    // Pressure and blocked runs can only lower the score. Keep the first option on rounding ties.
+    const threshold = best + 1e-9
+    if (value <= threshold) return
     for (const p of runners) {
       if (p === here) continue
       const space = p.expected ?? p
@@ -61,8 +63,7 @@ function destination(here: Estimate, focus: Point, situation: Situation) {
     for (const p of nearby) {
       value -= 3 * Math.max(0, Math.min(distance(here, p), 1) - clearance(here, to, p) - p.uncertainty)
     }
-    // Keep the first option when boundary clipping leaves a rounding tie.
-    if (value > best + 1e-9) { best = value; target = to }
+    if (value > threshold) { best = value; target = to }
   }
   consider(here)
   if (!attack) consider(focus)
@@ -85,21 +86,18 @@ export function makeSupport(profile: SupportProfile = defaultProfile): Support {
     }
     const sign = self.team === 0 ? 1 : -1
     const goal = { x: -sign * half, y: 0 }
-    // Sightings already estimate the present. Look a quarter second ahead
-    // and give old observations less influence on the race and on open space.
+    // Project a quarter second beyond the estimated present and discount older tracks.
     const origin = ball && !restart ? ahead(ball) : seen
     const runners: Estimate[] = [...others.filter(p => p.age < 1), { ...self, age: 0 }].map(p => ({
       ...ahead(p), id: p.id, number: p.number, ally: p.team === self.team, uncertainty: p.age * 3
     })).sort((a, b) => reach(a, origin) - reach(b, origin) || (a.id < b.id ? -1 : 1))
-    // The brain only delegates off-ball work. The likely pursuer is another player.
     const eligible = (p: Estimate) => p.id !== restrictedPlayer && (!restart || p.id === restart.taker)
     const lead = runners.find(p => p.ally && p.id !== self.id && eligible(p))
     const rival = runners.find(p => !p.ally && eligible(p))
     const attack = restart ? restart.team === self.team
       : !!lead && reach(lead, origin) < (rival ? reach(rival, origin) : 6)
 
-    // Predict where a better placed teammate could go first. Each player
-    // does this locally, so different sightings can still lead to mistakes.
+    // Predict the better placed teammate first using only this player's sightings.
     const available = runners.filter(p => p.ally && p !== lead)
     const situation = { origin, runners, attack, sign, range, lead, restart }
     const threats = runners.filter(p => !p.ally && p !== rival)
@@ -112,14 +110,12 @@ export function makeSupport(profile: SupportProfile = defaultProfile): Support {
     for (;;) {
       available.sort((a, b) => reach(a, focus) - reach(b, focus))
       const next = available.shift()!
-      // Cover the reachable side of the shooting angle even if a teammate
-      // standing on the other side has gone out of sight.
+      // Cover the reachable side even if the opposite defender is out of sight.
       if (focus === screen) {
         focus = { x: screen.x, y: screen.y + limit(next.y - screen.y, depth * field.goalWidth / 2) }
       }
       const target = destination(next, focus, situation)
       if (next.id === self.id) {
-        // Turn and run back instead of backpedalling the length of the pitch.
         const returning = restart && mustReturn(restart, self)
         const face = returning ? target : seen
         return { action: attack ? 'support' : 'cover', target, swing: 0,

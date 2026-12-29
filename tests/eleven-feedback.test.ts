@@ -5,11 +5,12 @@ import { TICK_HZ } from '../src/types.ts'
 import { OFFSET } from '../src/possession.ts'
 import { simulate, stream, type MatchState } from '../src/small-match/engine.ts'
 import { contactDistance, type Belief, type Brain, type Runner, type Sight } from '../src/small-match/model.ts'
+import { intercept, periodPursuit } from '../src/small-match/player.ts'
 import { coupled } from '../src/small-match/rules/compression.ts'
 import { regulation } from '../src/eleven/formation.ts'
 import { match, reference } from '../src/eleven/match.ts'
 import { intensity, possession } from '../src/eleven/coaching.ts'
-import { squadBrain } from '../src/eleven/decisions.ts'
+import { squadBrain, type Tune } from '../src/eleven/decisions.ts'
 
 function liveDrill(players: Runner[], ball: ReturnType<typeof rolling>, seconds: number, sign: 1 | -1,
   active: 'home' | 'away' | 'both' = 'both') {
@@ -137,6 +138,35 @@ test('a taker who missed the other touch can feel a legal return after seeing th
   }
 })
 
+test('tuned attention and observers share a private belief for just one decision', async () => {
+  const fixture = reference(47029)
+  fixture.halfSeconds = .2
+  const expected = [...match(fixture)]
+  const seen = new WeakSet<object>()
+  let latest: Belief | undefined
+  const tune: Tune = (support, options) => ({ support, options: { ...options,
+    attention(view, action) {
+      latest = view
+      for (const item of [view, view.self, view.others, ...view.others]) {
+        assert(!seen.has(item))
+        seen.add(item)
+      }
+      return options.attention?.(view, action)
+    },
+  } })
+  const game = match(fixture, { tune: [tune, tune], observe(view) {
+    assert.equal(view, latest)
+    for (const p of view.others) p.x = Infinity
+  } })
+  for (const sample of expected) {
+    assert.deepEqual(game.next().value, sample)
+    await Promise.resolve()
+    assert(latest)
+    latest.self.x = Infinity
+    latest.others.length = 0
+  }
+})
+
 test('retained observation and intent objects cannot steer the next physics step', () => {
   function replay(mutate: boolean) {
     const samples = []
@@ -158,6 +188,51 @@ test('retained observation and intent objects cannot steer the next physics step
     return samples
   }
   assert.deepEqual(replay(true), replay(false))
+})
+
+test('fresh pursuit agrees with independent searches after observers edit their sightings', () => {
+  const fixture = reference(4567)
+  fixture.teams.reverse()
+  fixture.homeDirection = -1
+  fixture.halfSeconds = 3
+  fixture.teams[0].roster[3].physical = { speed: 7, acceleration: 12 }
+  fixture.teams[1].roster[5].physical = { tapered: false }
+  const independent: Tune = (support, options) => ({ support, options })
+  const expected = match(fixture, { tune: [independent, independent] })
+  const actual = match(fixture, { observe(view) {
+    if (view.ball) view.ball.vx = -0
+    for (const p of view.others) p.x = Infinity
+  } })
+  for (const sample of expected) assert.deepEqual(actual.next().value, sample)
+  assert(actual.next().done)
+})
+
+test('a tuned team can retain and edit its own races while the other team shares pursuit', () => {
+  const fixture = reference(4567)
+  let retained: (() => void) | undefined
+  const tune: Tune = (support, options) => ({ options, support(view, race) {
+    const p = view.others.find(p => !p.age && p.race)
+    if (!retained && p && race && view.ball?.age === 0) {
+      const expected = intercept(p, view.ball, fixture.pitch)
+      race(p).time = -1
+      retained = () => assert.deepEqual(race(p), expected)
+      retained()
+    }
+    return support(view, race)
+  } })
+  const expected = match(fixture, { seconds: 3 })
+  for (const sample of match(fixture, { seconds: 3, tune: [tune, undefined] }))
+    assert.deepEqual(sample, expected.next().value)
+  assert(retained)
+  retained()
+})
+
+test('mutable pitch limits and frozen getters keep independent pursuit searches', () => {
+  const pitch = { ...regulation }
+  assert.equal(periodPursuit(pitch), undefined)
+  const dynamic = Object.freeze({ ...pitch, get width() { return pitch.width } })
+  assert.equal(periodPursuit(dynamic), undefined)
+  assert(periodPursuit(Object.freeze(pitch)))
 })
 
 test('two challengers can complete a side-on approach instead of endlessly changing feet', () => {

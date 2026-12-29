@@ -31,6 +31,13 @@ Assign one writer per contested file.
 Owners review and merge their own changes.
 Publish the branch and head, changed surface, dependencies, checks, uncertainty and next decision in the PR.
 
+## Hand off the cause
+
+Pass along the reproducer or baseline, the [root cause investigation](../AGENTS.md#ask-before-building-anything) and the other paths checked.
+Group findings with the same confirmed cause under one owner.
+Before editing, the receiving owner verifies the diagnosis on their revision.
+In the PR, explain why the fix belongs there, which other paths benefited, what stayed unchanged and what remains unverified.
+
 ## Smallest shared contract
 
 Use [the existing types](../src/small-match/model.ts) and [drawing frame](../src/types.ts).

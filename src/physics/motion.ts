@@ -1,4 +1,4 @@
-import { DT, GRAVITY, inertiaFactor as K, MASS, RADIUS, type Ball, type Environment } from './types.ts'
+import { add, axes, cross, magnitude, scaled, DT, GRAVITY, inertiaFactor as K, MASS, RADIUS, type Ball, type Environment } from './types.ts'
 
 // These are initial tuning values for a flat pitch, not measured turf data.
 const AIR = 0.5 * 1.225 * Math.PI * RADIUS ** 2 / MASS
@@ -77,16 +77,14 @@ export function advance(ball: Ball, env: Environment, duration = DT): boolean {
       ground(ball, env, remaining)
       break
     }
-    const x = v.x - wind.x, y = v.y - wind.y, z = v.z - wind.z
-    const speed = Math.hypot(x, y, z)
-    const mx = w.y * z - w.z * y
-    const my = w.z * x - w.x * z
-    const mz = w.x * y - w.y * x
+    const air = add(v, wind, -1)
+    const speed = magnitude(air)
+    const magnus = cross(w, air)
     // Lift coefficient = 0.8 × transverse spin ratio, capped at 0.28.
-    const lift = AIR * Math.min(0.8 * RADIUS, 0.28 * speed ** 2 / (Math.hypot(mx, my, mz) || 1))
-    const ax = lift * mx - DRAG * speed * x
-    const ay = lift * my - DRAG * speed * y
-    const az = lift * mz - DRAG * speed * z - GRAVITY
+    const lift = AIR * Math.min(0.8 * RADIUS, 0.28 * speed ** 2 / (magnitude(magnus) || 1))
+    const acceleration = add(scaled(magnus, lift), air, -DRAG * speed)
+    acceleration.z -= GRAVITY
+    const az = acceleration.z
     let h = remaining
     // Strong lift can turn a descent into a climb before the step ends.
     const probe = az > 0 && v.z < 0 ? Math.min(h, -v.z / az) : h
@@ -95,16 +93,12 @@ export function advance(ball: Ball, env: Environment, duration = DT): boolean {
       const down = Math.sqrt(Math.max(0, v.z ** 2 - 2 * az * p.z))
       h = Math.min(h, v.z < 0 ? 2 * p.z / (down - v.z) : (down + v.z) / -az)
     }
-    p.x += (v.x + ax * h / 2) * h
-    p.y += (v.y + ay * h / 2) * h
-    p.z += (v.z + az * h / 2) * h
-    v.x += ax * h
-    v.y += ay * h
-    v.z += az * h
     const fade = spinDecay(.12, h)
-    w.x *= fade
-    w.y *= fade
-    w.z *= fade
+    for (const k of axes) {
+      p[k] += (v[k] + acceleration[k] * h / 2) * h
+      v[k] += acceleration[k] * h
+      w[k] *= fade
+    }
     remaining -= h
     if (hit) {
       bounced = true

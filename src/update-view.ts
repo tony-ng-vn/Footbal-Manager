@@ -9,6 +9,39 @@ export type Batch = {
 const names=['Pass length','Run-up length','Defender along','Defender across','Speed along','Speed across']
 const f=(n:number)=>Math.abs(n)<.00001 && n!==0?n.toExponential(3):n.toFixed(5)
 const flatten=(w:Network)=>[...w.w1.flat(),...w.b1,...w.w2.flat(),...w.b2]
+
+// The live trainer splits the same training set each epoch. Its update file has
+// no epoch field, so check the Adam steps and the published end state.
+export function completeBatches(batches:Batch[], checkpoint:{epoch:number,hits:string,decisions?:string,weights:Network}){
+  if(!Array.isArray(batches) || !batches.length) return false
+  const {epoch,hits,weights}=checkpoint
+  const params=flatten(weights)
+  const vector=(row:number[],size:number)=>Array.isArray(row) && row.length===size && row.every(Number.isFinite)
+  const matrix=(rows:number[][],ref:number[][])=>Array.isArray(rows) && rows.length===ref.length &&
+    rows.every((row,i)=>vector(row,ref[i].length))
+  const bits=(value:string)=>typeof value==='string' && value.length===hits.length && /^[01]+$/.test(value)
+  if(!batches.every((b,i)=>b?.step===(epoch-1)*batches.length+i+1 && Number.isFinite(b.loss) &&
+    bits(b.hits) && bits(b.decisions) && Array.isArray(b.indices) && b.indices.length &&
+    b.indices.every(index=>Number.isSafeInteger(index) && index>=0) &&
+    [b.gradient,b.m,b.v].every(row=>vector(row,params.length)) && b.v.every(v=>v>=0) &&
+    matrix(b.weights?.w1,weights.w1) && matrix(b.weights.w2,weights.w2) &&
+    vector(b.weights.b1,weights.b1.length) && vector(b.weights.b2,weights.b2.length))) return false
+  const last=batches.at(-1)!
+  return last.hits===hits && (checkpoint.decisions===undefined || last.decisions===checkpoint.decisions) &&
+    flatten(last.weights).every((value,i)=>value===params[i])
+}
+
+function trainingExample(index:number){
+  const seed=1000+Math.floor(index/2)
+  const world=passStart(seed,Boolean(index%2))
+  const x=reflect(passInput(world))
+  const y=timings.map(t=>{
+    const end=finishPossession(world,passOptions(t))
+    return Number(end.control==='home-7' && end.touches[0]?.player==='home-8' && end.touches[0]?.action==='pass')
+  })
+  return {index,seed,x,y}
+}
+
 const select=(id:string)=>document.getElementById(id) as HTMLSelectElement
 const actionName=['Go now','Wait']
 export function showMath(batch:Batch, old:Network, lr:number, play:number){
@@ -21,16 +54,13 @@ export function showMath(batch:Batch, old:Network, lr:number, play:number){
   options(row,batch.indices.map((_,i)=>'Example '+(i+1)))
   options(unit,old.b1.map((_,i)=>'Unit '+(i+1)))
   options(parameter,['Go weight','Wait weight',...names.map(n=>n+' weight'),'Unit bias','Go bias','Wait bias'])
+  // Unit and parameter changes share one example. Its index includes the mirror bit.
+  let example:ReturnType<typeof trainingExample>|undefined
   function render(){
     const index=batch.indices[row.selectedIndex], j=unit.selectedIndex, k=parameter.selectedIndex
-    const seed=1000+Math.floor(index/2)
-    const world=passStart(seed,Boolean(index%2))
-    const x=reflect(passInput(world))
+    if(!example || example.index!==index) example=trainingExample(index)
+    const {seed,x,y}=example
     const {hidden,logits,scores}=forward(old,x)
-    const y=timings.map(t=>{
-      const end=finishPossession(world,passOptions(t))
-      return Number(end.control==='home-7' && end.touches[0]?.player==='home-8' && end.touches[0]?.action==='pass')
-    })
     const d=scores.map((s,i)=>s-y[i])
     const dz=(d[0]*old.w2[0][j]+d[1]*old.w2[1][j])*(1-hidden[j]**2)
     // PyTorch parameter order: 16×6, 16, 2×16, 2.

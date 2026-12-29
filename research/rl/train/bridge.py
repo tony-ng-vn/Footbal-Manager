@@ -11,6 +11,7 @@ import os
 import queue
 import subprocess
 import threading
+from collections.abc import Callable
 from itertools import islice
 from pathlib import Path
 
@@ -50,8 +51,11 @@ class Bridge:
             raise ValueError("Expected a positive worker count")
         if os.environ.get("FM_COMPUTE_SLOT"):
             self.workers = 1
+        self.node = node
         self.cmd = ["nice", "-n", "10", node, "--no-warnings", "research/rl/core/serve.ts"]
         self.procs: list[subprocess.Popen] = []
+        self._evaluator: subprocess.Popen | None = None
+        self._cache_dir = None
         self.closed = False
         self.games = 0
         self.cpu_seconds = 0.0
@@ -64,27 +68,79 @@ class Bridge:
 
     def close(self):
         self.closed = True
-        for p in self.procs:
+        self._stop_workers()
+
+    def _stop_workers(self):
+        # Send EOF to the evaluator so the pool can close its own workers.
+        processes = self.procs if self._evaluator is None else [self._evaluator]
+        for p in processes:
             try:
                 p.stdin.close()
             except OSError:
                 pass
-            p.terminate()
-        for p in self.procs:
+            if p is not self._evaluator:
+                p.terminate()
+        for p in processes:
             try:
                 p.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 p.kill()
                 p.wait()
             p.stdout.close()
+        self._evaluator = None
+        self.procs.clear()
 
-    def run(self, jobs: list[dict]) -> list[dict]:
-        """Run every job and return the results in the same order."""
+    def _evaluate(self, jobs, directory):
+        request = json.dumps(jobs, allow_nan=False).encode() + b"\n"
+        if self.procs or self._cache_dir != directory:
+            self._stop_workers()
+        if self._evaluator is None:
+            cmd = [self.node, "--no-warnings", "research/rl/core/evaluate.ts", str(self.workers)]
+            self._evaluator = subprocess.Popen(cmd, cwd=REPO, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            self._cache_dir = directory
+        try:
+            self._evaluator.stdin.write(request)
+            self._evaluator.stdin.flush()
+            reply = self._evaluator.stdout.readline()
+            if not reply:
+                raise RuntimeError("Evaluation process exited")
+            out = json.loads(reply)
+            if len(out) != len(jobs):
+                raise RuntimeError("Incomplete evaluation batch")
+            return out
+        except BaseException:
+            # An interrupted read must never become the next batch's reply.
+            self._stop_workers()
+            raise
+
+    def run(self, jobs: list[dict], *, cache_module: Callable[[dict], bool] | None = None) -> list[dict]:
+        """Keep request order. For evaluation, opt in by approving fully tracked deterministic modules."""
         if self.closed:
             raise RuntimeError("Bridge is closed")
-        active = min(len(jobs), self.workers)
-        if not active:
+        if not jobs:
             return []
+        # Never strip options to fit a cache key. Training, collection and
+        # unfamiliar request shapes stay on the persistent worker path.
+        directory = os.environ.get("FM_RL_CACHE_DIR")
+        if cache_module and directory and all(
+            j.keys() == {"env", "home", "away", "seed", "seconds"} and j["env"] == "3v3"
+            and all(cache_module(m) for team in (j["home"], j["away"]) for m in team.get("modules") or [])
+            for j in jobs
+        ):
+            # Bound each JSON line even when a study supplies a large seed list.
+            out = []
+            for start in range(0, len(jobs), 256):
+                out.extend(self._evaluate(jobs[start:start + 256], directory))
+        else:
+            if self._evaluator is not None:
+                self._stop_workers()
+            out = self._fresh(jobs)
+        self.games += len(jobs)
+        self.cpu_seconds += sum(r["ms"] for r in out) / 1000
+        return out
+
+    def _fresh(self, jobs: list[dict]) -> list[dict]:
+        active = min(len(jobs), self.workers)
         while len(self.procs) < active:
             self.procs.append(subprocess.Popen(self.cmd, cwd=REPO, stdin=subprocess.PIPE,
                                                stdout=subprocess.PIPE, text=True, bufsize=1))
@@ -127,8 +183,6 @@ class Bridge:
                 t.join()
         if errors:
             raise RuntimeError(errors[0])
-        self.games += len(jobs)
-        self.cpu_seconds += sum(r["ms"] for r in out) / 1000
         return out
 
 

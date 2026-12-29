@@ -209,7 +209,7 @@ def main():
                         help="compute for heavy jobs, batch for single-worker work, check for short tests, exclusive for all")
     parser.add_argument("--wait", type=float, help="maximum seconds in the queue (default FM_COMPUTE_WAIT or 60)")
     parser.add_argument("--short", action="store_true",
-                        help="queue a brief command separately within the compute or check lane")
+                        help="queue a brief command separately in any nonexclusive lane")
     parser.add_argument("--each", action="append", metavar="ARG",
                         help="repeat for independent cases, appending one argument per reservation")
     parser.add_argument("command", nargs=argparse.REMAINDER)
@@ -268,12 +268,11 @@ def schedule(folder, lane, command, start, wait, more=False, short=False):
                             ("compute", gate), ("check", slot_path(folder, "check"))]
         else:
             reservations = [(lane, slot_path(folder, lane))]
-            if lane in ("compute", "check"):
-                # Only the front job of each class competes for the real slot.
-                # Hold its turn through execution so the other class can line
-                # up next. The shared slot still excludes older schedulers.
-                turn = "short" if short else "normal"
-                reservations.insert(0, (lane, folder / f"{lane}-{turn}.lock"))
+            # Only the front job of each class competes for the real slot.
+            # Hold its turn through execution so the other class can line
+            # up next. The shared slot still excludes older schedulers.
+            turn = "short" if short else "normal"
+            reservations.insert(0, (lane, folder / f"{lane}-{turn}.lock"))
             if lane != "check":
                 reservations.append((lane, gate))
         for name, path in reservations:

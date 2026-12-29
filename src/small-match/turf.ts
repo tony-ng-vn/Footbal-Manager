@@ -3,7 +3,6 @@ import { DT, GRAVITY, inertiaFactor as K, RADIUS, type Ball, type Environment } 
 
 const SHARE = K / (1 + K)
 
-// A free interval within a match physics step. Flight still resolves its own landing.
 export function advance(ball: Ball, env: Environment, h = DT): boolean {
   const { position: p, velocity: v, spin: w } = ball
   if (p.z > 0 || v.z !== 0) return flight(ball, env, h)
@@ -13,16 +12,14 @@ export function advance(ball: Ball, env: Environment, h = DT): boolean {
   const sx = v.x - RADIUS * w.y, sy = v.y + RADIUS * w.x
   const slip = Math.sqrt(sx * sx + sy * sy)
 
-  // Estimate drag at mid-slide. Compare the impulse needed to remove slip
-  // after drag with the available grip. Both are impulses per unit mass.
+  // Estimate drag at mid-slide before comparing required impulse per kg with available grip.
   const half = Math.min(SHARE, .5 * limit / (slip || 1))
   const x = v.x - half * sx, y = v.y - half * sy
   const d = DRAG * Math.sqrt(x * x + y * y) * h
   const dx = x * d / (1 + d), dy = y * d / (1 + d)
   const need = SHARE * Math.sqrt((sx - dx) ** 2 + (sy - dy) ** 2)
   const sliding = need > limit
-  // Interpolate to the first zero of (required impulse minus grip).
-  // Static friction opposing drag on a rolling ball consumes no sliding time.
+  // Interpolate to zero slip. Static grip against drag consumes no sliding time.
   const f = sliding ? 1 : slip ? SHARE * slip / (SHARE * slip + (limit - need)) : 0
   const scale = sliding ? SHARE * limit / need : SHARE
   const ix = scale * (sx - f * dx), iy = scale * (sy - f * dy)
@@ -35,8 +32,7 @@ export function advance(ball: Ball, env: Environment, h = DT): boolean {
     w.x -= iy / (K * RADIUS)
     w.y += ix / (K * RADIUS)
   } else {
-    // Roll for the entire remaining time or until stopped. Split rolling
-    // resistance around quadratic drag with both mass and spin inertia.
+    // Split rolling resistance around drag, accounting for rotational inertia until the stop.
     const speed = Math.sqrt(vx * vx + vy * vy)
     const t = Math.min(h * (1 - f), speed / rolling)
     const loss = .5 * rolling * t

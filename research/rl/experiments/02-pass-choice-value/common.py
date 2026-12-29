@@ -64,7 +64,13 @@ def paired_table(bridge: Bridge, specs: list[dict], opponents: list[dict], seed_
     Returns (gd[c, seed], metrics[c] dict of per-game means). gd is averaged over sides and opponents per seed.
     """
     jobs, index = paired_jobs("3v3", specs, opponents, seed_list, seconds=seconds)
-    results = bridge.run(jobs)
+    # choose.py also accepts arbitrary --extra policies. Only this experiment's
+    # value module and built-in teams have been checked for deterministic reuse.
+    def deterministic(module):
+        params = module.get("params", {})
+        return module.get("module") == f"{REL}/value.ts" and isinstance(params, dict) and not params.get("std")
+
+    results = bridge.run(jobs, cache_module=deterministic)
     per = len(jobs) // len(specs)
     gd = np.zeros((len(specs), len(seed_list)))
     metrics = [{k: 0. for k in KEYS + ("conceded", "shotsAgainst", "bursts", "concentrated")} for _ in specs]

@@ -3,6 +3,8 @@ import test from 'node:test'
 import { passOptions, passStart } from '../src/pass-scenarios.ts'
 import { compareApproaches, decisionTicks, finishPossession, recordPossession, startingWorld,
   type World } from '../src/possession.ts'
+import { timingInput } from '../src/stopping.ts'
+import { outcome, scanTimings, timingOutcomes } from '../src/timing-traces.ts'
 
 function check(world: World, run: number, ticks: readonly number[]) {
   const initial = structuredClone(world)
@@ -44,4 +46,20 @@ test('a touch before a branch keeps the original control timer and ends later ch
   assert.ok(earlier.touches.length > 0)
   assert.notEqual(late.touches[0], earlier.touches[0])
   assert.notEqual(late.ball, earlier.ball)
+
+  // The payoff table still scores delays at and beyond the terminal tick.
+  assert.deepEqual(timingOutcomes(world, 0),
+    decisionTicks.map(wait => outcome(finishPossession(world, passOptions(wait, 0)))))
+})
+
+test('a long pass against an intermediate run keeps expiry separate from the final start', () => {
+  const seed = 220003, run = 6
+  const start = passStart(seed, false, true)
+  const hold = recordPossession(start, { ...passOptions(0, run), shouldStart: () => false })
+  const trace = scanTimings(seed, run, true)
+  assert.deepEqual(trace.x, decisionTicks.map(tick =>
+    timingInput(hold[tick].decisions.find(d => d.seen.self.id === 'home-8')!.seen)))
+  assert.deepEqual(trace.outcomes, decisionTicks.map(wait => outcome(finishPossession(start, passOptions(wait, run)))))
+  assert.deepEqual(trace.expired, outcome(hold.at(-1)!))
+  assert.notDeepEqual(trace.expired, trace.outcomes.at(-1))
 })

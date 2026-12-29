@@ -1,4 +1,7 @@
-import { bootAt } from './movement.ts'
+import { ready, reach, type Dive, type Surface } from './keeper.ts'
+import { hold, release, holdLimit } from './distribution.ts'
+import { bootAt, motor } from './movement.ts'
+import { roleBrain, type RolePolicy } from './player.ts'
 import { copyBall, DT, stationary, type Ball } from '../physics/types.ts'
 import { rng } from '../random.ts'
 import { TICK_HZ } from '../types.ts'
@@ -10,12 +13,10 @@ import { clearPosts, recover, separated, yieldToBall, type Ankles } from './ankl
 import { goalThreat, releaseSwings, stepBall } from './rules/contact.ts'
 
 export { substeps }
-// Divide once, as for observation ticks. Multiplying by the rounded DT can
-// put a contact at the start of a tick just before the command that caused it.
+// Divide once so a tick-boundary contact cannot round to before its own command.
 const secondsAt = (step: number) => step / (TICK_HZ * substeps)
 const copyRestart = (r?: Restart) => r && { ...r, spot: { ...r.spot } }
 
-// Seed only the opening geometry. No roles, recipients or future actions are assigned.
 function formation(seed: number, opening: Team) {
   const random = rng(seed)
   const teams: Team[] = [0, 1]
@@ -39,28 +40,26 @@ function place({ team, kind, spot }: Placement, players: Runner[]): Restart {
   return { kind, team, spot, taker: taker.id }
 }
 
-// State immediately before a decision tick. Mutable, so a branch must copy
-// this together with its controllers' memory before continuing the match.
+// To resume before a decision, copy this mutable state and the controller memories together.
 export type MatchState = {
   seed: number, tick: number, players: Runner[], spent: Set<number>, boots: Boot[], score: [number, number], ankles: Ankles,
   pending?: Placement, restart?: Restart, ball: Ball, last?: MatchEvent,
-  // A referee needs the last toucher. Each body can still feel its own
-  // previous contact even when another foot also plays the ball.
+  dives?: Map<number, Dive>
+  held?: { index: number, since: number }
+  // Players remember their own touches even if the referee has seen a later one.
   recentTouches?: Map<string, number>
   restrictedPlayer?: string, settled?: number, control?: string, eventCount: number, offside?: OffsideState
   // On a marked pitch, remember the restart until a different player touches it.
   restartPlay?: { kind: Restart['kind'], separated: boolean }
 }
-// Observer only. Rotation vector in radians about the physical world axes
-// over one played substep, indexed from zero on the absolute clock.
+// World rotation in radians per played substep, indexed from zero on the absolute clock.
 export type ReadTurn = (step: number, x: number, y: number, z: number) => void
 
 type Branch = {
   turn?: ReadTurn
   from?: MatchState
   before?: (state: MatchState) => void
-  // Optional live samples after a complete 120 Hz step. Keep these copies
-  // out of ordinary replays and separate from the six players' observations.
+  // Detached samples after a complete 120 Hz step, for observers only.
   inspect?: (step: number, ball: Ball, boots: Boot[], players: Runner[]) => void
 }
 
@@ -76,9 +75,41 @@ function startMatch(seed: number, period?: Period): MatchState {
 
 export type Sample = { frame: MatchFrame, events: MatchEvent[], frameHits?: FrameImpact[] }
 
+// A runner knows their own limits. Other brains and the replay get motion only.
+function visibleRunner(p: Runner) {
+  if (!p.physical) return p
+  const { physical, ...visible } = p
+  return visible
+}
+
 // A continuation uses the original clock. Its first frame is the supplied
 // tick, and only events after that decision appear in the returned segment.
-export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOptions, branch?: Branch): Generator<Sample> {
+export function stream(options: MatchOptions, branch?: Branch): Generator<Sample> {
+  // Any brain can keep or edit its input. A continuation can even replace
+  // runners between observations, so take each snapshot at decision time.
+  return streamWithViews(options, branch, players => p => players.filter(q => q !== p).map(q => ({ ...visibleRunner(q) })))
+}
+
+/** @internal Only built-in sensors and the built-in motor can access the period's live runners. */
+export function streamWithRoles({ seed, seconds, period, policies, coach, turn }: {
+  seed: number, seconds?: number, period: Period, policies: readonly [RolePolicy, RolePolicy]
+  turn?: ReadTurn, coach?: (state: Pick<MatchState, 'tick' | 'players' | 'ball'>) => void
+}): Generator<Sample> {
+  const options: MatchOptions = { seed, seconds, period, motor,
+    brains: [roleBrain(policies[0]), roleBrain(policies[1])] }
+  function before({ tick, players, ball, pending, restart }: MatchState) {
+    if (tick % TICK_HZ !== 0 || pending || restart) return
+    coach?.({ tick, players: players.map(p => ({ ...p })), ball: copyBall(ball) })
+  }
+  return streamWithViews(options, { before, turn }, players => {
+    // Controllers and sensor lists share the same fixed slots until the next period.
+    const others = players.map(p => players.filter(q => q !== p))
+    return (_, index) => others[index]
+  })
+}
+
+function* streamWithViews({ seed, seconds = 60, brains, motor, period }: MatchOptions, branch: Branch | undefined,
+  prepare: (players: readonly Runner[]) => (self: Runner, index: number) => Runner[]): Generator<Sample> {
   const pitch = period?.pitch, home = period?.homeDirection, circle = period?.circle
   const limit = Math.round(seconds * TICK_HZ)
   if (!Number.isSafeInteger(limit) || seconds < 0) throw new RangeError('Expected a finite nonnegative duration')
@@ -94,18 +125,25 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
   // Preserve the original drill observation contract outside configured matches.
   const recentTouches = period ? from.recentTouches ?? new Map<string, number>() : undefined
   if (recentTouches && !from.recentTouches && last?.player) recentTouches.set(last.player, last.time)
+  const dives = from.dives ?? new Map<number, Dive>()
+  if (marked && !from.dives) players.forEach((p, i) => { if (p.keeper) dives.set(i, ready()) })
+  const surfaces: Surface[] = []
+  let held = from.held
   const decide = players.map(p => brains[p.team]())
+  const others = prepare(players)
   const move = motor()
   const turn = branch?.turn && { x: 0, y: 0, z: 0, record: branch.turn }
   let events: MatchEvent[] = [], frameHits: FrameImpact[] | undefined
+  function loseControl() {
+    settled = undefined
+    control = undefined
+  }
   let eventCount = from.eventCount
   for (let tick = from.tick; tick <= ticks; tick++) {
     branch?.before?.({ seed, tick, players, spent, score, ankles, boots, pending, restart, ball, last,
-      recentTouches, restrictedPlayer, restartPlay, settled, control, eventCount: eventCount + events.length, offside: offside?.pending })
+      dives, held, recentTouches, restrictedPlayer, restartPlay, settled, control, eventCount: eventCount + events.length, offside: offside?.pending })
     const time = tick / TICK_HZ
-    // Only a restart can place the ball. Count a crossing in the last
-    // interval, but keep its position at the whistle. A shorter recording
-    // still gets the same restart as uninterrupted play.
+    // Keep the crossing at the whistle. A shorter recording still shows the next restart.
     if (pending && tick !== period?.endTick) {
       restrictedPlayer = undefined
       restartPlay = undefined
@@ -120,17 +158,19 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
     if (restart) restart.waiting = waitForRestart(restart, players, home, circle, pitch)
     const { position, velocity } = ball
     const intents = players.map((p, i) => decide[i]({
-      tick, self: { ...p }, others: players.filter(q => q !== p).map(q => ({ ...q })),
+      tick, self: { ...p }, others: others(p, i),
       ballHeight: Math.round(position.z * 100) / 100,
       ball: { x: position.x, y: position.y, vx: velocity.x, vy: velocity.y },
       restrictedPlayer: period ? undefined : restrictedPlayer, recovering: spent.has(i), bootSwing: boots[i].swing, ownBoot: { ...boots[i] },
+      holder: held && players[held.index].id,
+      heldFor: held?.index === i ? time - held.since : undefined,
       contactAt: recentTouches?.get(p.id),
       justTouched: recentTouches ? time - (recentTouches.get(p.id) ?? -Infinity) < touchSeconds
         : last?.player === p.id && time - last.time < touchSeconds,
       restart: copyRestart(restart)
     }))
     const frame: MatchFrame = { tick, score: [...score], control, restart: copyRestart(restart), ball: { ...position },
-      players: players.map(p => ({ ...p, speed: Math.hypot(p.vx, p.vy) })),
+      players: players.map(p => ({ ...visibleRunner(p), speed: Math.hypot(p.vx, p.vy) })),
       intents: intents.map(copyIntent),
       boots: boots.map(b => ({ ...b })) }
     eventCount += events.length
@@ -145,16 +185,38 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
       boots = move(players, intents, pitch)
       if (ankles.size) recover(ankles, boots, ball, before)
       clearPosts(ankles, boots, before, players, pitch)
-      // A runner can cross an exclusion line between observations. Require
-      // legal positioning at both ends of the contact interval.
+      // Runners can cross the exclusion line between observations.
       if (restart && !pending) restart.waiting ||= waitForRestart(restart, players, home, circle, pitch)
       if (pending || restart?.waiting) {
         releaseSwings(spent, boots, intents)
-        if (!pending) yieldToBall(ankles, boots, ball, pitch)
+        if (!pending) yieldToBall(ankles, boots, ball, pitch, players)
         continue
       }
       if (turn) turn.x = turn.y = turn.z = 0
-      const result = stepBall(ball, players, intents, { start: before, end: boots, spent, ankles },
+      surfaces.length = 0
+      for (const [i, dive] of dives)
+        reach(i, players[i], intents[i].reach, attacks(players[i].team, home), dive, step * DT, surfaces)
+      if (held && marked) {
+        const { index, since } = held
+        const p = players[index], intent = intents[index], direction = attacks(p.team, home)
+        const time = secondsAt(step + 1)
+        releaseSwings(spent, boots, intents)
+        const gathered = hold(ball, p, direction, marked)
+        if ((tick / TICK_HZ >= since && gathered && intent.action === 'pass' && intent.aim) || time + DT >= since + holdLimit) {
+          const speed = release(ball, intent.aim, direction)
+          const position = { x: ball.position.x, y: ball.position.y }
+          offside?.touch({ players, player: p, ball: position, direction, deliberate: true })
+          last = { kind: 'touch', handling: 'throw', time, player: p.id, team: p.team,
+            position, speed, decisionTick: tick, action: 'pass' }
+          events.push(last)
+          recentTouches?.set(p.id, time)
+          held = undefined
+          loseControl()
+        }
+        branch?.inspect?.(step + 1, copyBall(ball), boots.map(b => ({ ...b })), players.map(p => ({ ...p })))
+        continue
+      }
+      const result = stepBall(ball, players, intents, { start: before, end: boots, spent, ankles, surfaces },
         last?.team ?? restart!.team, restart, pitch, home, (touches, posts) => {
           let whistle: MatchEvent | undefined
           for (const contact of touches) {
@@ -162,11 +224,8 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
             const p = players[index]
             const event: MatchEvent = { time: secondsAt(step + fraction), kind, team: p.team, player: p.id,
               action: intents[index].action, decisionTick: tick, position, speed }
-            if (last?.player !== p.id) {
-              settled = undefined
-              control = undefined
-            }
-            // Keep every physical impulse. Presentation can group a sustained touch.
+            if (contact.save) event.handling = contact.save
+            if (last?.player !== p.id) loseControl()
             events.push(event)
             recentTouches?.set(p.id, event.time)
             if (whistle) continue
@@ -178,8 +237,7 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
               // Rewind along the pitch to the touch within this constant-velocity step.
               const back = (1 - fraction) * DT
               const direction = attacks(p.team, home)
-              // A controlled clearance can glance off a loaded foot. Neither
-              // proximity nor a request by itself makes a deflection deliberate.
+              // Only actual contact with a loaded foot can count as a deliberate clearance.
               const deliberate = kind === 'strike' ||
                 (control === p.id && contact.prepared && intents[index].swing > 0)
               const save = deliberate && offside.pending[p.team ? 0 : 1].size > 0 &&
@@ -218,14 +276,21 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
       }
       if (pending) {
         last = undefined
-        settled = undefined
-        control = undefined
+        loseControl()
         continue
       }
 
-      // The stationary ball still takes up space before a restart. Do not
-      // let an ineligible foot walk through it as the whistle is released.
-      yieldToBall(ankles, boots, ball, pitch)
+      if (result.caught !== undefined) {
+        const index = result.caught, p = players[index]
+        held = { index, since: last!.time }
+        control = p.id
+        events.push({ time: held.since, kind: 'control', player: p.id, team: p.team,
+          position: { x: ball.position.x, y: ball.position.y } })
+        continue
+      }
+
+      // Keep boots clear of the stationary ball before a legal restart.
+      yieldToBall(ankles, boots, ball, pitch, players)
       if (restartPlay && !restartPlay.separated) {
         const index = players.findIndex(q => q.id === restrictedPlayer)
         restartPlay.separated = separated(boots[index], ball.position) ||
@@ -236,8 +301,7 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
         boots.map(b => ({ ...b })), players.map(p => ({ ...p })))
       const p = players.find(q => q.id === last!.player)!
       if (!inControlRange(p, ball)) {
-        settled = undefined
-        control = undefined
+        loseControl()
         continue
       }
       settled ??= step + 1
@@ -250,13 +314,14 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
   }
 }
 
-// Small games and research continuations collect the very same samples.
+export function appendSample(replay: Replay, { frame, events, frameHits }: Sample) {
+  replay.frames.push(frame)
+  replay.events.push(...events)
+  if (frameHits) (replay.frameHits ??= []).push(...frameHits)
+}
+
 export function simulate(options: MatchOptions, branch?: Branch): Replay {
   const replay: Replay = { seed: options.seed, frames: [], events: [] }
-  for (const { frame, events, frameHits } of stream(options, branch)) {
-    replay.frames.push(frame)
-    replay.events.push(...events)
-    if (frameHits) (replay.frameHits ??= []).push(...frameHits)
-  }
+  for (const sample of stream(options, branch)) appendSample(replay, sample)
   return replay
 }

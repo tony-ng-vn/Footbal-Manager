@@ -1,6 +1,5 @@
 import type { AnimationClip } from 'three'
 import { DT } from '../physics/types.ts'
-import { ready } from './detail.ts'
 import { makeClips } from './animation.ts'
 import type { Input, Point } from './controller.ts'
 import { defaultLook, kits, skinTones, type Kit, type Look } from './footballer.ts'
@@ -31,7 +30,7 @@ function pressed(id: string, selected: string) {
 }
 
 function init(motion: Movements) {
-  const view = createBodyView(canvas,makeClips(motion))
+  const view = createBodyView(canvas,makeClips(motion),{invalidate})
   let session = new Session(motion)
   let review: Review | undefined
   let recordings: AnimationClip[] | undefined
@@ -39,6 +38,7 @@ function init(motion: Movements) {
   let rate = 1, elapsed = 0, playing = true, dirty = true
   let pending: number | undefined
   let previous = 0, reported = 0
+  let lastDraw: number | undefined
   const frames: number[] = []
   let camera: CameraName = 'Orbit'
   let population = 1
@@ -49,9 +49,13 @@ function init(motion: Movements) {
   const lastFrame = () => review ? review.clip.tracks[0].times.length-1 : session.last
   const current = () => review ? review.frame : session.world.tick
 
+  function schedule() {
+    if (pending===undefined && !document.hidden) pending = requestAnimationFrame(loop)
+  }
+
   function invalidate() {
     dirty = true
-    if (pending===undefined && !document.hidden) pending = requestAnimationFrame(loop)
+    schedule()
   }
 
   function setCamera(name: CameraName) {
@@ -71,6 +75,7 @@ function init(motion: Movements) {
   $('fit').onclick = () => setCamera(camera)
   $('pitch').onclick = () => setPitch(!view.pitch)
   view.controls.addEventListener('change',invalidate)
+  canvas.addEventListener('webglcontextrestored',invalidate)
   new ResizeObserver(() => { view.fit(); invalidate() }).observe(canvas)
 
   const swatches = ['shirt','shorts','socks','print'] as const
@@ -146,6 +151,7 @@ function init(motion: Movements) {
     previous = performance.now()
     if (playing && !enabled) {
       frames.length = 0
+      lastDraw = undefined
       $('fps').textContent = 'Paused'
       $('ms').textContent = '\u2013 ms'
       $('graph').setAttribute('points','')
@@ -179,6 +185,7 @@ function init(motion: Movements) {
     target = point
     session.branch()
     if (!playing) play(true)
+    else invalidate()
   }
   function shoot() {
     move()
@@ -192,7 +199,7 @@ function init(motion: Movements) {
     range(speed)
     $('metres').textContent = (+speed.value).toFixed(1)+' m/s'
   }
-  speed.oninput = () => { session.branch(); showSpeed() }
+  speed.oninput = () => { session.branch(); showSpeed(); invalidate() }
   showSpeed()
   function demonstrate() {
     const choice = movement.value
@@ -369,6 +376,7 @@ function init(motion: Movements) {
   window.addEventListener('blur',() => keys.clear())
   document.addEventListener('visibilitychange',() => {
     previous = performance.now()
+    lastDraw = undefined
     if (document.hidden) {
       if (pending!==undefined) cancelAnimationFrame(pending)
       pending = undefined
@@ -407,17 +415,24 @@ function init(motion: Movements) {
       elapsed += Math.min(.25,delta*.001)*rate
       const ticks = Math.floor(elapsed/DT)
       elapsed -= ticks*DT
-      advance(ticks)
+      if (ticks>0) advance(ticks)
     }
     // Keep the frame pending through render. Following the player can fire
     // a controls change that this draw already includes.
-    if (dirty) render()
+    if (dirty) {
+      render()
+      if (playing) report(now)
+    }
     pending = undefined
-    if (!playing) return
-    if (delta>0) {
-      frames.push(delta)
+    if (playing) schedule()
+  }
+
+  function report(now: number) {
+    if (lastDraw!==undefined && now>lastDraw) {
+      frames.push(now-lastDraw)
       if (frames.length>40) frames.shift()
     }
+    lastDraw = now
     if (frames.length && now-reported>500) {
       const mean = frames.reduce((a,b)=>a+b,0)/frames.length
       $('fps').textContent = Math.round(1000/mean)+' fps'
@@ -425,8 +440,8 @@ function init(motion: Movements) {
       $('graph').setAttribute('points',frames.map((dt,i)=>i+','+(18-Math.min(16,8*dt/mean))).join(' '))
       reported = now
     }
-    invalidate()
   }
+
   $('status').hidden = true
   render()
   previous = reported = performance.now()
@@ -446,4 +461,4 @@ function failed(e: unknown) {
   $('status').textContent = e instanceof Error ? e.message : 'Check that WebGL 2 is available.'
   console.error(e)
 }
-Promise.all([loadMovements(),ready]).then(([motion])=>init(motion)).catch(failed)
+loadMovements().then(init).catch(failed)

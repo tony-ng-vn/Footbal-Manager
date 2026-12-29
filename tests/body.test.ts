@@ -54,9 +54,10 @@ test('sole height matches the full skin blend even with the boot rolled over', (
       return point.set(Math.fround(position.getX(i)-x),Math.fround(position.getY(i)-y),
         Math.fround(position.getZ(i)-z)).applyMatrix4(joints[name].matrixWorld).y
     }
-    // The lowest vertex has zero, full or partial toe weight. The last pose
-    // also catches rounding differences from replacing a full blend with k.
-    for (const n of [0,1,3,25]) {
+    // The lowest vertex has zero, full or partial toe weight. Pose 24 needs
+    // the largest weight when the toe lowers a layer. Pose 25 catches
+    // rounding differences from replacing a full blend with k.
+    for (const n of [0,1,3,24,25]) {
       foot.rotation.set(n*.39,n*.1,n*.317)
       toe.rotation.set(n*.21,n*.33,n*.24)
       foot.updateMatrixWorld(true)
@@ -108,6 +109,67 @@ test('replaying and branching a target run preserves the fixed clock and does no
   session.branch()
   session.advance({})
   assert.equal(session.last,121)
+})
+
+test('each seek restores a separate world through a kick, a turn and a history wrap', () => {
+  const session = new Session(motion)
+  for (let i=0;i<1200;i++) session.advance({})
+  function edit(value: unknown) {
+    if (!value || typeof value!=='object') return
+    for (const [key,field] of Object.entries(value)) {
+      if (typeof field==='number') Object.assign(value,{[key]:-1})
+      else edit(field)
+    }
+  }
+  let released = false
+  for (let i=0;i<200;i++) {
+    session.advance(i<145 ? {kick:i===0} : {turn:3})
+    const frame = structuredClone(session.world)
+    released ||= frame.player.boots.some(b=>b.release)
+    // Change both the live simulation and the first restored copy.
+    for (let j=0;j<2;j++) {
+      edit(session.world)
+      session.seek(frame.tick)
+      assert.deepEqual(session.world,frame)
+    }
+  }
+  assert(released && session.world.touch && session.world.orientation[3]!==1)
+  session.seek(0)
+  assert.equal(session.world.tick,200)
+  assert(!('touch' in session.world))
+})
+
+test('placing a ball during replay preserves aliases inside a snapshot only', () => {
+  const session = new Session(motion)
+  session.advance({})
+  session.seek(0)
+  const boot = session.world.player.boots[0]
+  boot.heel = boot.toe
+  session.place()
+  session.seek(0)
+  const restored = session.world.player.boots[0]
+  assert.equal(restored.heel,restored.toe)
+  assert.notEqual(restored.toe,boot.toe)
+
+  restored.heel = {...restored.toe}
+  const point = {x:2,y:3,marker:restored.toe}
+  session.place(point)
+  assert.equal(session.last,0)
+  const saved = structuredClone(session.world)
+  point.marker.x++
+  for (let i=0;i<2;i++) {
+    session.seek(0)
+    assert.deepEqual(session.world,saved)
+    const toe = session.world.player.boots[0].toe
+    const { position } = session.world.ball
+    assert('marker' in position && position.marker===toe)
+    toe.x++
+  }
+  const tag = Symbol('marker')
+  const tagged = {x:2,y:3,[tag]:point}
+  session.place(tagged)
+  session.seek(0)
+  assert(!(tag in session.world.ball.position))
 })
 
 test('skin follows the strike and planted soles without changing simulation state', () => {

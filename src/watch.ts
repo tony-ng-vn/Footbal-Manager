@@ -1,10 +1,12 @@
 import { drawPossession } from './possession-canvas.ts'
-import { showMath, type Batch } from './update-view.ts'
+import { completeBatches, showMath, type Batch } from './update-view.ts'
 import { fit, type Update } from './browser-fit.ts'
+import samples from './browser-samples.ts'
 import { passStart, passOptions } from './pass-scenarios.ts'
 import { recordPossession, possession, type Sample } from './possession.ts'
 import { passInput, predict, reflect, choose, timings, type Network } from './pass-model.ts'
 import { Playback } from './playback.ts'
+import { feedDelayed, pollTraining } from './training-poll.ts'
 import { bestEpoch, trainingCurve } from './training-curve.ts'
 
 const el=(id:string)=>document.getElementById(id)!
@@ -15,7 +17,10 @@ source.hidden=location.protocol==='file:'
 source.onchange=()=>location.search=source.value==='cloud'?'?cloud=1':''
 el('again').onclick=()=>location.reload()
 el('again').hidden=el('pause').hidden=cloud
-let paused=false
+let paused=!cloud && el('pause').hasAttribute('data-paused')
+el('pause').removeAttribute('data-paused')
+let waitingForResume=false
+let inspecting=false
 let done=false
 let model:Network|undefined
 let epoch=0
@@ -23,18 +28,25 @@ let rates:number[]=[]
 let curve:ReturnType<typeof trainingCurve>
 let best=0, tied=false
 const state=(s:string)=>el('state').textContent=s
+const playbackState=()=>state(paused?'PAUSED':inspecting?'REVIEW':done?'FINISHED':model?'LIVE':'SAMPLING')
 el('pause').onclick=()=>{
   paused=!paused
   el('pause').textContent=paused?'▶':'II'
   el('pause').setAttribute('aria-label',paused?'Resume training':'Pause training')
-  state(paused?'PAUSED':done?'FINISHED':model?'LIVE':'SAMPLING')
+  playbackState()
+  field.schedule()
+  // Only wake a callback that already came due. Leave pending batches and timers alone.
+  if(!paused && waitingForResume){
+    waitingForResume=false
+    window.setTimeout(train,0)
+  }
 }
 
 function update(data:{weights:Network,epoch:number,bce:number,reception:number},total=60){
   model=data.weights
   epoch=data.epoch
   done=epoch===total
-  state(done?'FINISHED':'LIVE')
+  playbackState()
   el('epoch').textContent=epoch+' / '+total
   el('rate').textContent=(data.reception*100).toFixed(1)+'%'
   el('loss').textContent=data.bce.toFixed(3)
@@ -55,7 +67,7 @@ function update(data:{weights:Network,epoch:number,bce:number,reception:number},
 
 type Snapshot={weights:Network,epoch:number,bce:number,reception:number,hits:string, decisions?:string}
 let snapshots:Snapshot[]=[]
-let inspecting=false, before=false, revision=0, totalEpochs=60
+let before=false, totalEpochs=60
 let group:'wins'|'losses'|'same'='same'
 let caseIndex=0, playSeed=12690
 function prepareHistory(){
@@ -68,16 +80,24 @@ const btn=(id:string)=>el(id) as HTMLButtonElement
 const batchView=el('batchView') as HTMLDetailsElement
 const batchSlider=el('batch') as HTMLInputElement
 const mathView=el('mathView') as HTMLDetailsElement
-let batches:Batch[]=[], learningRate=0, request=0
+let download:AbortController|undefined
+// The trainer publishes each epoch once per run. Appends preserve both
+// checkpoints used by the math, but a full history replacement can change them.
+type Details={id:string,previous:Snapshot,checkpoint:Snapshot,batches:Batch[],lr:number,counts:number[],bytes:number}
+let recent:Details[]=[]
+let active:Details|undefined
 const percent=(p:number)=>Number((p*100).toFixed(3))+'%'
 const hits=(s:string)=>s.split('1').length-1
 function closeBatch(){
-  request++
-  batches=[]
+  download?.abort()
+  active=undefined
+  // Keep large responses only for a direct reopen, never as a second epoch.
+  recent=recent.filter(entry=>entry.bytes<=1024*1024)
+  for(const id of ['row','unit','parameter']) el(id).onchange=null
   batchView.open=false
 }
 function stepTo(i:number){
-  if(!batches.length) return
+  if(!active) return
   batchSlider.value=String(i)
   group='same'
   before=false
@@ -86,32 +106,51 @@ function stepTo(i:number){
 batchSlider.oninput=()=>stepTo(batchSlider.valueAsNumber)
 el('less').onclick=()=>stepTo(batchSlider.valueAsNumber-1)
 el('more').onclick=()=>stepTo(batchSlider.valueAsNumber+1)
-mathView.ontoggle=()=>{if(batches.length) review(slider.valueAsNumber)}
+mathView.ontoggle=()=>{if(active) review(slider.valueAsNumber)}
 batchView.ontoggle=async()=>{
-  const id=++request, n=slider.valueAsNumber
+  download?.abort()
+  const id=runId, n=slider.valueAsNumber
   if(!batchView.open){
-    batches=[]
+    active=undefined
     if(inspecting) review(n)
     return
   }
   inspecting=true
   state('REVIEW')
-  el('stepLabel').textContent='Loading…'
+  download=new AbortController()
+  const {signal}=download
   try{
-    const data=await (await fetch('/updates/'+n,{cache:'no-store'})).json()
-    if(id!==request) return
-    if(!data || data.id!==runId) throw Error()
-    batches=data.batches
-    learningRate=data.lr
-    batchSlider.max=String(batches.length)
+    const checkpoint=snapshots[n], previous=snapshots[n-1]
+    let saved=recent.find(entry=>entry.id===id && entry.checkpoint===checkpoint && entry.previous===previous)
+    if(!saved){
+      el('stepLabel').textContent='Loading…'
+      batchSlider.disabled=btn('less').disabled=btn('more').disabled=mathView.hidden=true
+      el('stepsCurve').style.visibility='hidden'
+      const {readUpdate}=await import('./training-history.ts')
+      const {data,bytes}=await readUpdate(n,signal,batchView)
+      if(signal.aborted || !batchView.open) return
+      if(!id || data?.id!==id || checkpoint?.epoch!==n || (data.epoch!==undefined && data.epoch!==n) ||
+        !Number.isFinite(data.lr) || data.lr<=0 || !completeBatches(data.batches,checkpoint)) throw Error()
+      // Index zero is the starting checkpoint, followed by one total per update.
+      const counts=[hits(previous.hits),...data.batches.map((b:Batch)=>hits(b.hits))]
+      saved={id,previous,checkpoint,bytes,batches:data.batches,lr:data.lr,counts}
+    }
+    recent=[saved,...recent.filter(entry=>entry!==saved)].slice(0,2)
+    active=saved
+    batchSlider.max=String(saved.batches.length)
     stepTo(1)
-  }catch{el('stepLabel').textContent='Update details unavailable'}
+    batchSlider.disabled=mathView.hidden=false
+    el('stepsCurve').style.visibility=''
+  }catch{
+    if(signal.aborted || !batchView.open) return
+    active=undefined
+    el('stepLabel').textContent='Update details unavailable'
+  }
 }
-function plotSteps(n:number,i:number){
+function plotSteps(counts:number[],i:number){
   const c=(el('stepsCurve') as HTMLCanvasElement).getContext('2d')!
-  const counts=[hits(snapshots[n-1].hits),...batches.map(b=>hits(b.hits))]
   const lo=Math.min(...counts), hi=Math.max(...counts)
-  const x=(j:number)=>10+1030*j/batches.length
+  const x=(j:number)=>10+1030*j/(counts.length-1)
   const y=(j:number)=>68-(counts[j]-lo)*56/(hi-lo||1)
   c.clearRect(0,0,1050,80)
   c.beginPath()
@@ -129,15 +168,17 @@ function review(n:number){
   const checkpoint=snapshots[n]
   if(!checkpoint) return
   const i=batchSlider.valueAsNumber
+  const batches=active?.batches??[]
   const batch=batches[i-1]
+  const counts=batch && active?.counts
   const now=batch??checkpoint
   const prev=batch && i>1?batches[i-2]:snapshots[n-1]??checkpoint
   el('explain').hidden=!cloud || !n
-  if(batch){
+  if(counts){
     el('stepLabel').textContent='Update '+i+' of '+batches.length
     btn('less').disabled=i===1
     btn('more').disabled=i===batches.length
-    plotSteps(n,i)
+    plotSteps(counts,i)
   }
   const changes:{wins:number[],losses:number[]}={wins:[],losses:[]}
   for(let i=0;i<now.hits.length;i++){
@@ -155,7 +196,8 @@ function review(n:number){
   btn('wins').disabled=!gained
   btn('losses').disabled=!lost
   const diff=gained-lost
-  el('net').textContent=hits(prev.hits)+' → '+hits(now.hits)+' completed out of '+now.hits.length+' ('+(diff>0?'+':'')+diff+')'
+  const previousHits=counts?.[i-1]??hits(prev.hits), currentHits=counts?.[i]??hits(now.hits)
+  el('net').textContent=previousHits+' → '+currentHits+' completed out of '+now.hits.length+' ('+(diff>0?'+':'')+diff+')'
   if(group!=='same' && !changes[group].length) group='same'
   el('cases').hidden=group==='same'
   if(group==='same'){
@@ -173,20 +215,19 @@ function review(n:number){
   const chosen=before?prev:now
   update(batch?checkpoint:before?snapshots[n-1]:checkpoint,totalEpochs)
   model=chosen.weights
-  el('rate').textContent=percent(hits(chosen.hits)/chosen.hits.length)
+  el('rate').textContent=percent((before?previousHits:currentHits)/chosen.hits.length)
   if(batch){
     el('epoch').textContent=String(n)+' · '+(before?i-1:i)+'/'+batches.length
     el('loss').textContent=batch.loss.toFixed(5)
-    if(mathView.open) showMath(batch,prev.weights,learningRate,playSeed)
+    if(mathView.open && active) showMath(batch,prev.weights,active.lr,playSeed)
   }
   el('loss').previousElementSibling!.textContent=batch?'Training loss before update':'Validation loss'
   el('finish').textContent=rates.length===totalEpochs+1?
     'Training complete · '+totalEpochs+' epochs planned · Best '+percent(rates[best])+' at epoch '+best+(tied?' · Lower loss broke the tie':''):''
   el('prior').textContent=batch?'Before update':'Epoch '+(n-1)
   el('current').textContent=batch?'After update':'Epoch '+n
-  if(inspecting) state('REVIEW')
   if(batch) el('pair').textContent='Epoch '+n
-  revision++
+  field.replay()
 }
 
 function inspect(n:number){
@@ -213,36 +254,52 @@ el('prior').onclick=()=>{before=true;review(slider.valueAsNumber)}
 el('current').onclick=()=>{before=false;review(slider.valueAsNumber)}
 el('another').onclick=()=>{caseIndex++;review(slider.valueAsNumber)}
 
-function field(){
+function createField(){
   const tile=document.createElement('section')
   tile.innerHTML='<canvas width="1000" height="500"></canvas><span></span><i></i>'
   el('grid').append(tile)
   let paint: ReturnType<typeof drawPossession>
   const tag=tile.querySelector('span')!, result=tile.querySelector('i')!
   let run:Sample[]=[]
-  let shown=-1, broadcast=""
+  const runs:Sample[][]=[]
+  let restart=false, last=0
+  let pending:number|undefined
   const clock=new Playback(possession,0,(_,tick)=>run[tick].frame)
   function start(){
     // Hold geometry constant to isolate what changed in the policy.
     const id=playSeed
-    shown=revision
-    broadcast=runId
+    restart=false
     const world=passStart(id)
     const scores=predict(model!,reflect(passInput(world)))
     const action=choose(scores)
-    run=recordPossession(world,passOptions(timings[action]))
+    // Comparing checkpoints can switch back and forth between actions on one play.
+    if(clock.seed!==id) runs.length=0
+    run=runs[action]??=recordPossession(world,passOptions(timings[action]))
     clock.restart(possession,id,run.length-1)
     clock.setPaused(false)
     paint=drawPossession(tile.querySelector('canvas')!,run)
     tag.textContent=(action?'Wait 0.35 s':'Pass now')+' · Estimated chance of a completed pass · '+percent(scores[action])
     result.hidden=true
   }
-  return (dt:number)=>{
-    const restart=shown!==revision || broadcast!==runId
-    // Keep the last frame and outcome until a new example needs the field.
-    if(!model || (!restart && clock.paused) || tile.clientWidth===0) return
+  const frozen=()=>paused && !inspecting
+  function schedule(){
+    if(document.hidden || (frozen() && !restart)){
+      if(pending!==undefined) cancelAnimationFrame(pending)
+      pending=undefined
+    }else if(pending===undefined && model && (restart || !clock.paused)){
+      // Time spent waiting for a play, visibility or Resume is not playback time.
+      last=performance.now()
+      pending=requestAnimationFrame(animate)
+    }
+  }
+  function animate(now:number){
+    pending=undefined
+    if(tile.clientWidth===0) return
     if(restart) start()
-    clock.advance(dt)
+    // A paused selection still needs its opening frame, then the field stays idle.
+    if(frozen()) return paint(clock.interpolated())
+    clock.advance(Math.max(0,Math.min(250,now-last)))
+    last=now
     if(clock.paused){
       const owner=run.at(-1)!.control
       result.hidden=false
@@ -250,24 +307,40 @@ function field(){
       result.style.color=owner==='home-7'?'#cbff80':'#fff'
     }
     paint(clock.interpolated())
+    if(!clock.paused) pending=requestAnimationFrame(animate)
   }
+  new ResizeObserver(schedule).observe(tile)
+  document.addEventListener('visibilitychange',schedule)
+  return {schedule, replay(){restart=true;schedule()}}
 }
 
-const draw=field()
-let last=performance.now()
-function animate(now:number){
-  if(!paused || inspecting) draw(Math.max(0,Math.min(250,now-last)))
-  last=now
-  requestAnimationFrame(animate)
-}
-requestAnimationFrame(animate)
+const field=createField()
 
 const history:Update[]=[]
 const trace=el('trace') as HTMLDetailsElement
 const scrub=el('scrub') as HTMLInputElement
 trace.hidden=cloud
-trace.open=!cloud && location.search.includes('trace')
+if(!cloud && location.search.includes('trace')) trace.open=true
 let follow=true
+let curves:ReturnType<typeof traceCurves>|undefined
+function traceCurves(){
+  const steps=history.length
+  const x=(j:number)=>10+580*j/Math.max(1,steps-1)
+  const plots=Array.from(trace.querySelectorAll('canvas'),(canvas,i)=>{
+    const key=(['loss','gradient','after'] as const)[i]
+    const values=history.map(u=>u[key])
+    const min=Math.min(...values,0),max=Math.max(...values,0)
+    const y=(value:number)=>110-100*(value-min)/(max-min||1)
+    const path=new Path2D()
+    values.forEach((value,j)=>path.lineTo(x(j),y(value)))
+    const c=canvas.getContext('2d')!
+    c.strokeStyle=['#ffd24e','#83baff','#caff83'][i]
+    c.lineWidth=3
+    c.fillStyle='white'
+    return {c,path,key,y}
+  })
+  return {steps,x,plots}
+}
 function display(index:number){
   if(!history.length || !trace.open) return
   index=Math.min(history.length-1,Math.max(0,index))
@@ -281,23 +354,15 @@ function display(index:number){
   el('weight').textContent=f(u.before)+' → '+f(u.after)
   el('sample').textContent='First of '+u.batch+'   ·   p = σ('+f(u.z)+') = '+f(u.p)+'   ·   y = '+u.y+'   ·   h = '+f(u.h)
   el('adam').textContent='Adam   ·   m̂ = '+f(u.mean)+'   ·   v̂ = '+u.square.toPrecision(4)+'   ·   Δw = '+f(u.after-u.before)
-  trace.querySelectorAll('canvas').forEach((canvas,i)=>{
-    const values=history.map(r=>[r.loss,r.gradient,r.after][i])
-    const min=Math.min(...values,0),max=Math.max(...values,0)
-    const x=(j:number)=>10+580*j/Math.max(1,values.length-1)
-    const y=(j:number)=>110-100*(values[j]-min)/(max-min||1)
-    const c=canvas.getContext('2d')!
+  // Local updates only append. Scrubbing moves the markers on the same curves.
+  if(curves?.steps!==history.length) curves=traceCurves()
+  for(const {c,path,key,y} of curves.plots){
     c.clearRect(0,0,600,120)
+    c.stroke(path)
     c.beginPath()
-    values.forEach((_,j)=>c.lineTo(x(j),y(j)))
-    c.strokeStyle=['#ffd24e','#83baff','#caff83'][i]
-    c.lineWidth=3
-    c.stroke()
-    c.beginPath()
-    c.arc(x(index),y(index),8,0,Math.PI*2)
-    c.fillStyle='white'
+    c.arc(curves.x(index),y(u[key]),8,0,Math.PI*2)
     c.fill()
-  })
+  }
 }
 function selectStep(i:number){follow=false;display(i)}
 scrub.oninput=()=>selectStep(scrub.valueAsNumber-1)
@@ -305,34 +370,71 @@ el('first').onclick=()=>selectStep(0)
 el('minus').onclick=()=>selectStep(scrub.valueAsNumber-2)
 el('plus').onclick=()=>selectStep(scrub.valueAsNumber)
 el('follow').onclick=()=>{follow=true;display(history.length-1)}
-trace.ontoggle=()=>display(follow?history.length-1:scrub.valueAsNumber-1)
+trace.ontoggle=()=>{
+  if(trace.open) display(follow?history.length-1:scrub.valueAsNumber-1)
+  else curves=undefined
+}
 const local=fit(u=>history.push(u))
 let firstUpdateAt=0
 let sampling:MessageChannel|undefined
-let runId=''
+let runId='', historyTime=0
 type Live=Pick<Snapshot,'epoch'|'weights'|'bce'|'reception'> & {id:string,total:number,rates:number[],time:number}
 let lastLive:{tag:string,data:Live}|undefined
-async function train(){
-  let delay=250
-  if(cloud){
+let displayedLiveTag:string|undefined
+function showLive(data:Live){
+  rates=data.rates
+  prepareHistory()
+  el('review').hidden=el('explain').hidden=true
+  el('finish').textContent=''
+  el('loss').previousElementSibling!.textContent='Validation loss'
+  update(data,data.total)
+  // A failed history request can leave the displayed fallback behind the cached response.
+  displayedLiveTag=lastLive?.tag
+  field.replay()
+}
+if(cloud){
+  const monitor={url:'/training.json'}
+  pollTraining(250,async()=>{
     try{
       const headers=lastLive?{'If-None-Match':lastLive.tag}:undefined
-      const response=await fetch('/training.json',{cache:'no-store',headers,signal:AbortSignal.timeout(3000)})
+      const response=await fetch(monitor.url,{cache:'no-store',headers,signal:AbortSignal.timeout(3000)})
       const tag=response.headers.get('ETag')
       // Reuse only our monitor's snapshot. History retries and the stale clock still run on a 304.
       const data:Live|null=response.status===304 && lastLive?.tag===tag
         ? lastLive.data
         : response.ok?await response.json():null
       lastLive=data && tag?.startsWith('"watch-')?{tag,data}:undefined
-      if(!data) state('WAITING')
+      if(!data?.id) state('WAITING')
       else {
-        if(data.id!==runId || snapshots.length<=data.epoch){
-          const {readHistory}=await import('./training-history.ts')
-          const changed=data.id!==runId
-          const next=await readHistory('/steps.json',data,changed?[]:snapshots)
+        const changed=data.id!==runId
+        const republished=data.epoch===snapshots.length-1 && data.time>historyTime
+        let pending=changed || republished || snapshots.length<=data.epoch
+        if(pending){
+          // A new run can be visible before its history is available.
+          if(changed && snapshots.length){
+            recent=[]
+            closeBatch()
+            snapshots=[]
+            inspecting=before=false
+            group='same'
+            playSeed=12690
+            showLive(data)
+          }
+          const {readHistory,checkpointChanged}=await import('./training-history.ts')
+          const next=await readHistory('/steps.json',data,changed || republished?[]:snapshots,monitor)
+          if(next===undefined) return
           if(next){
             const first=!runId
-            if(changed){closeBatch();runId=data.id;inspecting=false;group='same'}
+            const selected=slider.valueAsNumber
+            // Only a verified append preserves the original history prefix.
+            const replaced=next[0]!==snapshots[0]
+            const refresh=inspecting && !changed && replaced && (batchView.open ||
+              checkpointChanged(snapshots,next,selected) ||
+              checkpointChanged(snapshots,next,selected-1))
+            pending=false
+            historyTime=data.time
+            if(replaced && snapshots.length){recent=[];closeBatch()}
+            runId=data.id
             totalEpochs=data.total
             rates=data.rates
             snapshots=next
@@ -341,27 +443,33 @@ async function train(){
               const n=Number(new URLSearchParams(location.search).get('epoch'))
               inspect(Number.isInteger(n) && n>=0 && n<=data.total?n:data.total)
             }else if(!inspecting) review(data.epoch)
+            else if(refresh) inspect(selected)
             else {
               slider.max=String(data.epoch)
               btn('forward').disabled=slider.valueAsNumber===data.epoch
             }
-          }else if(!snapshots.length && (epoch!==data.epoch || !model)){
-            rates=data.rates
-            prepareHistory()
-            el('review').hidden=true
-            update(data,data.total)
-            revision++
+          }else if(!snapshots.length && (epoch!==data.epoch || !model || displayedLiveTag!==lastLive?.tag)){
+            showLive(data)
           }
         }
         if(inspecting) state('REVIEW')
-        else if(snapshots.length && (data.id!==runId || snapshots.length<=data.epoch)) state('WAITING')
-        else state(done?'FINISHED':Date.now()-data.time>15000?'STALE':'LIVE')
+        else if(snapshots.length && pending) state('WAITING')
+        else state(done?'FINISHED':feedDelayed(data)?'STALE':'LIVE')
         // Match Timing only after history catches up. During review, done describes the selected epoch.
-        if(runId && data.id===runId && data.epoch===data.total && snapshots.length===data.epoch+1) delay=2500
+        if(!pending && snapshots.length===data.epoch+1) return data
       }
     }catch{state('OFFLINE')}
-  }else if(!paused){
-    const limit=sampling?2:20
+  })
+}else if(import.meta.env.DEV) samples.restore().then(train)
+else train()
+
+function train(){
+  if(paused){
+    waitingForResume=true
+  }else{
+    let delay=3000
+    // Keep batches small while the field is animating.
+    const limit=model?2:20
     let {value}=local.next()
     for(let i=1;i<limit && value===null;i++) ({value}=local.next())
     if(value==='ready'){
@@ -381,20 +489,15 @@ async function train(){
       }
       display(follow?history.length-1:scrub.valueAsNumber-1)
       if(value.epoch===60) return
-      delay=3000
-      if(value.epoch===0){
-        firstUpdateAt=performance.now()+delay
-        // Queue one small batch at a time. Nested timers can take a second
-        // per batch in a hidden tab. Only the epoch deadline needs a timer.
-        sampling=new MessageChannel()
-        sampling.port1.onmessage=train
-      }
-    }else{
-      if(!model) state('SAMPLING')
-      delay=0
+      if(value.epoch===0) firstUpdateAt=performance.now()+delay
+    }else if(!sampling){
+      // Nested timers can take a second per batch in a hidden tab.
+      // Use one queue for both sets of samples, then time the first update.
+      state('SAMPLING')
+      sampling=new MessageChannel()
+      sampling.port1.onmessage=train
     }
     if(sampling) return sampling.port2.postMessage(null)
+    window.setTimeout(train,delay)
   }
-  window.setTimeout(train,delay)
 }
-void train()

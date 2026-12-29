@@ -4,9 +4,14 @@
 
 **Do we need to build this specific thing, or can a general mechanism solve it?**
 
-1. Trace the desired behavior back to its causes. Check what the game, tools or research code can already do.
-2. If a cause is missing, implement the smallest reusable mechanism that explains it. Identify a second situation it should handle. Prefer a specific solution when a shared abstraction adds complexity without a real benefit.
-3. Check the result in a new situation. Avoid prescribing an outcome, applying the same effect twice, or writing parallel rules that can drift apart.
+For every change, investigate the root cause across the repository before choosing a fix.
+
+1. Reproduce the problem or show what is missing. Trace a concrete input through to the result. Find where the behavior first diverges from what is needed or where unnecessary work begins. For performance work, measure the cost and its effect on the user before proposing a fix.
+2. Search the whole repository for callers, other consumers, equivalent logic and existing solutions in the game, tools, research and tests. Check whether a second path shares the cause. Look for a similar case that should stay unchanged.
+3. Before editing, state the cause, the evidence and which paths it affects. If two explanations fit, run a check that distinguishes them. Fix the cause at the smallest shared point that covers the confirmed cases. Keep a local fix when the cause is local.
+4. Recheck the original case with the same inputs, another affected path if one exists, and a case that should stay unchanged. For performance work, repeat the measurements and separate measured gains from expected benefits.
+
+When a mechanism is missing, identify a second situation it should handle and implement the simplest version that works in both. Avoid prescribing an outcome, applying the same effect twice, or writing parallel rules that can drift apart.
 
 This applies to every part of the project, including AI, physics, UI, data and tests. For example, a shoulder bump changes body motion. If that changes boot contact, the ball already reflects it. A separate accuracy penalty would count the same bump twice.
 
@@ -19,8 +24,9 @@ This applies to every part of the project, including AI, physics, UI, data and t
 - On a shared Mac or Linux host, check `python3 tools/compute.py --status`. Start the scheduler directly so each waiting job avoids an idle npm process. Use `python3 tools/compute.py -- COMMAND` for browsers and heavy jobs.
 - For short checks use `python3 tools/compute.py --lane check -- node tools/test-related.mjs PATH` or replace PATH with `--all`. Standalone `npm test`, `npm run build`, `npm run build:incremental` and `npm run build:match` default to the check slot when scheduled from the repo root. Keep builds and previews of the same output sequential. Use batch for independent single-worker simulations. Queue stages separately and reserve `--lane exclusive` for benchmarks and memory-heavy jobs. Exit 75 before admission means the job never ran.
 - Builds and worker-only 11v11 checks get a short turn automatically. Use `--short` for other smoke checks known to take a few seconds. Keep browser work on compute.
+- For every simulation experiment you write or run, including standalone archives, use one CPU simulation worker total per reservation, even in compute or exclusive. Neither lane limits arbitrary children. Use `compute.py --each` directly for serial batches, without an outer Python pool or parallel shell jobs.
 - For independent benchmark cases, use `python3 tools/compute.py --lane exclusive --each CASE1 --each CASE2 -- COMMAND` to release slots between runs. Each case supplies one final argument. Keep paired measurements together.
-- Reuse matching research checkpoints and simulation caches. See [shared machine guidance](README.md#working-on-a-shared-machine).
+- Reuse matching research checkpoints and simulation caches. For repeated deterministic RL evaluations in trusted checkouts, see `FM_RL_CACHE_DIR` in the [RL guide](research/rl/README.md). See [shared machine guidance](README.md#working-on-a-shared-machine).
 - Before publishing code, run `npm test`, `npm run build` and the relevant browser or research checks. Report the commands and any failures or skipped coverage.
 
 ## Working together

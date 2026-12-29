@@ -27,6 +27,25 @@ Run `npm run test:eleven -- --built` to compare that bundle with the Node simula
 Serve `artifacts/build/match` at the site root and open `/eleven.html`.
 The full `npm run build` still checks the labs and writes to `dist`.
 
+Both builds retry a failed entry module download once. Pages with an initial stylesheet
+also retry that download once. A Content Security Policy that allows only external scripts
+blocks these retries. If you use CSP, authorize the inline recovery scripts with a
+per-response nonce or add their exact hashes to your script policy. Run this from either
+output directory after building. The first hash covers stylesheet recovery and the
+second covers entry recovery on all module pages. Keep the 3D viewer's existing
+WebAssembly permissions when adding the hashes.
+
+```sh
+node --input-type=module <<'JS'
+import { readFileSync } from 'node:fs'
+import { hash } from 'node:crypto'
+const html = readFileSync('eleven.html', 'utf8')
+for (const [, code] of html.matchAll(/<script>(.*?)<\/script>/gs)) {
+  console.log('sha256-' + hash('sha256', code, 'base64'))
+}
+JS
+```
+
 See the [viewing guide](docs/match-lab.md#watch-the-autonomous-match) for inspection, headless runs and replay checks.
 The development server also serves [Match Lab](http://127.0.0.1:5188/) with 3v3, possession drills and scripted previews.
 
@@ -127,11 +146,13 @@ The scenario menu also opens the training examples, Ball Lab and the scripted 24
 
 For fast feedback on known test files, run `npm run test:reuse -- tests/eleven.test.ts tests/eleven-shape.test.ts`. Omit the paths to check all headless files. The output marks each file `RUN` or `REUSED`. A hit reports a previous pass, never a new execution. Keep `npm test` for fresh isolated verification before publishing.
 
-Only reviewed deterministic tests with static local inputs qualify. The runner compares the test, local TypeScript imports and re-exports, package metadata, its own source, Node version, platform and architecture. It reads working files, including uncommitted edits. Failures, unfamiliar tests, external imports, dynamic inputs and coverage runs execute fresh. Browser checks and benchmarks are separate.
+Only reviewed deterministic tests with static local inputs qualify. The runner compares the test, local TypeScript imports and re-exports, statically imported untrained, early and best intelligence checkpoints, package metadata, its own source, Node version, platform and architecture. It reads working files, including uncommitted edits. Failures, unfamiliar tests, external imports, dynamic inputs and coverage runs execute fresh. Browser checks and benchmarks are separate.
 
-On macOS and Linux start `node tools/test-reuse.mjs [test paths...]` directly. Matching passes need no slot. Misses use Python 3 and the check slot, then recheck inputs after admission so simultaneous requests can share the first pass. Use `FM_COMPUTE_WAIT=300` for a longer queue. Inside a scheduled job the runner uses the existing reservation.
+On macOS and Linux start `node tools/test-reuse.mjs [test paths...]` directly. Matching passes need no slot. When all requested tests are eligible, linked worktrees requesting the same set take turns before joining the check queue. Each verifies its own inputs again. Only remaining misses use Python 3 and the check slot, which rechecks after admission. Waiting for the first checkout counts against the queue budget. Use this on one local filesystem with a common PID namespace. Use `FM_COMPUTE_WAIT=300` for a longer queue. Inside a scheduled job the runner uses the existing reservation.
 
-Linked worktrees of one trusted Git repository share one small pass record per eligible test under `football-test-passes` in the Git common directory. Separate clones are independent. To discard records, remove that directory when idle. Review the allowlist in `tools/test-reuse.mjs` when a test gains runtime inputs. The static checks cannot prove determinism.
+Linked worktrees of one trusted Git repository share up to two distinct passing input sets per eligible test under `football-test-passes` in the Git common directory. Each lookup checks the recorded inputs against the current checkout. A third successful version replaces the oldest saved pass. Hits leave the order unchanged. Each test's record is limited to 64 KiB. Older runners can replace this history with a single record, causing a fresh run on the next switch. Separate clones are independent.
+
+To discard records, remove that directory when idle. Review the allowlist in `tools/test-reuse.mjs` when a test gains runtime inputs. The static checks cannot prove determinism.
 
 ### Working on a shared machine
 
@@ -155,7 +176,7 @@ python3 tools/compute.py --wait 300 -- npm run test:browser
 
 From this repo root, the scheduler defaults standalone `npm test`, `npm run test`, `npm run check`, `npm run build`, `npm run build:incremental`, `npm run build:match` and `node tools/test-related.mjs [paths...]` to the check slot. Other commands, including shells, npm commands with extra arguments and `--each` series, default to compute. Explicit lanes still win. Use the same lane for builds and concurrent readers of their output, or run them sequentially.
 
-The compute and check slots each have a short queue and a normal queue. Only the front request of each queue competes for that slot. A brief check can run between long jobs, and a burst of brief checks cannot all reserve places ahead of a normal job. This does not guarantee strict ordering. Counts include both queues. No additional jobs run in parallel.
+The compute, batch and check slots each have a short queue and a normal queue. Only the front request of each queue competes for that slot. A brief check can run between long jobs, and a burst of brief checks cannot all reserve places ahead of a normal job. This does not guarantee strict ordering. Counts include both queues. No additional jobs run in parallel.
 
 Standalone builds and the worker-only 11v11 check use the short queue automatically. The worker still needs the compute slot. For a custom smoke check known to finish in a few seconds, use `python3 tools/compute.py --short -- COMMAND`. The flag changes queue placement only within compute or check. Keep longer commands, benchmarks and unknown workloads on their normal queue. Older schedulers still respect the same slots but do not participate in turn taking.
 
@@ -163,7 +184,7 @@ Each slot runs one foreground command at a time. One short check can run alongsi
 
 - Use `npm run check:queued -- src/ball-replay.ts` for related tests and `npm run test:queued` for the isolated suite. Both take the check slot and run one test file at a time.
 - Keep browsers, training and general heavy jobs on the default compute slot. Submit independent steps separately.
-- Use `--lane batch` for bounded single-worker simulations with independent outputs. Never run two writers to the same output directory. Keep memory-heavy jobs and browsers out of this slot.
+- Use `--lane batch` for bounded single-worker simulations with independent outputs. Add `--short` for brief batch probes so they can take a turn between longer batches. Never run two writers to the same output directory. Keep memory-heavy jobs and browsers out of this slot.
 - Use `--lane exclusive` for timing measurements or memory-heavy jobs that need the whole host. Only one exclusive request at a time competes for the heavy slots across updated checkouts. The rest wait outside the heavy gate and count towards the compute queue. The selected request reserves both heavy slots, then waits for the check slot. All waits share one deadline.
 
 ```sh
@@ -172,9 +193,12 @@ FM_COMPUTE_WAIT=300 npm run build:queued
 npm run compute -- --lane exclusive --wait 0 -- node simulation-engine/run.ts --pilot --workers 1
 ```
 
-For independent benchmark cases, repeat `--each` to release all slots between cases. Each value becomes one final argument in a fresh process. For example, these two seeds get separate reservations.
+For simulation experiments, including standalone archives, run only one CPU simulation worker at a time across the entire reservation. This applies in compute and exclusive too. Both `--lane exclusive` and `FM_COMPUTE_SERIAL=1` reserve all scheduler slots, but neither limits arbitrary child processes or threads. Honor `FM_COMPUTE_SLOT` in custom launchers. Avoid outer Python pools and parallel shell jobs.
+
+Pass independent batches directly to the scheduler with repeated `--each` arguments. It runs them serially and releases the slots between batches. Each value becomes one final argument in a fresh process. For example, run two short headless openings or benchmark two seeds in separate reservations.
 
 ```sh
+python3 tools/compute.py --lane exclusive --each=--seed=83167 --each=--seed=42 -- node tools/play-match.ts --seconds 1
 python3 tools/compute.py --lane exclusive --wait 300 --each=--seed=83167 --each=--seed=42 -- node tools/bench-eleven.mjs
 ```
 

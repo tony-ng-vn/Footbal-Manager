@@ -24,19 +24,35 @@ export function timingScores(model: Network, x: number[], i: number) {
   return timingPrediction(model, x, i).scores
 }
 
+function timingDecision(model: Network, seen: Observation, i: number) {
+  const { scores, logits } = timingPrediction(model, timingInput(seen), i)
+  return { tick: decisionTicks[i], scores, go: choose(logits) === 0, seen }
+}
+
 export function timingTrial(seed: number, model: Network, runTicks = defenseFor(seed), challenge = false, mirror = false) {
-  const decisions: {tick:number, scores:number[], go:boolean, seen:Observation}[] = []
+  const decisions: ReturnType<typeof timingDecision>[] = []
   let stop: number = decisionTicks.length
   const samples = recordPossession(passStart(seed,mirror,challenge), {
     ...passOptions(0,runTicks),
     shouldStart(seen) {
       const i = decisions.length
-      const { scores, logits } = timingPrediction(model,timingInput(seen),i)
-      const go = choose(logits) === 0
-      decisions.push({ tick: decisionTicks[i], scores, go, seen })
-      if (go) stop = i
-      return go
+      const decision = timingDecision(model, seen, i)
+      decisions.push(decision)
+      if (decision.go) stop = i
+      return decision.go
     },
   })
   return { samples, decisions, runTicks, stop }
+}
+
+// Only go or wait affects the possession. After a different choice the
+// remaining private sightings no longer describe the same play.
+export function rescoreTiming(trial: ReturnType<typeof timingTrial>, model: Network) {
+  const decisions = []
+  for (const { seen, go } of trial.decisions) {
+    const decision = timingDecision(model, seen, decisions.length)
+    if (decision.go !== go) return
+    decisions.push(decision)
+  }
+  return { ...trial, decisions }
 }

@@ -3,11 +3,13 @@
 // stays usable. With `cache`, finished jobs are stored under the ignored
 // artifacts/rl/cache and an interrupted batch resumes where it stopped.
 import { spawn, type ChildProcess } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { claim } from '../../../tools/cache-claim.ts'
 import { localImporters } from '../../../tools/local-imports.ts'
 import type { Job, JobResult } from './jobs.ts'
 import { root } from './spec.ts'
@@ -28,10 +30,19 @@ export function fingerprint(entry = serve) {
   return hash.digest('hex')
 }
 
-const cacheDir = resolve(root, 'artifacts/rl/cache')
-const cachePath = (k: string) => join(cacheDir, k.slice(0, 2), k + '.json')
+function cachePath(key: string, verified: boolean) {
+  const shared = process.env.FM_RL_CACHE_DIR
+  if (shared && !isAbsolute(shared)) throw new Error('FM_RL_CACHE_DIR must be an absolute path')
+  const dir = shared ? join(shared, process.platform + '-' + process.arch) : resolve(root, 'artifacts/rl/cache')
+  return join(dir, verified ? 'verified' : '', key.slice(0, 2), key + '.json')
+}
 
-type Options = { workers?: number, cache?: boolean, progress?: (done: number, total: number) => void }
+// Bind the complete record to its job key, including across trusted worktrees.
+function checksum(path: string, result: JobResult) {
+  return createHash('sha256').update(basename(path)).update(JSON.stringify(result)).digest('hex')
+}
+
+type Options = { workers?: number, cache?: boolean | 'verified', progress?: (done: number, total: number) => void }
 
 export class Pool {
   #children: ChildProcess[] = []
@@ -49,6 +60,14 @@ export class Pool {
 
   // Workers keep their imported modules for the lifetime of this pool.
   #sources = new Map<string, string>()
+
+  sourcesCurrent() {
+    for (const [file, digest] of this.#sources) {
+      if (fingerprint(file) !== digest) return false
+    }
+    return true
+  }
+
   #key(job: Job) {
     const hash = createHash('sha256').update(JSON.stringify(job))
     const modules = [job.home, job.away].flatMap(t => (t.modules ?? []).map(m => m.module))
@@ -78,7 +97,10 @@ export class Pool {
     child.on('exit', code => {
       const waiting = this.#waiting.get(child)
       this.#waiting.delete(child)
-      if (!this.#closed) waiting?.reject(new Error('A simulation worker exited with code ' + code))
+      this.#children = this.#children.filter(c => c !== child)
+      this.#idle = this.#idle.filter(c => c !== child)
+      waiting?.reject(new Error('A simulation worker exited with code ' + code))
+      this.#next()
     })
     this.#children.push(child)
     this.#idle.push(child)
@@ -114,42 +136,83 @@ export class Pool {
     // Lookups for a batch happen before its first match can finish. Share a
     // lookup by the exact disk key, but give callers independent results.
     const pending = new Map<string, Promise<JobResult>>()
+    const verified = cache === 'verified'
+    const cached = (path: string): JobResult | undefined => {
+      try {
+        const entry = JSON.parse(readFileSync(path, 'utf8'))
+        if (verified && entry.checksum !== checksum(path, entry.result)) return
+        const hit = verified ? entry.result : entry
+        if (hit) return { ...hit, ms: 0 }
+      } catch { /* Missing or incomplete cache entry. */ }
+    }
     const load = async (job: Job, path: string) => {
       const result = await this.one(job)
       mkdirSync(dirname(path), { recursive: true })
-      const partial = path + '.' + process.pid + '.tmp'
-      writeFileSync(partial, JSON.stringify(result))
+      const partial = path + '.' + randomUUID() + '.tmp'
+      writeFileSync(partial, JSON.stringify(verified ? { checksum: checksum(path, result), result } : result))
       renameSync(partial, path)
       return result
     }
+    const shared = cache && !!process.env.FM_RL_CACHE_DIR && process.platform !== 'win32'
+    const share = async (job: Job, path: string) => {
+      let pause = 10
+      while (!this.#closed) {
+        const release = claim(path)
+        if (release) {
+          try {
+            // A previous owner can finish between the read and the claim.
+            return cached(path) ?? await load(job, path)
+          } finally { release() }
+        }
+        await delay(pause)
+        const hit = cached(path)
+        if (hit) return hit
+        pause = Math.min(250, pause * 2)
+      }
+      throw new Error('Simulation pool is closed')
+    }
     const resolveJob = (job: Job) => {
       if (!cache || job.frames) return this.one(job)
-      const path = cachePath(this.#key(job))
+      const path = cachePath(this.#key(job), verified)
       const running = pending.get(path)
       // Only the request that ran the simulation pays its CPU cost.
       if (running) return running.then(result => structuredClone({ ...result, ms: 0 }))
-      try {
-        const hit = JSON.parse(readFileSync(path, 'utf8')) as JobResult
-        if (hit) {
-          const result = { ...hit, ms: 0 }
-          pending.set(path, Promise.resolve(result))
-          return result
-        }
-      } catch { /* Missing or incomplete cache entry. */ }
-      const work = load(job, path)
+      const hit = cached(path)
+      const work = hit ? Promise.resolve(hit) : shared ? share(job, path) : load(job, path)
       pending.set(path, work)
       return work
     }
     let done = 0
-    return Promise.all(jobs.map(async job => {
+    const run = async (job: Job) => {
       const result = await resolveJob(job)
       progress?.(++done, jobs.length)
       return result
-    }))
+    }
+    if (!shared) return Promise.all(jobs.map(run))
+
+    // Claim only jobs we have capacity to run, never a whole ladder in advance.
+    const results: JobResult[] = []
+    let next = 0
+    const worker = async () => {
+      while (next < jobs.length) {
+        const i = next++
+        results[i] = await run(jobs[i])
+      }
+    }
+    try {
+      await Promise.all(Array.from({ length: Math.min(this.workers, jobs.length) }, worker))
+      return results
+    } finally { next = jobs.length }
   }
 
   close() {
     this.#closed = true
+    const error = new Error('Simulation pool is closed')
+    for (const item of this.#waiting.values()) item.reject(error)
+    this.#waiting.clear()
+    for (const item of this.#queue.slice(this.#head)) item.reject(error)
+    this.#queue = []
+    this.#head = 0
     for (const child of this.#children) { child.stdin!.end(); child.kill() }
   }
 }

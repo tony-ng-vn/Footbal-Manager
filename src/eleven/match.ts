@@ -1,51 +1,54 @@
 import { TICK_HZ } from '../types.ts'
-import { stream, type MatchState, type ReadTurn, type Sample } from '../small-match/engine.ts'
+import { streamWithRoles, type MatchState, type ReadTurn, type Sample } from '../small-match/engine.ts'
 import { attacks } from '../small-match/rules/boundary.ts'
 import { offsideBounds } from '../small-match/rules/offside.ts'
-import { arrival, danger, passSwing, passTime } from '../small-match/perception/reach.ts'
-import { motor } from '../small-match/movement.ts'
-import { approachTime, distance, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
+import { arrival, danger, gradedPassSwing, passTime } from '../small-match/perception/reach.ts'
+import { approachTime, distance, outfield, resolvePhysical, type Physical, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
 import { lineDrop, makeCoach, possession, intensity, type Adjustment, type CoachView, type Plan } from './coaching.ts'
 import { formation, regulation, type Ground } from './formation.ts'
-import { squadBrain, type Ability, type Observe, type Tune } from './decisions.ts'
+import { periodDefaults, squadPolicy, type Ability, type Observe, type Tune } from './decisions.ts'
 
 export type Side = {
   name: string, short: string, starter: number, plan: Plan
-  roster: (Ability & { number: number, name: string })[]
+  roster: (Ability & { number: number, name: string, physical?: Partial<Physical> })[]
 }
 export type Fixture = {
   seed: number, pitch: Ground, halfSeconds: number, offside: boolean, opening: Team, homeDirection: Direction, teams: [Side, Side]
 }
 export type Command = Adjustment & { team: Team }
-// At the change of ends there are two poses at one instant, but only one
-// active decision. Keep the old physical endpoint for sub-tick playback.
+// Both halves share one tick. Playback also needs the pose just before the cut.
 export type HalfEnd = Pick<MatchFrame, 'players' | 'boots' | 'ball' | 'score'>
 export type MatchSample = Sample & { period: 1 | 2, changes: Command[], halfEnd?: HalfEnd }
 
-// Fictional players. Peripheral is a cosine offset in the view cone, lead a
-// multiplier of the observed run extrapolation. Both affect options, not luck.
-function side(name: string, short: string, template: Plan, profiles: [number, number][]): Side {
+// Peripheral offsets the view cosine. Lead scales the projected run time.
+function side(seed: number, name: string, short: string, template: Plan, profiles: [number, number][]): Side {
   const plan = structuredClone(template)
-  const roster = plan.roles.map(({ number, name }, i) =>
-    ({ number, name, peripheral: profiles[i][0], lead: profiles[i][1] }))
+  // Rotate the three synthetic shooting profiles across reference fixtures.
+  // Custom squads supply the player's own limit directly on the roster.
+  const shots = [16, 19, 21]
+  const roster = plan.roles.map(({ number, name, duty }, i) => {
+    const player = { number, name, peripheral: profiles[i][0], lead: profiles[i][1] }
+    if (duty === 'keeper') return player
+    const shotSpeed = shots[((seed + number) % shots.length + shots.length) % shots.length]
+    return { ...player, physical: { shotSpeed } }
+  })
   return { name, short, plan, roster, starter: 9 }
 }
 
 export function reference(seed = 20261220): Fixture {
   return { seed, pitch: regulation, offside: true, halfSeconds: 45 * 60, opening: seed & 1 ? 1 : 0, homeDirection: 1, teams: [
-    side('Manchester City', 'MCI', possession, [
+    side(seed, 'Manchester City', 'MCI', possession, [
       [-.08,1], [.02,.95], [-.02,1], [-.1,1.04], [.04,.94], [-.12,1.11],
       [.04,1.14], [-.06,1.15], [.07,.92], [-.09,1.13], [.01,1.06],
     ]),
-    side('Liverpool', 'LIV', intensity, [
+    side(seed, 'Liverpool', 'LIV', intensity, [
       [-.07,1], [-.1,1.15], [-.05,1.12], [.02,.95], [-.06,1.04], [-.11,1.01],
       [.05,1.17], [.03,1.1], [-.07,1.04], [-.04,1.07], [.04,1.14],
     ]),
   ] }
 }
 
-// A sideline sample contains counts and territory, never an intention or
-// another observer's memory. Estimate possession from proximity to the ball.
+// Coaches estimate possession from positions alone.
 export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, team: Team, sign: Direction,
   pitch: Ground, offside: boolean): CoachView {
   const ball = state.ball.position
@@ -65,13 +68,10 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
   }
   let behind = 0
   if (carrier && carrier.team !== team) {
-    // Assess the next pass only. This is a touchline estimate, never
-    // the referee's decision on a pass that has already been played.
     const players = state.players
     const direction = sign === 1 ? -1 : 1
     const { line, limit } = offsideBounds({ players, player: carrier, direction, ball })
     const depth = line + lineDrop
-    // A deeper line cannot deny space that is already beyond the pitch.
     if (depth < pitch.length / 2) {
       const defenders = players.filter(p => p.team === team).map(p => ({ ...p, age: 0 }))
       const pressed = defenders.some(p => arrival(p, ball) <= approachTime)
@@ -81,11 +81,10 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
         if (offside && p !== carrier && position > limit) continue
         if (position > line) { behind++; continue }
         if (pressed || p === carrier || direction * p.vx <= 0) continue
-        // Could this run beat us to the space a drop would protect?
-        // Compare a normal ground pass with the same races players use.
+        // Test whether the run could beat a normal pass into the space a drop protects.
         const target = { x: direction * depth, y: p.y }
         const length = distance(ball, target)
-        const swing = passSwing(length)
+        const swing = gradedPassSwing(length)
         if (arrival(p, target) <= passTime(length, swing) &&
             danger(defenders, ball, target, 7, swing) < .5) behind++
       }
@@ -115,17 +114,22 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
       { roles: teams[0].plan.roles, starter: teams[0].starter },
       { roles: teams[1].plan.roles, starter: teams[1].starter },
     ], home, opening, second ? cut : 0, tail?.frame.score)
+    for (const p of period.players) {
+      const body = abilities[p.team].get(p.number)?.physical
+      if (!p.keeper) p.physical = body ? resolvePhysical({ ...outfield, ...body }) : outfield
+      else if (body) p.physical = resolvePhysical(body)
+    }
     period.offside = fixture.offside
     period.endTick = part * cut
     const report = options.observe
     const observe: Observe | undefined = !second && report
       ? (view, intent) => { if (view.tick < cut) report(view, intent) } : report
-    const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside,
-      options.tune?.[team])
-    for (const sample of stream({ seed, period, seconds: duration, motor, brains: [brain(0), brain(1)] }, {
+    const defaults = periodDefaults(pitch)
+    const policy = (team: Team) => squadPolicy(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside,
+      options.tune?.[team], defaults)
+    for (const sample of streamWithRoles({ seed, period, seconds: duration, policies: [policy(0), policy(1)],
       turn: options.turn,
-      before(state) {
-        if (state.tick % TICK_HZ !== 0 || state.pending || state.restart) return
+      coach(state) {
         for (const team of [0, 1] as const) {
           const change = coaches[team].observe(sideline(state, team, attacks(team, home), pitch, fixture.offside))
           if (change) changes.push({ team, ...change })
@@ -133,8 +137,6 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
       }
     })) {
       if (!second && sample.frame.tick === cut) {
-        // Preserve the last substep of the half. The break is a cut, never
-        // a 50 ms sprint to the opposite goal. Keep a single clock sample.
         tail = sample
         break
       }

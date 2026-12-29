@@ -1,6 +1,7 @@
 // No Three.js or DOM dependency. The fixed-step controller reads only the boot
 // samples and cadence. Rendering consumes the associated local rotations.
 import { actionWidth, motionHeader, unpackMotion } from './motion-data.ts'
+import { download, temporaryGateway } from './download.ts'
 export { footWidth } from './motion-data.ts'
 
 export const actions = ['Idle','Walk','Jog','Sprint','SideLeft','SideRight','Kick'] as const
@@ -31,12 +32,25 @@ export function parseMovements(buffer: ArrayBuffer): Movements {
   return { bones, width, tracks }
 }
 
+class TemporaryGatewayError extends Error {}
+
 export async function loadMotion(name: 'actions' | 'recordings', error: string) {
-  const suffix = import.meta.env?.MOTION_SUFFIX
-  const response = await fetch('/motion/' + name + (suffix ?? '.bin'))
-  if (!response.ok) throw new Error(error)
-  const buffer = await response.arrayBuffer()
-  return suffix ? unpackMotion(new Uint8Array(buffer)) : buffer
+  const asset = import.meta.env?.MOTION_ASSETS?.[name]
+  const url = '/motion/' + name + (asset?.suffix ?? '.bin')
+  function read(response: Response) {
+    if (temporaryGateway(response)) {
+      throw new TemporaryGatewayError(error)
+    }
+    if (!response.ok) throw new Error(error)
+    return response.arrayBuffer()
+  }
+  // Gateway failures and broken transfers share one retry. Bypass a failed
+  // preload and keep decoding outside the retry so invalid files are final.
+  const buffer = await download(url, read).catch(cause => {
+    if (!(cause instanceof TypeError || cause instanceof TemporaryGatewayError)) throw cause
+    return download(url, read, { retry: true })
+  })
+  return asset ? unpackMotion(new Uint8Array(buffer), asset.checksum) : buffer
 }
 
 export async function loadMovements() {

@@ -178,7 +178,7 @@ class Admission(unittest.TestCase):
 
     def test_only_one_request_per_class_contends_for_the_real_slot(self):
         folder = Path(self.env["HOME"]) / ".cache" / "football-match-lab"
-        for lane in ("check", "compute"):
+        for lane in ("check", "compute", "batch"):
             owner = self.holder("--lane", lane)
             command = [sys.executable, self.script, "--lane", lane, "--short", "--", "true"]
             with subprocess.Popen(command, cwd=self.b, env=self.env, stderr=subprocess.PIPE, text=True) as quick:
@@ -194,7 +194,7 @@ class Admission(unittest.TestCase):
         self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
 
     def test_short_and_normal_use_the_same_slot_and_deadline(self):
-        for lane in ("compute", "check"):
+        for lane in ("compute", "check", "batch"):
             with self.subTest(lane=lane):
                 owner = self.holder("--lane", lane)
                 for limit in ("0", ".05"):

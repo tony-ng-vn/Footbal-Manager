@@ -1,11 +1,10 @@
 import { frameImpulse } from './frame.ts'
 import { impact, passive, powered } from '../../physics/strike.ts'
-import { RADIUS, type Ball, type Vec } from '../../physics/types.ts'
+import { add, RADIUS, type Ball, type Vec } from '../../physics/types.ts'
 
 export type Constraint = { index: number, strike: boolean, foot: Vec, normal: Vec }
 export { passive }
 const zero = { x: 0, y: 0, z: 0 }
-const add = (a: Vec, b: Vec, s = 1): Vec => ({ x: a.x + s*b.x, y: a.y + s*b.y, z: a.z + s*b.z })
 const size = (v: Vec) => Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z))
 
 type Response = { c?: Constraint, normal: Vec, v: Vec, w: Vec }

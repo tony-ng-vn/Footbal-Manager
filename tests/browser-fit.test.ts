@@ -4,6 +4,7 @@ import initial from '../research/intelligence/checkpoints/untrained.json' with {
 import { fit } from '../src/browser-fit.ts'
 
 test('the untrained replay precedes training samples and the first optimizer step', () => {
+  const original = structuredClone(initial)
   const steps:number[] = []
   const run = fit(u=>steps.push(u.step))
   function sample(count:number) {
@@ -23,5 +24,6 @@ test('the untrained replay precedes training samples and the first optimizer ste
   assert.ok(trained && trained!=='ready')
   assert.equal(trained.epoch,1)
   assert.deepEqual(steps,[1,2,3,4,5,6,7,8])
-  assert.deepEqual(opening.weights,initial)
+  assert.deepEqual(initial,original)
+  assert.deepEqual(opening.weights,original)
 })

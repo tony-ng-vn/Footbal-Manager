@@ -1,6 +1,6 @@
 import { advance } from './motion.ts'
 import { strike } from './strike.ts'
-import { copyBall, DT, stationary, type Ball, type Environment, type Swing, type Vec } from './types.ts'
+import { copyBall, DT, magnitude, stationary, type Ball, type Environment, type Swing } from './types.ts'
 
 export const presets = {
   'Ground pass': { speed: 9, azimuth: 0, elevation: 0, side: 0, height: 0 },
@@ -9,9 +9,7 @@ export const presets = {
   'Bending': { speed: 23, azimuth: 26, elevation: 10, side: .05, height: -.03 },
 } satisfies Record<string, Swing>
 
-export function magnitude(v: Vec) {
-  return Math.hypot(v.x, v.y, v.z)
-}
+export { magnitude }
 
 export interface Shot {
   frames: Ball[]

@@ -89,10 +89,38 @@ def evaluate(model, valid, epoch, *, labels=None):
                 stops=chosen.tolist(), weights=export(model))
 
 
+def compact(data):
+    return json.dumps(data, allow_nan=False, separators=(",", ":"))
+
+
 def publish(path, data):
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, allow_nan=False, separators=(",", ":")) + "\n")
+    tmp.write_text(compact(data) + "\n")
     tmp.replace(path)
+
+
+class StepWriter:
+    """Keep the open JSON array in memory. Only complete files become visible."""
+
+    def __init__(self, path, run_id):
+        self.path = path
+        self.prefix = bytearray('{"id":' + compact(run_id) + ',"snapshots":[', "ascii")
+        self.count = 0
+
+    def publish(self, history, *, tmp=None):
+        # The first announcement includes all snapshots restored from state.pt.
+        while self.count < len(history):
+            encoded = compact(history[self.count]).encode("ascii")
+            if self.count:
+                self.prefix.extend(b",")
+            self.prefix.extend(encoded)
+            self.count += 1
+        if tmp is None:
+            tmp = self.path.with_suffix(".tmp")
+        with tmp.open("wb") as stream:
+            stream.write(self.prefix)
+            stream.write(b"]}\n")
+        tmp.replace(self.path)
 
 
 def fit(args, progress=None):
@@ -130,10 +158,16 @@ def fit(args, progress=None):
 
     history = state["snapshots"]
     run_id = state["id"]
+    steps = args.out / "steps.json"
+    # A callback can retain and mutate earlier snapshots. Only cache private history.
+    writer = StepWriter(steps, run_id) if progress is None else None
 
     def announce():
         epoch = history[-1]["epoch"]
-        publish(args.out / "steps.json", dict(id=run_id, snapshots=history))
+        if writer is None:
+            publish(steps, dict(id=run_id, snapshots=history))
+        else:
+            writer.publish(history)
         if progress:
             progress(history[-1])
         if args.live:

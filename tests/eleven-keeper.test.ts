@@ -30,12 +30,13 @@ function home(sign: Direction, mirror = false) {
 }
 
 // The first player supplies the previous touch. Both sides decide from tick zero.
-function play(sign: Direction, ball: Ball, seconds: number, outletY?: number) {
+function play(sign: Direction, ball: Ball, seconds: number, outletY?: number, backPass = false) {
   const mirror = outletY !== undefined && outletY * sign < 0
   const players = [runner(-15.5 * sign, (mirror ? -12 : 12) * sign, sign > 0 ? Math.PI : 0, 0, 1, 9), keeper(sign)]
   if (outletY !== undefined) players.push(runner(-31.5 * sign, outletY, sign > 0 ? 0 : Math.PI, 0, 0, 4))
   const { options, from } = drill({ players, ball, seconds, command() { throw Error('Expected autonomous decisions') } })
   const { brain, trace } = home(sign, mirror)
+  if (backPass) from.last = { ...from.last!, kind: 'strike', player: players[2].id, team: 0 }
   options.period = { players, pitch, homeDirection: sign, circle: pitch.circle, opening: 1,
     startTick: 0, score: [0, 0], offside: true }
   options.brains = [brain, squadBrain(1, sign, pitch, orient(intensity, mirror), new Map())]
@@ -72,18 +73,27 @@ test('only a physical block alters the path of a shot inside the posts', () => {
   }
 })
 
-test('after a block the keeper can strike a pass towards the visible outlet on either flank', () => {
+for (const backPass of [false, true]) test(backPass
+  ? 'a keeper can use the feet to play a back-pass to either flank'
+  : 'a keeper catches and throws to a visible outlet on either flank', () => {
   for (const sign of ends) for (const flank of ends) {
-    // Allow a settling touch before distribution. The outlet must still come from a real strike.
-    const { events, trace, frames } = play(sign, rolling(-44.5 * sign, 0, -6 * sign), 2.5, 7 * flank)
+    // Use the wider original outlet for catches and a shorter lane for a return by foot.
+    const { events, trace, frames } = play(sign, rolling(-44.5 * sign, 0, -6 * sign), 2.5, (backPass ? 4 : 7) * flank, backPass)
     const id = trace[0].view.self.id
     const touch = events.find(e => e.player === id && e.kind === 'touch')
-    const pass = events.find(e => e.player === id && e.kind === 'strike' && e.action === 'pass')
+    const pass = events.find(e => e.player === id && e.action === 'pass' &&
+      (backPass ? e.kind === 'strike' : e.handling === 'throw'))
     assert(touch)
+    if (backPass) assert(!events.some(e => e.handling))
+    else {
+      assert.equal(touch.handling, 'catch')
+      assert.equal(events[1].kind, 'control')
+      assert.equal(events[1].time, touch.time)
+    }
     const after = trace.find(({ view }) => view.tick / TICK_HZ > touch.time)!.view
     assert.equal(after.ball?.vx, 0, 'discard the incoming velocity at the block')
     assert(frames.every(frame => frame.players[2].y * flank > 0), 'the outlet stays on the offered flank')
-    assert(pass && touch.time < pass.time, 'a real contact precedes the outlet strike')
+    assert(pass && touch.time < pass.time, 'a real contact precedes distribution')
     const choice = trace.find(({ view, intent }) => view.tick / TICK_HZ > touch.time && intent.action === 'pass')
     assert(choice?.intent.aim && choice.view.tick / TICK_HZ <= pass.time)
     assert(choice.intent.aim.y * flank > 0)
@@ -117,5 +127,91 @@ test('screened paths give the same decision through stale and missing sightings 
     assert.equal(left.at(-1)!.view.ball?.age, 0)
     assert.equal(right.at(-1)!.view.ball?.age, 0)
     assert.notDeepEqual(left.at(-1)!.intent.target, right.at(-1)!.intent.target)
+  }
+})
+
+test('a keeper waits for the measured flight before moving the hands', () => {
+  const { trace } = play(1, rolling(-44.5, 0, -15), 1)
+  const first = trace.find(({ intent }) => intent.reach)
+  assert(first)
+  assert.equal(first.view.tick / TICK_HZ, .2)
+  assert.equal(first.intent.reach!.tick, 1)
+})
+
+test('a protected catch survives pressure until a lane opens or the holding window closes', () => {
+  for (const opens of [true, false]) {
+    const players = [keeper(1), runner(-36, 0, 0, 0, 0, 4), runner(-43, 0, Math.PI, 0, 1, 9)]
+    const { from, options } = drill({ players, ball: rolling(-50.15, 0), seconds: 8.1,
+      command(p, seconds) {
+        const clear = opens && seconds >= 1
+        return { action: 'press', swing: 12, facing: Math.PI,
+          target: { x: -50.1, y: clear ? 10 : 0 }, reason: 'Challenge the keeper.' }
+      } })
+    from.ball.position.z = .95
+    from.held = { index: 0, since: 0 }
+    from.control = players[0].id
+    options.period = { players, pitch, homeDirection: 1, circle: pitch.circle, opening: 0,
+      startTick: 0, score: [0, 0], offside: true }
+    // Keep the outlet stationary so only the opponent can open the lane.
+    options.brains[0] = () => {
+      const decide = home(1).brain()
+      return sight => sight.self.keeper ? decide(sight) : {
+        action: 'hold', swing: 0, facing: 0, target: { x: -36, y: 0 }, reason: 'Wait in the lane.'
+      }
+    }
+    const { events, frames } = simulate(options, { from })
+    const first = events[0]
+    assert.equal(first.handling, 'throw')
+    assert.equal(first.player, players[0].id)
+    assert(first.time > 1 && first.time <= 8)
+    assert(opens ? first.time < 7 : first.time > 7.9)
+    assert(frames.filter(f => f.tick / TICK_HZ < first.time).every(f => f.control === players[0].id))
+  }
+})
+
+test('a close elevated ball can hit the chest before a dive is possible', () => {
+  for (const sign of ends) {
+    const ball = rolling(-47.5 * sign, 0, -25 * sign)
+    ball.position.z = 1
+    const hit = play(sign, ball, .3).events[0]
+    assert.equal(hit.handling, 'torso')
+    assert(hit.time < .2)
+    ball.position.y = 1
+    assert.equal(play(sign, ball, .3).events[0].kind, 'goal')
+  }
+})
+
+test('a central parry keeps the square block at both ends', () => {
+  for (const sign of ends) {
+    const ball = rolling(-42.5 * sign, 0, -20 * sign)
+    ball.spin.y = 0 // Newly struck from 10 m, still skidding at contact.
+    const { events, frames } = play(sign, ball, 1.5)
+    const hit = events[0]
+    assert.equal(hit.handling, 'parry')
+    const after = frames[Math.ceil(hit.time * TICK_HZ)].ball
+    assert(sign * (after.x - hit.position.x) > 0)
+    assert.equal(after.y, 0)
+    assert(!events.some(e => e.kind === 'goal'))
+  }
+})
+
+test('a reachable parry can stay in play wide of the posts', () => {
+  for (const sign of ends) for (const flank of ends) {
+    const { events, frames } = play(sign, rolling(-36.5 * sign, flank, -25 * sign), 1.5)
+    assert.equal(events[0].handling, 'parry')
+    assert.equal(events.length, 1)
+    const ball = frames.at(-1)!.ball
+    assert(ball.y * flank > pitch.goalWidth / 2)
+    assert(Math.abs(ball.x) < pitch.length / 2)
+  }
+})
+
+test('a stretched parry can turn a shot past the near post on either side', () => {
+  for (const sign of ends) for (const flank of ends) {
+    const { events } = play(sign, rolling(-36.5 * sign, 2.2 * flank, -25 * sign), 1.5)
+    assert.equal(events[0].handling, 'parry')
+    assert.equal(events[1].kind, 'out')
+    assert(events[1].position.y * flank > pitch.goalWidth / 2)
+    assert.equal(events[2].restart, 'corner')
   }
 })

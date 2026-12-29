@@ -34,11 +34,27 @@ Extending a pilot or shifting its start reuses overlapping openings, including p
 The runner simulates only the missing openings and returns rows in seed order.
 Each opening retains its own kick count since a late attempt can end before a kick.
 
-The cache lives under `artifacts/stopping/cache/` and stays out of Git.
+The runner looks in `artifacts/stopping/cache/` first.
+On a miss in a regular, user-owned Git checkout on macOS or Linux, it also checks
+`football-pass-blocks/` in the common Git directory shared by linked worktrees.
+It verifies the checksum, seed order, defender responses and row structure before copying a block into the local cache.
+Only newly simulated blocks are published to the shared directory.
+Datasets, checkpoints and evaluation reports stay local.
+`--refresh` skips both reads and republishes the requested blocks.
+Concurrent cold runs can both simulate a miss. Each publishes complete blocks by atomic rename.
+
+Use automatic sharing only when you trust all linked worktrees on this host.
+The checksum detects damage but cannot authenticate a writer.
+Set `FM_PASS_LOCAL_ONLY=1` to disable both shared reads and writes.
+Use that setting for network storage, shared machines with untrusted writers or an isolated run.
+Archives, scratch working directories such as the regression benchmark, custom Node flags and Git directory overrides use local blocks only.
+If shared storage is unavailable the runner can continue locally.
+To reclaim shared space, remove only the `football-pass-blocks/` subdirectory while collectors are idle.
+
 Use `physicsFingerprint()` to identify the sources of the physical trials and labels across hosts.
-Include any new simulation dependency in that function.
-The stricter `simulationFingerprint()` cache key also includes the batch runner, Node version, platform and architecture.
-Changing the simulator or cache format requires a fresh collection.
+The stricter `simulationFingerprint()` cache key also includes the running and contact model, the batch runner, Node and V8 versions, platform and architecture.
+Keep the source list current when adding simulation dependencies.
+Changing the simulator or batch runner requires a fresh collection, including the first run after this update.
 
 For offline comparisons, `compareApproaches(start, options, ticks)` in [possession.ts](../src/possession.ts) accepts increasing approach ticks.
 For example, `compareApproaches(passStart(seed), passOptions(0, runTicks), [0, 7])` compares immediate and 350 ms starts.

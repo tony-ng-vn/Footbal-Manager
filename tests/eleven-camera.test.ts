@@ -1,14 +1,44 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Vector3 } from 'three'
+import { DirectionalLight, Frustum, Matrix4, Sphere, Vector3 } from 'three'
 import { cameraTrack } from '../src/eleven-view/camera.ts'
-import { goalTrack } from '../src/eleven-view/presentation.ts'
+import { goalTrack, playerVisibility } from '../src/eleven-view/presentation.ts'
 import { regulation } from '../src/eleven/formation.ts'
 import type { Frame } from '../src/types.ts'
 
 function still(x: number, y: number, length = 20): Frame[] {
   return Array.from({ length }, (_, tick) => ({ tick, players: [], ball: { x, y, z: 0 } }))
 }
+
+test('Touchline keeps a runner until both the rig and its shadow leave the shot', () => {
+  const rig = new Sphere(new Vector3(0, .94, 0), 1.48)
+  for (const side of [-1, 1]) {
+    const sun = new DirectionalLight()
+    sun.position.set(2 * side, 1, -1)
+    const visibility = playerVisibility(sun)
+    let shadowOnly = false
+    for (const aspect of [1 / 6, 390 / 844, 1.6, 6]) {
+      const camera = cameraTrack(still(0, 0), regulation, aspect, 'Touchline', 1)(0)
+      const keep = visibility(camera)
+      assert(keep)
+      const view = new Frustum().setFromProjectionMatrix(
+        new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+      let skipped = false
+      for (let x = -40; x <= 40; x += .25) {
+        const body = view.intersectsSphere(rig.clone().translate(new Vector3(x, 0, 0)))
+        // Trace a ray from head height to the turf independently of the culling bound.
+        const shadow = new Vector3(x, 1.7, 0).addScaledVector(sun.position, -1.7 / sun.position.y)
+        const shadowInView = view.containsPoint(shadow)
+        const retained = keep({ x, y: 0 }, rig)
+        if (body || shadowInView) assert(retained, `lost runner or shadow at x=${x}, aspect=${aspect}, sun side=${side}`)
+        shadowOnly ||= shadowInView && !body
+        skipped ||= !retained
+      }
+      assert(skipped, 'The runner must also cross completely out of view')
+    }
+    assert(shadowOnly, 'Exercise an off-camera rig with a shadow still in view')
+  }
+})
 
 test('behind goal follows the last attacking third through midfield and after a reverse seek', () => {
   const path = [0, -21, -.5, .5, -1, 24, 20, 1, -2, -25]

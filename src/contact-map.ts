@@ -1,20 +1,57 @@
 import { RADIUS, type Swing } from './physics/types.ts'
 
+export function createContactMap(canvas: HTMLCanvasElement, current: () => Swing) {
+  // Sliders mutate the same swing and presets replace it. Keep only the values we painted.
+  let painted: { side: number, height: number, w: number, h: number, dpr: number } | undefined
+
+  function draw() {
+    const { side, height } = current()
+    const { clientWidth: w, clientHeight: h } = canvas
+    const dpr = window.devicePixelRatio || 1
+    const ctx = canvas.getContext('2d')
+    const available = ctx && w && h && !ctx.isContextLost?.()
+    if (available && painted && painted.side === side && painted.height === height &&
+        painted.w === w && painted.h === h && painted.dpr === dpr && !resets.takeRecords().length) return
+
+    painted = undefined
+    const miss = Math.hypot(side, height) >= RADIUS
+    canvas.setAttribute('aria-label', `Swing offset in centimetres, right ${+(side * 100).toFixed(1)}, up ${+(height * 100).toFixed(1)}. ${miss ? 'Miss' : 'On ball'}.`)
+    if (!available) return
+
+    canvas.width = Math.round(w * dpr)
+    canvas.height = Math.round(h * dpr)
+    resets.takeRecords() // Ignore our own dimension writes.
+    paint(ctx, w, h, side, height, miss)
+    painted = { side, height, w, h, dpr }
+  }
+
+  function repaint() {
+    painted = undefined
+    draw()
+  }
+  // Even assigning the same width clears the bitmap without a layout resize.
+  const resets = new MutationObserver(repaint)
+  resets.observe(canvas, { attributeFilter: ['width', 'height'] })
+  canvas.addEventListener('contextlost', () => { painted = undefined })
+  canvas.addEventListener('contextrestored', repaint)
+  new ResizeObserver(draw).observe(canvas)
+  function watchDensity() {
+    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => {
+      watchDensity()
+      draw()
+    }, { once: true })
+  }
+  watchDensity()
+  return draw
+}
+
 /** Orthographic projection looking along the swing. Screen Y points down. */
-export function drawContact(canvas: HTMLCanvasElement, swing: Swing): void {
-  const { clientWidth: w, clientHeight: h } = canvas
-  const ctx = canvas.getContext('2d')
-  if (!ctx || !w || !h) return
-  const dpr = window.devicePixelRatio || 1
-  canvas.width = Math.round(w * dpr)
-  canvas.height = Math.round(h * dpr)
-  ctx.scale(canvas.width / w, canvas.height / h)
+function paint(ctx: CanvasRenderingContext2D, w: number, h: number, side: number, height: number, miss: boolean) {
+  ctx.scale(ctx.canvas.width / w, ctx.canvas.height / h)
   ctx.translate(w / 2, h / 2)
 
   const scale = Math.min(w, h) / .28 // 12 cm each way, plus space for the reticle
   const r = RADIUS * scale
-  const miss = Math.hypot(swing.side, swing.height) >= RADIUS
-  canvas.setAttribute('aria-label', `Swing offset in centimetres, right ${+(swing.side * 100).toFixed(1)}, up ${+(swing.height * 100).toFixed(1)}. ${miss ? 'Miss' : 'On ball'}.`)
 
   // Draw panels in units of ball radius, then shade the entire sphere.
   ctx.save()
@@ -75,7 +112,7 @@ export function drawContact(canvas: HTMLCanvasElement, swing: Swing): void {
     ctx.fillText('+11 cm', r + 14, 0)
   }
 
-  ctx.translate(swing.side * scale, -swing.height * scale)
+  ctx.translate(side * scale, -height * scale)
   ctx.beginPath()
   ctx.arc(0, 0, 5, 0, 2 * Math.PI)
   ctx.fillStyle = miss ? '#ff5757' : '#c8fa64'

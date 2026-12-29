@@ -7,7 +7,9 @@ import type { Belief, Boot, Intent } from '../small-match/model.ts'
 import { contacts, leftFooted, type Impacts, type MatchPose } from './contacts.ts'
 import { Animator, makeClips } from './animation.ts'
 import { gait, initialWorld, sampleBoots, wrap } from './controller.ts'
-import { ready } from './detail.ts'
+import { loadAthlete } from './athlete.ts'
+import { performances } from './techniques.ts'
+import { optionalSimplifier } from './detail.ts'
 import { Wardrobe, kits, type Colours, type Look } from './footballer.ts'
 import { actions, loadMovements, type Movements } from './movement.ts'
 
@@ -28,7 +30,8 @@ function strip(m: Movements, frames: Observation[], slot: number, loop: boolean)
   const state = initialWorld(m).player
   let phase = player.number*.382, brace = 0, stance = 0, spread = 0
   const dt = 1/TICK_HZ
-  const keys = frames.map((frame,i)=>{
+  function build(i: number) {
+    const frame = frames[i]
     const p = frame.players[slot]
     const intent = frame.intents?.[slot]
     const eyes = frame.beliefs?.[slot]
@@ -64,8 +67,18 @@ function strip(m: Movements, frames: Observation[], slot: number, loop: boolean)
       brace,stance,spread,gaze:belief?.gaze,seen}
     phase += cycles
     return key
-  })
-  return {keys,total:phase-keys[0].phase}
+  }
+
+  // Gait depends on every preceding observation, even while off camera.
+  // Extend the track in order and keep earlier keys for reverse seeks.
+  const keys: ReturnType<typeof build>[] = []
+  function at(index: number) {
+    while (keys.length<=index) keys.push(build(keys.length))
+    return keys[index]
+  }
+  // A looping preview needs the full stride advance at each wrap.
+  if (loop) at(frames.length-1)
+  return {at,length:frames.length,total:loop ? phase-keys[0].phase : 0}
 }
 
 type TeamKit = { outfield: Colours, keeper: Colours }
@@ -93,16 +106,25 @@ function look(p: Player, colours?: MatchKits): Look {
 }
 
 export async function matchPlayers(colours?: MatchKits) {
-  const [motion] = await Promise.all([loadMovements(),ready])
+  const [motion,athlete] = await Promise.all([loadMovements(),loadAthlete().catch(error=>{
+    console.warn('Using the procedural footballer',error)
+    return undefined
+  })])
   const clips = makeClips(motion)
   const mirrored = leftFooted(motion)
   const [leftKick] = makeClips(mirrored,['Kick'])
-  const wardrobe = new Wardrobe()
+  const wardrobe = new Wardrobe(athlete?.geometry,athlete?.levels)
+  if (!athlete?.levels) {
+    // Do not let a stalled optional import hold up a match on the fallback model.
+    wardrobe.reduce = await optionalSimplifier(1500)
+  }
+  const library = athlete?.library
   const group = new Group()
   let firstTick = 0
   const eye = new Vector3()
   const pool = new Map<string,Animator>()
-  const players = new Map<string,{actor:Animator,track:ReturnType<typeof strip>,state:MatchPose,hair:Look['hair'],reach?:ReturnType<typeof contacts>}>()
+  const players = new Map<string,{actor:Animator,track:ReturnType<typeof strip>,state:MatchPose,hair:Look['hair'],
+    perform?:ReturnType<typeof performances>,reach?:ReturnType<typeof contacts>}>()
 
   function prepare(frames: Frame[], loop: boolean, impacts?: Impacts) {
     group.clear()
@@ -110,19 +132,28 @@ export async function matchPlayers(colours?: MatchKits) {
     players.clear()
     for (const [slot,p] of frames[0].players.entries()) {
       const appearance = look(p,colours)
+      // Keep tactical assembly off the first frame that zooms out during play.
       if (!pool.has(p.id)) pool.set(p.id,new Animator(wardrobe.player(appearance,'tactical'),clips,leftKick))
       const actor = pool.get(p.id)!
       wardrobe.dress(actor.mesh,appearance,'tactical')
       group.add(actor.mesh)
       const reach = impacts && contacts(p.id,frames,impacts)
-      players.set(p.id,{actor,hair:appearance.hair,track:strip(motion,frames,slot,loop),state:initialWorld(motion).player,reach})
+      // Ask the same presentation sampler which side is actually reaching.
+      // A missing boot or rejected observation must not trigger a gesture.
+      const perform = library && impacts && reach && performances(library,p.id,frames,impacts.events,(time,player)=>{
+        const sample: MatchPose = initialWorld(motion).player
+        Object.assign(sample,{x:player.x,y:player.y,facing:player.facing})
+        reach(time,sample,motion,mirrored)
+        return sample.contact?.foot
+      })
+      players.set(p.id,{actor,perform,hair:appearance.hair,track:strip(motion,frames,slot,loop),state:initialWorld(motion).player,reach})
     }
   }
 
   function update(frame: Frame & {boots?: Boot[]}, camera: Camera, height: number, fullDetail = false,
     inView?: (p: Player, bounds: Sphere) => boolean) {
     for (const [i,p] of frame.players.entries()) {
-      const {actor,track,state,hair,reach} = players.get(p.id)!
+      const {actor,track,state,hair,reach,perform} = players.get(p.id)!
       const mesh = actor.mesh
       if (inView && mesh.boundingSphere && !inView(p,mesh.boundingSphere)) {
         // Keep the roster at this tick. All joint and contact sampling below
@@ -132,9 +163,9 @@ export async function matchPlayers(colours?: MatchKits) {
         continue
       }
       const time = frame.tick
-      const {keys,total} = track
-      const index = Math.floor(time)%keys.length
-      const k = keys[index], next = keys[(index+1)%keys.length]
+      const {at,length,total} = track
+      const index = Math.floor(time)%length
+      const k = at(index), next = at((index+1)%length)
       const t = time%1
       const boot = frame.boots?.[i]
       for (const key of actions) state.weights[key] = k.weights[key]+t*(next.weights[key]-k.weights[key])
@@ -143,7 +174,7 @@ export async function matchPlayers(colours?: MatchKits) {
       const w = state.weights
       const middle = .295*(w.Walk+w.Idle)+.16*w.Jog+.105*w.Sprint+.18*(w.SideLeft+w.SideRight)
       const phase = boot ? boot.phase/(2*Math.PI)+middle
-        : k.phase+Math.floor(time/keys.length)*total+k.cycles*t
+        : k.phase+Math.floor(time/length)*total+k.cycles*t
       Object.assign(state,{x:p.x,y:p.y,facing:p.facing,speed:p.speed??k.speed,
         guard:k.stance+t*(next.stance-k.stance),
         spread:k.spread+t*(next.spread-k.spread),
@@ -162,7 +193,7 @@ export async function matchPlayers(colours?: MatchKits) {
       actor.mesh.geometry = wardrobe.shape(hair,detail)
       // Only the scripted preview has no perception layer. A match uses
       // the player's own recorded bearing or their last fresh observation.
-      actor.pose(state,reach ? k.seen : frame.ball,left)
+      actor.pose(state,reach ? k.seen : frame.ball,left,perform?.(time/TICK_HZ))
     }
   }
   return {group,prepare,update}

@@ -1,7 +1,8 @@
-import { readHistory } from './training-history.ts'
+import { checkpointChanged, readHistory } from './training-history.ts'
+import { feedDelayed, pollTraining } from './training-poll.ts'
 import { bestEpoch, trainingCurve } from './training-curve.ts'
 import { drawPossession } from './possession-canvas.ts'
-import { timingTrial } from './stopping.ts'
+import { rescoreTiming, timingTrial } from './stopping.ts'
 import { possession, decisionTicks } from './possession.ts'
 import { TICK_HZ } from './types.ts'
 import { Playback } from './playback.ts'
@@ -96,7 +97,7 @@ function animate(now: number) {
 }
 
 function play() {
-  if (clock.tick === trial.samples.length - 1) clock.restart(possession, seed, clock.tick)
+  if (clock.tick === trial.samples.length - 1) clock.restart(possession, clock.seed, clock.tick)
   clock.setPaused(false)
   last = performance.now()
   render()
@@ -111,7 +112,7 @@ function review() {
 
 function jump(tick: number) {
   review()
-  clock.restart(possession, seed, trial.samples.length - 1)
+  clock.restart(possession, clock.seed, trial.samples.length - 1)
   clock.step(tick)
   render()
 }
@@ -130,7 +131,11 @@ button('prev').onclick = () => jump(trial.decisions[decisionAt(clock.tick - 1)].
 button('next').onclick = () => jump(trial.decisions[decisionAt(clock.tick) + 1].tick)
 
 function example() {
-  trial = timingTrial(seed, snapshots[epochs.valueAsNumber].weights)
+  const model = snapshots[epochs.valueAsNumber].weights
+  // The loaded seed fixes the opening and defender's run. Only switch the
+  // clock to the requested seed once its trial is ready.
+  const rescored = trial && clock.seed === seed ? rescoreTiming(trial, model) : undefined
+  trial = rescored ?? timingTrial(seed, model)
   paint = drawPossession(el<HTMLCanvasElement>('field'), trial.samples)
   input.value = String(seed)
   const end = trial.samples.length - 1
@@ -197,8 +202,9 @@ function status(message: string) {
   el('state').dataset.state = message
 }
 
+const monitor = { url: '/stopping/live.json' }
 async function readLive(): Promise<Feed | null> {
-  const r = await fetch('/stopping/live.json', { cache: 'no-store', signal: AbortSignal.timeout(5000) })
+  const r = await fetch(monitor.url, { cache: 'no-store', signal: AbortSignal.timeout(5000) })
   if (!r.ok) throw new Error('Feed unavailable')
   return r.json()
 }
@@ -209,10 +215,13 @@ async function poll() {
     if (!live) return status('Waiting')
     const changed = feed?.id !== live.id
     if (!changed && live.epoch < snapshots.length - 1) return status('Feed delayed')
-    if (changed || snapshots.length <= live.epoch) {
-      const next = await readHistory('/stopping/steps.json', live, changed ? [] : snapshots)
+    const republished = live.epoch === feed?.epoch && live.time > feed.time
+    if (changed || republished || snapshots.length <= live.epoch) {
+      const next = await readHistory('/stopping/steps.json', live, changed || republished ? [] : snapshots, monitor)
+      if (next === undefined) return
       if (!next) return status('Updating')
       const first = !feed
+      const refresh = !follow && checkpointChanged(snapshots, next, epochs.valueAsNumber)
       feed = live
       snapshots = next
       curve = trainingCurve(snapshots.length, 410, i => snapshots[i].reception)
@@ -225,14 +234,18 @@ async function poll() {
       const requested = Number(params.get('epoch'))
       if (first && params.has('epoch') && Number.isInteger(requested) && requested >= 0 && requested <= live.epoch) select(requested)
       else if (changed || follow) select(live.epoch, true)
+      else if (refresh) select(epochs.valueAsNumber)
       else validation(epochs.valueAsNumber)
     }
-    status(live.epoch === live.total ? 'Training finished' : Date.now() - live.time > 15000 ? 'Feed delayed' : 'Live')
+    status(live.epoch === live.total ? 'Training finished' : feedDelayed(live) ? 'Feed delayed' : 'Live')
+    return live
   } catch {
     status('Offline')
-  } finally {
-    window.setTimeout(poll, feed && feed.epoch === feed.total ? 2500 : 500)
   }
 }
 
-void poll()
+pollTraining(500, async () => {
+  const live = await poll()
+  // A previous run determines the retry interval, but only a successful read can go idle.
+  return live || (feed && { ...feed, retry: true })
+})

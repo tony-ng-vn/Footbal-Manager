@@ -1,7 +1,7 @@
 import { advance } from './physics/motion.ts'
 import { bootCrossing, impact, passive } from './physics/strike.ts'
 import { magnitude, presets } from './physics/shot.ts'
-import { copyBall, dryPitch, DT, stationary, type Ball } from './physics/types.ts'
+import { copyBall, dryPitch, DT, stationary, type Ball, type Vec } from './physics/types.ts'
 import { rng } from './random.ts'
 import { TICK_HZ, type Frame, type Scenario } from './types.ts'
 import { OFFSET, accelerate, bootHeight, bodyRadius, contactDistance, controlSeconds, distance, inControlRange,
@@ -55,12 +55,19 @@ export function startingWorld(seed: number, defenderY = 8): World {
   ] }
 }
 
+function otherPlayers(world: World, self: Runner) {
+  return world.players.filter(p => p !== self)
+}
+
 // Everyone observes the same instant, before anyone moves. For now sightings
 // are exact and held for one decision tick. Only one's own recent touch is sensed.
-export function observe(world: World, p: Runner, justTouched: boolean): Observation {
-  const { position, velocity } = world.ball
-  return { self: { ...p }, justTouched, others: world.players.filter(q => q !== p).map(q => ({ ...q })),
+function sight({ position, velocity }: Ball, self: Runner, others: Runner[], justTouched: boolean): Observation {
+  return { self, justTouched, others,
     position: { x: position.x, y: position.y }, velocity: { x: velocity.x, y: velocity.y } }
+}
+
+export function observe(world: World, p: Runner, justTouched: boolean): Observation {
+  return sight(world.ball, { ...p }, otherPlayers(world, p).map(q => ({ ...q })), justTouched)
 }
 
 function decide({ self, others, position: ball, velocity, justTouched }: Observation): Intent {
@@ -92,13 +99,22 @@ function decide({ self, others, position: ball, velocity, justTouched }: Observa
   return { action: pass ? 'pass' : 'collect', target: shift(ball, bearing, -.5), facing: pass ? aim : bearing }
 }
 
+function movementRate(dx: number, dy: number, run: boolean) {
+  const rate = run ? 1 : 4
+  // Twice the sum of magnitudes leaves rounding room. If even this
+  // distance fits both limits, the exact norm cannot reduce the rate.
+  const bound = 2 * (Math.abs(dx) + Math.abs(dy))
+  if (bound * rate < MAX_SPEED && (run || bound * rate * rate < 2 * ACCEL)) return rate
+  const d = Math.hypot(dx, dy)
+  return d ? Math.min(MAX_SPEED / d, run ? rate : Math.min(rate, Math.sqrt(2 * ACCEL / d))) : 0
+}
+
 function move(p: Runner, intent: Intent) {
   // Continue a prior run at its requested velocity. Otherwise brake to
   // arrive at a destination. Speed, acceleration and turn limits are shared.
   const dx = intent.action === 'run' ? intent.vx : intent.target.x - p.x
   const dy = intent.action === 'run' ? intent.vy : intent.target.y - p.y
-  const d = Math.hypot(dx, dy)
-  const rate = d ? Math.min(MAX_SPEED / d, intent.action === 'run' ? 1 : Math.min(4, Math.sqrt(2 * ACCEL / d))) : 0
+  const rate = movementRate(dx, dy, intent.action === 'run')
   accelerate(p, dx * rate, dy * rate)
   p.x += p.vx * DT
   p.y += p.vy * DT
@@ -124,9 +140,23 @@ function separate(a: Runner, b: Runner) {
   b.vy += ny * closing
 }
 
-function step(world: World, decisions: Decision[], boots: Point[], time: number): Touch | undefined {
+type Sweep = { boots: Point[], spare?: Ball }
+
+function copyVector(to: Vec, from: Vec) {
+  to.x = from.x
+  to.y = from.y
+  to.z = from.z
+}
+
+function step(world: World, decisions: Decision[], sweep: Sweep, time: number): Touch | undefined {
   const { ball, players } = world
-  const next = copyBall(ball)
+  const { boots, spare } = sweep
+  const next = spare ?? copyBall(ball)
+  if (spare) {
+    copyVector(spare.position, ball.position)
+    copyVector(spare.velocity, ball.velocity)
+    copyVector(spare.spin, ball.spin)
+  }
   advance(next, dryPitch)
   for (let i = 0; i < players.length; i++) move(players[i], decisions[i].intent)
   for (let i = 0; i < players.length; i++) {
@@ -147,7 +177,13 @@ function step(world: World, decisions: Decision[], boots: Point[], time: number)
     first = u
     hit = { p, intent, dx, dy, foot: { x: foot.x + u*dx, y: foot.y + u*dy } }
   }
-  if (!hit) { world.ball = next; return }
+  if (!hit) {
+    // Only recycle balls created for this sweep. A start can share vectors
+    // between fields, so the first free step needs two independent copies.
+    sweep.spare = spare ? ball : copyBall(ball)
+    world.ball = next
+    return
+  }
   const { p, intent, foot, dx, dy } = hit
   advance(ball, dryPitch, first * DT)
   const position = { x: ball.position.x, y: ball.position.y }
@@ -163,15 +199,23 @@ function step(world: World, decisions: Decision[], boots: Point[], time: number)
   const touched = pass ? impact(ball, velocity, normal) : impact(ball, velocity, normal, passive.rebound, passive.friction)
   const after = magnitude(ball.velocity)
   advance(ball, dryPitch, (1 - first) * DT)
-  if (touched) return { time: time + first * DT, player: p.id, action: pass ? 'pass' : 'cushion',
-    position, foot, before, after }
+  if (touched) {
+    // Impact replaces velocity and spin. Do not revive fields from the old vectors.
+    sweep.spare = undefined
+    return { time: time + first * DT, player: p.id, action: pass ? 'pass' : 'cushion',
+      position, foot, before, after }
+  }
 }
 
 // Record a short trial for the same random-access player used by Match Lab.
 // Control is an observation after sustained proximity, never a constraint.
-export function recordPossession(start: World, approach?: Approach): Sample[] {
+// An optional last tick includes its decisions unless the trial ends earlier.
+export function recordPossession(start: World, approach?: Approach, throughTick?: number): Sample[] {
+  if (throughTick !== undefined && (!Number.isSafeInteger(throughTick) || throughTick < 0)) {
+    throw new RangeError('Expected a nonnegative whole recording tick')
+  }
   const samples: Sample[] = []
-  finishPossession(start, approach, samples)
+  simulate(start, approach, { samples, throughTick })
   return samples
 }
 
@@ -181,7 +225,7 @@ export function finishPossession(start: World, approach?: Approach, samples?: Sa
   return simulate(start, approach, { samples })
 }
 
-type Branches = { ticks: readonly number[], views: Observation[], snapshots: Snapshot[] }
+type Branches = { ticks: readonly number[], views: Observation[], ends: Sample[] }
 type Snapshot = {
   tick: number, world: World, touches: Touch[], lastContact?: Touch, settledSince?: number
 }
@@ -194,18 +238,15 @@ export function compareApproaches(start: World, options: Omit<Approach, 'waitTic
     throw new RangeError('Expected increasing, nonnegative approach ticks')
   }
   const { passerId, runnerId, runTicks } = options
-  const branches: Branches = { ticks, views: [], snapshots: [] }
-  const fixed = (waitTicks: number) => ({ passerId, runnerId, runTicks, waitTicks })
-  const last = simulate(start, fixed(ticks.at(-1)!), { branches })
-  // Keep the original runner commitment, even if a collision changed velocity.
-  const ends = branches.snapshots.map(from => simulate(start, fixed(from.tick), { from }))
-  if (branches.views.length === ticks.length) ends.push(last)
-  return { views: branches.views, ends }
+  const views: Observation[] = [], ends: Sample[] = []
+  const last = simulate(start, { passerId, runnerId, runTicks, waitTicks: ticks.at(-1)! }, { branches: { ticks, views, ends } })
+  if (views.length === ticks.length) ends.push(last)
+  return { views, ends }
 }
 
-type Recording = { samples?: Sample[], branches?: Branches, from?: Snapshot }
+type Recording = { samples?: Sample[], throughTick?: number, branches?: Branches, from?: Snapshot }
 
-function simulate(start: World, approach: Approach | undefined, { samples, branches, from }: Recording): Sample {
+function simulate(start: World, approach: Approach | undefined, { samples, throughTick, branches, from }: Recording): Sample {
   if (approach && (!Number.isInteger(approach.waitTicks) || approach.waitTicks < 0 ||
     !start.players.some(p => p.id === approach.passerId))) {
     throw new RangeError('Expected a known passer and a nonnegative whole number of wait ticks')
@@ -225,15 +266,23 @@ function simulate(start: World, approach: Approach | undefined, { samples, branc
   if (!from) world.players.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
   // At a tick boundary every boot is exactly at its runner's last endpoint.
   const boots = world.players.map(p => shift(p, p.facing, OFFSET))
+  // Runners move in place and keep their order for this trial. Only
+  // unrecorded decisions can borrow these lists, never a retained snapshot.
+  const others = samples ? undefined : world.players.map(p => otherPlayers(world, p))
   const touches: Touch[] = from?.touches ?? []
+  const sweep: Sweep = { boots }
   let lastContact = from?.lastContact
   let settledSince = from?.settledSince
   for (let tick = from?.tick ?? 0; ; tick++) {
     const control = settledSince !== undefined && tick / TICK_HZ - settledSince >= controlSeconds ? lastContact?.player : undefined
     const done = control !== undefined || tick === 6 * TICK_HZ
-    const decisions = world.players.map(p => {
+    const branch = branches && approach && !done && tick === branches.ticks[branches.views.length]
+    const decisions = world.players.map((p, i) => {
       const last = lastContact
-      const seen = observe(world, p, last?.player === p.id && tick / TICK_HZ - last.time < touchSeconds)
+      const justTouched = last?.player === p.id && tick / TICK_HZ - last.time < touchSeconds
+      const seen = others && !done && !branch
+        ? sight(world.ball, p, others[i], justTouched)
+        : observe(world, p, justTouched)
       // Initial commitments affect intent only. Both clocks start together,
       // and normal acceleration, turning and contacts still apply.
       let intent: Intent
@@ -253,15 +302,15 @@ function simulate(start: World, approach: Approach | undefined, { samples, branc
       }
       return { seen, intent }
     })
-    if (branches && approach && !done && tick === branches.ticks[branches.views.length]) {
+    if (branch) {
       branches.views.push(decisions.find(d => d.seen.self.id === approach.passerId)!.seen)
       if (branches.views.length < branches.ticks.length) {
-        // Observations already detach each runner. Keep the same ownership
-        // here, including independent touch logs for branches after contact.
-        const players = world.players.map(p => ({ ...p }))
+        // Continue from this instant but keep the original runner commitment after collisions.
+        const next = { players: world.players.map(p => ({ ...p })), ball: copyBall(world.ball) }
         const history = touches.length ? structuredClone(touches) : []
-        branches.snapshots.push({ tick, world: { players, ball: copyBall(world.ball) },
-          touches: history, lastContact, settledSince })
+        branches.ends.push(simulate(start, { ...approach, waitTicks: tick }, {
+          from: { tick, world: next, touches: history, lastContact, settledSince }
+        }))
       }
     }
     if (samples || done) {
@@ -269,10 +318,10 @@ function simulate(start: World, approach: Approach | undefined, { samples, branc
         players: world.players.map(({ vx, vy, ...p }) => ({ ...p, speed: Math.hypot(vx, vy) })) }
       const sample = { frame, decisions, ball: copyBall(world.ball), touches: [...touches], control }
       samples?.push(sample)
-      if (done) return sample
+      if (done || tick === throughTick) return sample
     }
     for (let s = 0; s < substeps; s++) {
-      const contact = step(world, decisions, boots, tick / TICK_HZ + s * DT)
+      const contact = step(world, decisions, sweep, tick / TICK_HZ + s * DT)
       if (contact) {
         if (contact.player !== lastContact?.player) settledSince = undefined
         // Group sustained contact in the log only. Every impulse still acts.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { passTrial } from '../src/pass-policy.ts'
 import { passStart, passOptions } from '../src/pass-scenarios.ts'
-import { decisionTicks, finishPossession, recordPossession, startingWorld } from '../src/possession.ts'
+import { decisionTicks, finishPossession, recordPossession, startingWorld, type Observation } from '../src/possession.ts'
 import { TICK_HZ } from '../src/types.ts'
 
 test('identical kick, different cover yields control by either team or a loose deflection', () => {
@@ -42,6 +42,23 @@ test('decisions alone cannot move the ball and replay is independent of roster o
   assert(free.ball.position.x > start.players[1].x)
 })
 
+test('a falling ball keeps independent vectors and a strike replaces them for later frames', () => {
+  const start = startingWorld(42)
+  start.ball.position.z = .17
+  const zero = { x: 0, y: 0, z: 0, data: new Float32Array([7]) }
+  start.ball.velocity = start.ball.spin = zero
+  const original = structuredClone(start)
+  const samples = recordPossession(start)
+  assert.deepEqual(start, original)
+  assert.deepEqual(samples[0].ball, original.ball)
+  assert(samples[1].ball.velocity.z < 0)
+  assert.deepEqual(samples[1].ball.spin, zero)
+  assert(samples.some(s => s.ball.velocity.z > 0))
+  const struck = samples.filter(s => s.touches.length)
+  assert(struck.length > 0)
+  assert(struck.every(s => !('data' in s.ball.velocity) && !('data' in s.ball.spin)))
+})
+
 test('headless labels match replay when a later approach saves or costs a pass', () => {
   for (const seed of [12690, 12387]) {
     const start = passStart(seed)
@@ -53,6 +70,56 @@ test('headless labels match replay when a later approach saves or costs a pass',
     assert.deepEqual([now.control, later.control],
       seed === 12690 ? ['away-3', 'home-7'] : ['home-7', 'away-3'])
   }
+})
+
+test('a headless policy can keep and edit sightings without changing later decisions', () => {
+  const start = passStart(83167, true, true)
+  start.players.reverse()
+  const initial = structuredClone(start)
+  const replay = recordPossession(start, passOptions(4))
+  const held: Observation[] = []
+  const end = finishPossession(start, { ...passOptions(0), shouldStart(seen) {
+    held.push(seen)
+    assert(!seen.others.some(p => p.id === seen.self.id))
+    if (held.length === 2) {
+      seen.self.x = Infinity
+      seen.others[0].y = Infinity
+      seen.others.length = 0
+      seen.position.x = Infinity
+    }
+    return held.length === 3
+  } })
+  assert.equal(held.length, 3)
+  for (const i of [0, 2]) {
+    assert.deepEqual(held[i], replay[decisionTicks[i]].decisions.find(d => d.seen.self.id === 'home-8')!.seen)
+  }
+  assert.deepEqual(end, replay.at(-1))
+  assert.deepEqual(start, initial)
+})
+
+test('recording through a tick includes its live decision and stops before the next one', () => {
+  const start = passStart(74000088)
+  for (const tick of [0, 4]) {
+    let calls = 0
+    const prefix = recordPossession(start, { ...passOptions(0, 2), shouldStart() {
+      return ++calls === 3
+    } }, tick)
+    assert.equal(calls, tick / 2 + 1)
+    assert.deepEqual(prefix, recordPossession(start, passOptions(4, 2)).slice(0, tick + 1))
+  }
+  for (const invalid of [-1, 1.5, NaN, Infinity]) {
+    assert.throws(() => recordPossession(start, undefined, invalid), RangeError)
+  }
+})
+
+test('a recording limit cannot extend play beyond early control', () => {
+  const start = startingWorld(1, 0)
+  start.players[2].x = -5.8
+  const options = passOptions(20, 0)
+  const full = recordPossession(start, options)
+  assert.equal(full.at(-1)!.control, 'away-3')
+  assert.ok(full.at(-1)!.frame.tick < 20)
+  assert.deepEqual(recordPossession(start, options, 20), full)
 })
 
 test('reconsideration sees only live snapshots, commits once, and can miss the opportunity', () => {

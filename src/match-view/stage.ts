@@ -20,6 +20,15 @@ export function stage(canvas: HTMLCanvasElement, pitch: Pitch, players: THREE.Gr
   const world = new THREE.Scene()
   const bowl = layout(pitch)
   const { sun, sky, fill, shade, dome, sunAt } = lighting(bowl)
+  // Three r187 samples only depth for PCF. Keep its depth comparison and
+  // filtering, but give the unused WebGL color attachment one byte per texel.
+  if (renderer.shadowMap.type === THREE.PCFShadowMap && !renderer.capabilities.reversedDepthBuffer) {
+    const { x, y } = sun.shadow.mapSize
+    const depthTexture = new THREE.DepthTexture(x, y, THREE.UnsignedIntType)
+    depthTexture.compareFunction = THREE.LessEqualCompare
+    depthTexture.minFilter = depthTexture.magFilter = THREE.LinearFilter
+    sun.shadow.map = new THREE.WebGLRenderTarget(x, y, { format: THREE.RedFormat, depthTexture })
+  }
   const { stands, sightline } = stadium(bowl)
   const ball = football()
   const field = ground(pitch)
