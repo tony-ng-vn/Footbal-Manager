@@ -288,3 +288,33 @@ test('only a resolved boot triggers a pose, with no root travel or seek history'
   assert(focus.angleTo(pose(event.time))<1e-6)
   actor.dispose()
 })
+
+test('keeper handling cannot set a boot target or borrow a nearby foot gesture', async () => {
+  const {library} = await athlete
+  const motion = parseMovements(Uint8Array.from(readFileSync('public/motion/actions.bin')).buffer)
+  const mirrored = leftFooted(motion)
+  const keeper = {...runner,keeper:true}
+  const frames = [0,1,2].map(tick=>({tick,players:[keeper],boots:[{x:.4,y:0,plant:1 as const,phase:0,swing:10}],ball}))
+  const touch: MatchEvent = {...event,kind:'touch',action:'pass'}
+  function target(events: MatchEvent[]) {
+    const pose: MatchPose = initialWorld(motion).player
+    pose.facing = 0
+    contacts(keeper.id,frames,{events,radius:displayRadius})(event.time,pose,motion,mirrored)
+    return pose.contact
+  }
+  for (const handling of ['throw','catch','parry','torso'] as const) {
+    const handled = Object.freeze({...touch,handling})
+    assert.equal(target([handled]),undefined,handling)
+    // A real adjacent kick can still make the reach sampler report a foot.
+    assert.equal(performances(library,keeper.id,frames,[handled],()=>0)(event.time),undefined)
+    for (const boot of [touch,event]) {
+      const clean = target([boot])
+      assert.equal(clean?.weight,1)
+      assert.deepEqual(target([handled,boot]),clean)
+      const genuine = performances(library,keeper.id,frames,[boot],()=>0)(event.time)
+      assert.ok(genuine?.take)
+      const cue = performances(library,keeper.id,frames,[handled,boot],()=>0)
+      assert.equal(cue(event.time)?.take,genuine.take)
+    }
+  }
+})
