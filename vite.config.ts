@@ -3,7 +3,7 @@ import { entryRecovery } from './tools/entry-recovery.ts'
 import { createHistoryRange } from './tools/history-range.ts'
 import { packedAthlete } from './tools/pack-athlete.ts'
 import { packedMotion } from './tools/pack-motion.ts'
-import { previewAssets } from './tools/preview-assets.ts'
+import { serveAssets } from './tools/preview-assets.ts'
 import { defineConfig, runnerImport, type Connect, type ViteDevServer } from 'vite'
 import { hash, randomUUID } from 'node:crypto'
 import { readFile, stat } from 'node:fs/promises'
@@ -233,7 +233,7 @@ const labs = defineConfig({
       server.middlewares.use('/training.json', (req, res) => serve(req, res, liveFile))
       server.middlewares.use('/steps.json', (req, res) => serve(req, res, watchSteps))
     },
-  }, deferDevMaps(), packedMotion(['actions', 'recordings']), packedAthlete(), entryRecovery, previewAssets],
+  }, deferDevMaps(), packedMotion(['actions', 'recordings']), packedAthlete(), entryRecovery, serveAssets],
   build: {
     rolldownOptions: {
       input: pages,
@@ -254,7 +254,7 @@ const labs = defineConfig({
 })
 
 export default defineConfig(({ mode }) => mode === 'match' ? {
-  plugins: [packedMotion(['actions']), packedAthlete(), entryRecovery, previewAssets],
+  plugins: [packedMotion(['actions']), packedAthlete(), entryRecovery, serveAssets],
   build: {
     outDir: 'artifacts/build/match',
     copyPublicDir: false,
