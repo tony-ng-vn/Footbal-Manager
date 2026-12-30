@@ -380,7 +380,11 @@ let sampling:MessageChannel|undefined
 let runId='', historyTime=0
 type Live=Pick<Snapshot,'epoch'|'weights'|'bce'|'reception'> & {id:string,total:number,rates:number[],time:number}
 let lastLive:{tag:string,data:Live}|undefined
-let displayedLive:{tag?:string,id:string,time:number}|undefined
+type Publication=Pick<Live,'id'|'epoch'|'time'> & {tag?:string}
+const publication=({id,epoch,time}:Live):Publication=>({id,epoch,time,tag:lastLive?.tag})
+const matches=(previous:Publication|undefined,data:Live)=>previous?.id===data.id &&
+  previous.epoch===data.epoch && previous.time===data.time && previous.tag===lastLive?.tag
+let displayedLive:Publication|undefined
 function showLive(data:Live){
   // A progress-only response cannot drive the chart or the two network layers.
   const w=data.weights
@@ -399,7 +403,7 @@ function showLive(data:Live){
   el('loss').previousElementSibling!.textContent='Validation loss'
   update(data,data.total)
   // A failed history request can leave the displayed fallback behind the cached response.
-  displayedLive={tag:lastLive?.tag,id:data.id,time:data.time}
+  displayedLive=publication(data)
   if(!done && feedDelayed(data)) state('STALE')
   field.replay()
 }
@@ -408,6 +412,7 @@ if(cloud){
   const interval=250
   const requested=new URLSearchParams(location.search).get('epoch')
   let opening:Promise<typeof import('./training-history.ts')>|undefined
+  let held:(Publication & {rows:Snapshot[]})|undefined
   pollTraining(interval,async()=>{
     const startup=runId?undefined:new AbortController()
     let preview:ReturnType<typeof setTimeout>|undefined
@@ -416,7 +421,10 @@ if(cloud){
     const returned=startup && new Promise<undefined>(resolve=>{
       document.addEventListener('visibilitychange',()=>{
         clearTimeout(preview)
-        if(!document.hidden) resolve(undefined)
+        if(!document.hidden){
+          startup.abort()
+          resolve(undefined)
+        }
       },{signal:startup.signal})
     })
     try{
@@ -445,8 +453,7 @@ if(cloud){
             showLive(data)
           }
           const linked=!runId && requested!==null
-          const unseen=!snapshots.length && !linked && (epoch!==data.epoch || displayedLive?.id!==data.id ||
-            displayedLive.time!==data.time || displayedLive.tag!==lastLive?.tag)
+          const unseen=!snapshots.length && !linked && !matches(displayedLive,data)
           // Give normal review one poll interval before showing just the field.
           // Reuse an unfinished import on return. Once the download starts,
           // readHistory checks for replacements and keeps progress alive.
@@ -455,8 +462,16 @@ if(cloud){
           const reader=await (returned?Promise.race([returned,opening]):opening)
           if(!reader) return
           const {readHistory,checkpointChanged}=reader
-          const next=await readHistory('/steps.json',data,changed || republished?[]:snapshots,monitor)
+          const prefix=held?.id===data.id && held.epoch<data.epoch?held.rows:changed || republished?[]:snapshots
+          const next=held && matches(held,data)?held.rows:await readHistory('/steps.json',data,prefix,monitor)
           if(next===undefined) return
+          held=undefined
+          // History can finish before the return check. Keep its verified rows
+          // for the queued poll without consuming a link or starting an old play.
+          if(startup && !model && (document.hidden || startup.signal.aborted)){
+            if(next) held={...publication(data),rows:next}
+            return next?data:undefined
+          }
           if(next){
             const selected=slider.valueAsNumber
             // Revealing the controls should not restart the very same live play.

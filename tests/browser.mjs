@@ -580,6 +580,33 @@ await withBrowser(async page => {
   await replacement
   await details(2)
   assert.deepEqual(requested, [1,2,3,2,2,2])
+
+  // The old history wins the race with the return check. Only the new run
+  // may consume the link, even if the old run had the requested epoch too.
+  await compare.goto('about:blank')
+  const confirmRun = Promise.withResolvers()
+  await compare.route('**/training.json', async route => {
+    await confirmRun.promise
+    await route.fallback()
+  })
+  await compare.route('**/training.json', route => route.fulfill({
+    headers:{etag:previous}, json:{...live, id:'old'},
+  }), {times:1})
+  await compare.route('**/steps.json', async route => {
+    await compare.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await route.fulfill({json:{id:'old', snapshots}})
+  }, {times:1})
+  const returned = compare.waitForRequest(req => req.headers()['if-none-match'] === previous)
+  await compare.goto(new URL('/watch.html?cloud=1&epoch=0', page.url()).href, {waitUntil:'commit'})
+  try {
+    await returned
+    assert(await compare.isHidden('#review'))
+    assert.equal(await compare.textContent('#grid span'), '')
+  } finally {
+    confirmRun.resolve()
+  }
+  await compare.locator('#epoch', {hasText:'0 / 2'}).waitFor()
+  assert.equal(await compare.textContent('#state'), 'REVIEW')
   await compare.close()
   assert.deepEqual(errors, [])
 
