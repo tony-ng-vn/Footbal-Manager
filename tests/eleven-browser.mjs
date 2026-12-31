@@ -405,9 +405,15 @@ await withBrowser(async page => {
       await page.selectOption('#camera', 'Touchline')
       await page.selectOption('#speed', '8')
       await seek.fill(String(cut - TICK_HZ))
-      await page.click('#play')
-      await page.waitForFunction(t => document.querySelector('#seek').valueAsNumber >= t, cut)
-      await page.click('#play')
+      // Pause on the crossing frame before a round trip can outlast the goal hold.
+      await Promise.all([
+        page.waitForFunction(t => {
+          if (document.querySelector('#seek').valueAsNumber < t) return false
+          document.querySelector('#play').click()
+          return true
+        }, cut),
+        page.click('#play'),
+      ])
       const goalFrame = () => page.evaluate(async () => {
         await new Promise(requestAnimationFrame)
         return {
