@@ -59,6 +59,11 @@ To focus on specific files, use `npm run check -- src/ball-replay.ts` with one o
 The command follows direct and indirect imports. An unknown path, missing Git information or empty change list selects all headless tests.
 It cannot infer computed imports or runtime file reads. Run `npm test` and `npm run build` before publishing code.
 
+The test selector and simulator fingerprint reuse import lists in `artifacts/imports`.
+On a local miss, trusted Git worktrees can also share up to 512 source digests and their relative import spellings in `football-imports/sources.json` in the Git common directory (256 KiB total).
+Both tools reread current files and resolve each import from its current location. The cache contains no test or simulation results.
+If Git metadata is missing or unsafe, scans stay local. You can remove either cache while idle.
+
 For 11v11 worker parity run `npm run test:eleven -- --worker-only`. Use [the rendered checks](docs/match-lab.md#watch-the-autonomous-match) for viewer changes.
 
 Run `npm run typecheck:watch` from the repo root during a series of TypeScript edits.

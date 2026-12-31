@@ -214,6 +214,17 @@ test('a copied worktree marker cannot borrow a pass', t => {
   assert.match(run(b), /0 reused, 1 executed/)
 })
 
+test('a standalone runner executes fresh without the Git helper and needs no claim for a hit', t => {
+  const { a, b } = fixture(t)
+  assert.match(run(a), /0 reused, 1 executed/)
+  const script = join(b, 'runner.mjs')
+  writeFileSync(script, readFileSync(runner))
+  const standalone = () => execFileSync(process.execPath, [script], { cwd: b, env, encoding: 'utf8' })
+  assert.match(standalone(), /0 reused, 1 executed/)
+  writeFileSync(join(b, 'git-cache.cjs'), readFileSync(join(import.meta.dirname, 'git-cache.cjs')))
+  assert.match(standalone(), /1 reused, 0 executed/)
+})
+
 test('static checkpoint edits invalidate a pass and unknown data stays fresh', t => {
   const { a, b } = fixture(t)
   const folder = 'research/intelligence/checkpoints'
