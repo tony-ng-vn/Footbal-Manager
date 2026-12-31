@@ -49,11 +49,14 @@ type Hold = { remainingMs: number, goal?: MatchEvent }
 let hold: Hold | undefined
 let review: { tick: number, paused: boolean, speed: string, camera: string, hold?: Hold } | undefined
 let drawn: ReturnType<typeof live.draw> | undefined
+let parkWhenHidden = false
+let recording: { source: Worker, deferred: boolean } | undefined
 let pending = false, changed = true, ready = false, resume = false, lastMark = 0
 const halfTime = () => ({ remainingMs: 2500 })
 let notice = '', noticeUntil = 0
 
 function stopWorker(source: Worker) {
+  if (recording?.source === source) recording = undefined
   workers.delete(source)
   source.terminate()
 }
@@ -124,6 +127,17 @@ function invalidate() {
   schedule()
 }
 
+function syncRecording() {
+  if (!recording) return
+  // Leave two playable minutes beyond the displayed pause, excluding camera
+  // padding. Even at 32x this gives the returning viewer 3.75 seconds of play.
+  const defer = paused && ready && !graphics && document.hidden &&
+    drawn?.absolute === Math.floor(at) && playableThrough() >= at + 120 * TICK_HZ
+  if (recording.deferred === defer) return
+  recording.source.postMessage(defer ? 'defer' : 'resume')
+  recording.deferred = defer
+}
+
 function syncPlayback() {
   if (failed || graphics) return
   // A requested seek can outrun the simulation. Only the displayed last
@@ -131,6 +145,7 @@ function syncPlayback() {
   const state = drawn?.absolute !== Math.floor(at) || waiting() ? 'buffering'
     : drawn.absolute === finish ? 'finished' : paused ? 'paused' : 'playing'
   if (root.dataset.state !== state) root.dataset.state = state
+  syncRecording()
 }
 
 function pause(value: boolean) {
@@ -527,6 +542,7 @@ function startMatch(historyReturn = false) {
   seek.style.removeProperty('--ready')
   number.valueAsNumber = config.seed
   set('seed', 'Seed ' + config.seed)
+  parkWhenHidden = args.get('park') === '1'
   pause(args.has('tick'))
   for (const mark of ['match-first-submit', 'match-first-frame', 'match-full-time-ready'])
     performance.clearMarks(mark)
@@ -622,6 +638,11 @@ function startWorker(retry?: 'cut' | 'stall') {
         // tick. This bounded capture never manufactures a full-time event.
         stopWorker(source)
       }
+      // Only a worker still extending the live archive can wait for demand.
+      if (parkWhenHidden && active()) {
+        recording ??= { source, deferred: false }
+        syncRecording()
+      }
     } catch (error) { fail(error) }
   }
   source.postMessage(setup)
@@ -632,7 +653,9 @@ function watchGraphics() {
   const preparing = status.textContent
   function checkGraphics() {
     clearTimeout(graphicsTimeout)
-    if (failed || document.hidden) return
+    if (failed) return
+    syncRecording()
+    if (document.hidden) return
     if (graphics === 'lost') {
       graphicsTimeout = window.setTimeout(() => fail('The graphics device did not recover. Reload the match.'), 15_000)
     } else if (graphics === 'restored') invalidate()

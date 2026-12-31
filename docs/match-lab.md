@@ -24,6 +24,14 @@ Shift and the left or right arrow step between recorded decisions during inspect
 A played pass requires an actual physical contact.
 Match settings and recorded controls must leave simulation time independent of frame rate.
 
+By default, a paused match keeps recording in a hidden tab so you can jump ahead sooner when you return.
+To limit background work for one match, add `park=1` to the link.
+Try `http://127.0.0.1:5188/eleven.html?seed=83167&tick=481&park=1` after starting `npm run match`.
+With this option, a hidden, paused match waits between packets once two more match minutes are playable with camera padding.
+That covers 3.75 seconds at 32x. A jump beyond the prepared part can take longer.
+Returning to the tab, pressing Play or seeking resumes recording. Active play and pending seeks keep recording.
+Restarting the same seed keeps the option. A new seed uses the default. Back restores the option from the link.
+
 Use `node tools/play-match.ts --seed 20261220 --seconds 300` for an opening or omit the duration for both halves.
 For simulation edits, `npm run test:eleven -- --worker-only` compares the opening 30 seconds of the Chromium worker with Node, including ordered events, frame impacts, coach changes and the live-ball stall check.
 Add `--seed=83167` to change the opening.
