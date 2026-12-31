@@ -72,15 +72,16 @@ const revision = typeof document !== 'undefined' &&
   document.querySelector<HTMLMetaElement>('meta[name="watch-revision"]')?.content
 
 async function reference(stamp: string) {
-  // Skip slow links. Even a fast reply can wait behind startup scripts
-  // before the browser gets to read its body, so allow more time for that.
   if (!performance.getEntriesByType('resource').some(r =>
     r.name.startsWith(location.origin + '/src/') && r.duration < 16)) return
+  // A busy browser can abort response.json() after the download finished.
+  // With HEAD the complete reply is available as soon as fetch resolves.
   const response = await fetch('/watch-revision', {
-    cache: 'no-store', headers: { 'X-Watch-Labels': stamp }, signal: AbortSignal.timeout(48),
+    method: 'HEAD', cache: 'no-store', headers: { 'X-Watch-Labels': stamp }, signal: AbortSignal.timeout(48),
   })
-  if (response.status !== 200) return
-  const data = await response.json()
+  const labels = response.headers.get('X-Watch-Labels')
+  if (response.status !== 200 || !labels) return
+  const data = JSON.parse(labels)
   if (data?.revision !== stamp) return
   const validation = readLabels(data.validation, samples.validation.first, samples.validation.count)
   const training = readLabels(data.training, samples.training.first, samples.training.count)

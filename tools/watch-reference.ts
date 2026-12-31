@@ -59,11 +59,11 @@ export const watchRevision: Plugin = {
       const page = currentPage(server)
       const revision = req.headers['x-watch-labels']
       if (!revision) return res.end(page?.revision ?? '')
-      if (revision !== page?.revision) return res.writeHead(204).end()
+      if (req.method !== 'HEAD' || revision !== page?.revision) return res.writeHead(204).end()
       const labels = await watchReference(environments.client, page.html).catch(() => undefined)
       if (!labels || page !== currentPage(server)) return res.writeHead(204).end()
-      res.setHeader('Content-Type', 'application/json')
-      res.end(JSON.stringify({ revision, ...labels }))
+      res.setHeader('X-Watch-Labels', JSON.stringify({ revision, ...labels }))
+      res.end()
     })
   },
   transformIndexHtml: {

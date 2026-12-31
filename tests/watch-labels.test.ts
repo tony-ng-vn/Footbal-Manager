@@ -52,7 +52,7 @@ test('a dev Watch reload can reuse samples only until the next edit', async t =>
   assert.equal(await workerRevision(), first)
   assert.equal(await revision(), first)
 
-  const request = () => fetch(url, { headers: { 'X-Watch-Labels': first } })
+  const request = (stamp = first) => fetch(url, { method: 'HEAD', headers: { 'X-Watch-Labels': stamp } })
   const client = server.environments.client
   const labels = {
     validation: encodeLabels({ first: 12, labels: '01' }),
@@ -68,10 +68,14 @@ test('a dev Watch reload can reuse samples only until the next edit', async t =>
     const hit = await request()
     assert.equal(hit.status, 200)
     assert.equal(hit.headers.get('Cache-Control'), 'no-store')
-    assert.deepEqual(await hit.json(), { revision: first, ...labels })
+    const header = hit.headers.get('X-Watch-Labels')
+    assert(header)
+    assert.deepEqual(JSON.parse(header), { revision: first, ...labels })
+    assert.equal(hit.body, null)
   }
   await writeFile(file, JSON.stringify({ key, ...labels }))
   await expectLabels()
+  assert.equal((await fetch(url, { headers: { 'X-Watch-Labels': first } })).status, 204)
 
   // Timing can compile this lazy dependency without changing the Watch page.
   await client.transformRequest('/src/history.ts')
@@ -100,7 +104,7 @@ test('a dev Watch reload can reuse samples only until the next edit', async t =>
   }
   const edited = await revision('<head></head><script type="module" src="/src/setup.ts"></script>')
   assert.equal((await request()).status, 204)
-  assert.equal((await fetch(url, { headers: { 'X-Watch-Labels': edited } })).status, 204)
+  assert.equal((await request(edited)).status, 204)
   server.watcher.emit('all', 'change', join(root, 'src/motion.ts'))
   assert.equal(await workerRevision(), '')
   const next = await revision()
