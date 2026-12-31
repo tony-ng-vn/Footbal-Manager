@@ -4,8 +4,9 @@ import { createHistoryRange, historyLimit } from './tools/history-range.ts'
 import { packedAthlete } from './tools/pack-athlete.ts'
 import { packedMotion } from './tools/pack-motion.ts'
 import { serveAssets } from './tools/preview-assets.ts'
-import { defineConfig, runnerImport, type Connect, type ViteDevServer } from 'vite'
-import { hash, randomUUID } from 'node:crypto'
+import { watchRevision } from './tools/watch-reference.ts'
+import { defineConfig, runnerImport, type Connect } from 'vite'
+import { hash } from 'node:crypto'
 import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { promisify } from 'node:util'
@@ -19,7 +20,6 @@ const watchUpdates = 'artifacts/intelligence/updates-'
 const compress = promisify(gzip)
 const watchHistory = createHistoryRange()
 const timingHistory = createHistoryRange()
-const watchRevisions = new WeakMap<ViteDevServer['watcher'], string>()
 
 function acceptsGzip(header = '') {
   const weights = new Map<string, number>()
@@ -213,25 +213,7 @@ const labs = defineConfig({
         return { code: code + '\n//# sourceMappingURL=' + name + '.map' + version, map: { mappings: '' } }
       },
     },
-  }, {
-    name: 'watch-sample-revision',
-    apply: 'serve',
-    // A reset reloads the page. Only reuse this tab's rollouts between edits
-    // on the same server. Even a change deep in the simulator starts over.
-    configureServer({ watcher, middlewares }) {
-      watcher.on('all', () => watchRevisions.delete(watcher))
-      middlewares.use('/watch-revision', (_, res) => {
-        res.setHeader('Cache-Control', 'no-store')
-        res.end(watchRevisions.get(watcher) ?? '')
-      })
-    },
-    transformIndexHtml(_, { path, server }) {
-      if (path !== '/watch.html' || !server || server.config.server.watch === null || server.config.server.hmr === false) return
-      const content = watchRevisions.get(server.watcher) ?? randomUUID()
-      watchRevisions.set(server.watcher, content)
-      return [{ tag: 'meta', attrs: { name: 'watch-revision', content } }]
-    },
-  }, {
+  }, watchRevision, {
     name: 'pack-watch-labels',
     apply: 'build',
     async load(id) {

@@ -108,7 +108,11 @@ This verifies exact weight equality at epochs 0, 1 and 55 before writing the [ep
 
 ## Watch live
 
-Open **Watch** under **Pass timing** or visit `/watch.html`. Browser mode trains from the original untrained weights on 1,000 starts and validates on 200 others. A production build simulates both pass timings for each fixed start and bundles the outcomes with Watch. Development, tests and continuous builds generate the same outcomes locally as needed. The browser still computes the inputs, shuffles the examples and runs Adam at one epoch every three seconds.
+Open **Watch** under **Pass timing** or visit `/watch.html`. Browser mode trains from the original untrained weights on 1,000 starts and validates on 200 others. A production build simulates both pass timings for each fixed start and bundles the outcomes with Watch. Continuous builds and tests can generate the same outcomes locally. The browser still computes the inputs, shuffles the examples and runs Adam at one epoch every three seconds.
+
+On a fresh development visit, Watch asks Vite for the [reference outcomes](../../tools/watch-reference.json) if a source module loaded in under 16 ms. The request has a 48 ms timeout to allow for a busy browser. The server checks the transformed Watch page, the loaded module graph and both sets of outcomes together. The reference covers two versions of the graph, before and after another visitor loads training history through Timing or Cloud Watch. The browser also checks the revision, seed ranges and checksums. If verification fails or takes too long, Watch samples locally. Reset can reuse completed sets from the same tab until an edit or server restart.
+
+After a module invalidation, Watch can sample locally until the server restarts. An edit can safely leave the reference unused. To refresh it intentionally, run `node tools/pack-watch-reference.ts` from the project root. Compare both ranges with `packSamples()` in the live Watch page and the production sampler before replacing the file. No command updates it automatically.
 
 This educational run has its own shuffle and sample size. The pitch replays the same opening at each epoch to isolate changes in timing. Browser mode uses seed 12000 and cloud mode uses seed 12690. The footer reports validation across the current fit. See the [startup and build measurements](watch-build.md) for timing and correctness checks.
 

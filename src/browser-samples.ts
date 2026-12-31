@@ -71,9 +71,37 @@ export async function fetchRevision(signal?: AbortSignal) {
 const revision = typeof document !== 'undefined' &&
   document.querySelector<HTMLMetaElement>('meta[name="watch-revision"]')?.content
 
-async function restore() {
-  if (!revision) return
-  const prefix = revision + ':'
+async function reference(stamp: string) {
+  if (!performance.getEntriesByType('resource').some(r =>
+    r.name.startsWith(location.origin + '/src/') && r.duration < 16)) return
+  // A busy browser can abort response.json() after the download finished.
+  // With HEAD the complete reply is available as soon as fetch resolves.
+  const response = await fetch('/watch-revision', {
+    method: 'HEAD', cache: 'no-store', headers: { 'X-Watch-Labels': stamp }, signal: AbortSignal.timeout(48),
+  })
+  const labels = response.headers.get('X-Watch-Labels')
+  if (response.status !== 200 || !labels) return
+  const data = JSON.parse(labels)
+  if (data?.revision !== stamp) return
+  const validation = readLabels(data.validation, samples.validation.first, samples.validation.count)
+  const training = readLabels(data.training, samples.training.first, samples.training.count)
+  if (!validation || !training) return
+  // Both sets are complete even if the viewer resets before the first update.
+  function reuse(set: Samples, labels: string) {
+    set.labels = labels
+    set.save?.(labels)
+    delete set.save
+  }
+  reuse(samples.validation, validation)
+  reuse(samples.training, training)
+}
+
+async function restore(entry: string) {
+  // Continuous builds keep the live sampler. Let Vite drop all dev requests.
+  if (!import.meta.env?.DEV || !revision) return
+  // Vite can have several variants of the entry in its graph at once.
+  const standard = entry === location.origin + '/src/watch.ts'
+  const prefix = (standard ? revision : entry + '@' + revision) + ':'
   let current: string | undefined
   try {
     for (const [name, set] of Object.entries(samples)) {
@@ -90,6 +118,7 @@ async function restore() {
         try { sessionStorage.setItem(key, prefix + encodeLabels({ first: set.first, labels })) } catch { /* quota */ }
       }
     }
+    if (!current && standard) await reference(revision)
   } catch { /* Sample locally if storage or the revision endpoint is unavailable. */ }
 }
 
