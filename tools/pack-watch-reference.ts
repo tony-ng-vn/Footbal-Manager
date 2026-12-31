@@ -19,8 +19,13 @@ try {
   const { validation, training } = packSamples()
   const labels = { validation: encodeLabels(validation), training: encodeLabels(training) }
   const key = watchKey(client, html, labels)
-  if (!key) throw new Error('Incomplete Watch module graph')
-  console.log(JSON.stringify({ key, ...labels }, null, 2))
+  // Timing or Cloud Watch can already have loaded this lazy import on the
+  // same server. Verify the whole graph again with its compiled code.
+  await client.transformRequest('/src/training-history.ts')
+  await client.waitForRequestsIdle()
+  const historyKey = watchKey(client, html, labels)
+  if (!key || !historyKey) throw new Error('Incomplete Watch module graph')
+  console.log(JSON.stringify({ key, historyKey, ...labels }, null, 2))
 } finally {
   await server.close()
 }

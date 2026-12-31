@@ -14,7 +14,12 @@ test('a dev Watch reload can reuse samples only until the next edit', async t =>
   const root = await mkdtemp(join(tmpdir(), 'watch-labels-'))
   await mkdir(join(root, 'src'))
   await mkdir(join(root, 'tools'))
-  await writeFile(join(root, 'src/watch.ts'), "import './browser-fit.ts'\nimport './setup.ts'")
+  await writeFile(join(root, 'src/watch.ts'), `
+    import './browser-fit.ts'
+    import './setup.ts'
+    export const load = () => import('./history.ts')
+  `)
+  await writeFile(join(root, 'src/history.ts'), 'export const history = 1')
   await writeFile(join(root, 'src/browser-fit.ts'), "import './motion.ts'")
   await writeFile(join(root, 'src/setup.ts'), 'export const setup = 1')
   await writeFile(join(root, 'src/motion.ts'), 'export const speed = 1')
@@ -59,24 +64,38 @@ test('a dev Watch reload can reuse samples only until the next edit', async t =>
   const key = watchKey(client, page, labels)
   assert(key)
   const file = join(root, 'tools/watch-reference.json')
-  const fixture = JSON.stringify({ key, ...labels })
+  async function expectLabels() {
+    const hit = await request()
+    assert.equal(hit.status, 200)
+    assert.equal(hit.headers.get('Cache-Control'), 'no-store')
+    assert.deepEqual(await hit.json(), { revision: first, ...labels })
+  }
+  await writeFile(file, JSON.stringify({ key, ...labels }))
+  await expectLabels()
+
+  // Timing can compile this lazy dependency without changing the Watch page.
+  await client.transformRequest('/src/history.ts')
+  await client.waitForRequestsIdle()
+  assert.equal((await request()).status, 204)
+  const historyKey = watchKey(client, page, labels)
+  assert(historyKey)
+  const fixture = JSON.stringify({ key, historyKey, ...labels })
   await writeFile(file, fixture)
-  const hit = await request()
-  assert.equal(hit.headers.get('Cache-Control'), 'no-store')
-  assert.deepEqual(await hit.json(), { revision: first, ...labels })
+  await expectLabels()
   const changed = encodeLabels({ first: 1, labels: '11' })
-  for (const damaged of ['{', JSON.stringify({ key, ...labels, training: changed })]) {
+  for (const damaged of ['{', JSON.stringify({ key, historyKey, ...labels, training: changed })]) {
     await writeFile(file, damaged)
     assert.equal((await request()).status, 204)
   }
   await writeFile(file, fixture)
-  for (const url of ['/src/motion.ts', '/src/setup.ts']) {
+  for (const url of ['/src/motion.ts', '/src/setup.ts', '/src/history.ts']) {
     const mod = client.moduleGraph.urlToModuleMap.get(url)!
     const result = mod.transformResult!
     mod.transformResult = { ...result, code: result.code + '\nexport const changed = true' }
     assert.equal((await request()).status, 204)
+    // Only history was absent in the original verified graph.
     mod.transformResult = null
-    assert.equal((await request()).status, 204)
+    assert.equal((await request()).status, url === '/src/history.ts' ? 200 : 204)
     mod.transformResult = result
   }
   const edited = await revision('<head></head><script type="module" src="/src/setup.ts"></script>')
@@ -130,8 +149,14 @@ test('a development reference matches the production sampler or falls back after
   const { validation, training } = packSamples()
   const labels = { validation: encodeLabels(validation), training: encodeLabels(training) }
   const reference = JSON.parse(await readFile('tools/watch-reference.json', 'utf8'))
-  const expected = watchKey(client, html, labels) === reference.key ? labels : undefined
-  assert.deepEqual(await watchReference(client, html), expected)
+  async function check(key: string) {
+    const expected = watchKey(client, html, labels) === key ? labels : undefined
+    assert.deepEqual(await watchReference(client, html), expected)
+  }
+  await check(reference.key)
+  await client.transformRequest('/src/training-history.ts')
+  await client.waitForRequestsIdle()
+  await check(reference.historyKey)
 })
 
 test('Watch rejects a different seed range, a partial batch or one changed outcome', () => {

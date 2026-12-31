@@ -26,8 +26,9 @@ export function watchKey(client: DevEnvironment, html: string, { validation, tra
 
 export async function watchReference(client: DevEnvironment, html: string) {
   const file = join(client.config.root, 'tools/watch-reference.json')
-  const { key, validation, training } = JSON.parse(await readFile(file, 'utf8'))
-  if (typeof key === 'string' && key === watchKey(client, html, { validation, training })) {
+  const { key, historyKey, validation, training } = JSON.parse(await readFile(file, 'utf8'))
+  const current = watchKey(client, html, { validation, training })
+  if (current && (current === key || current === historyKey)) {
     return { validation, training }
   }
 }
