@@ -1,6 +1,6 @@
 import { TICK_HZ } from '../types.ts'
 import type { Fixture } from './match.ts'
-import { compactDecisions, defaultPacketRows } from './recording.ts'
+import { compactDecisions, defaultPacketRows } from './packets.ts'
 
 export const stripTicks = 6 * TICK_HZ
 export const lookahead = 2 * TICK_HZ

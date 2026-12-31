@@ -4,7 +4,7 @@ import test from 'node:test'
 import { build } from 'vite'
 import config from '../vite.config.ts'
 
-test('the multi-page tree shaking rule preserves viewer initialization', async () => {
+test('the viewer keeps initialization and leaves the simulation to the worker', async () => {
   const labs = config({ command: 'build', mode: 'production' })
   const rule = labs.build?.rolldownOptions?.treeshake
   const setup = '/src/small-match/register.ts'
@@ -20,6 +20,8 @@ test('the multi-page tree shaking rule preserves viewer initialization', async (
         resolveId(id) { if (id === setup) return id },
         load(id) { if (id === setup) return 'globalThis.viewerInitialized = true' },
         transform(code, id) {
+          // Check before tree shaking. Vite serves static imports individually in development.
+          assert(!id.endsWith('/src/small-match/engine.ts'), 'The viewer imported the simulation engine')
           if (id.endsWith('/src/eleven-view/view.ts')) return `import '${setup}'\n${code}`
         },
       }],

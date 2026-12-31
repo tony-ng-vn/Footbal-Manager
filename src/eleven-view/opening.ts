@@ -1,5 +1,5 @@
 import { lookahead } from '../eleven/playback.ts'
-import { type Archive, packetArrays, type Packet } from '../eleven/recording.ts'
+import { type Archive, packetArrays, type Packet } from '../eleven/packets.ts'
 
 const ticks = 4096, bytes = 4 * 1024 * 1024
 export type Opening = Packet[] | { weak: WeakRef<Packet>[] }

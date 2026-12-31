@@ -1,6 +1,9 @@
+// Start loading the simulation alongside the recorder in development.
+// Vite would otherwise discover it one request later.
+import './match.ts'
 import { packetArrays, record } from './recording.ts'
 import { playbackRows } from './playback.ts'
-import type { Fixture } from './match.ts'
+import type { Fixture } from './fixture.ts'
 
 self.addEventListener('messageerror', () => {
   self.postMessage({ error: 'Could not read the match setup. Reload to try again.' })

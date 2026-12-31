@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three'
 import type { Archive, Packet } from '../eleven/recording.ts'
-import { substeps } from '../small-match/engine.ts'
+import { substeps } from '../small-match/model.ts'
 
 // Keep a recorded turn as an angle, even when a fast roll goes more
 // than half a revolution between two player decisions. Interpolating
