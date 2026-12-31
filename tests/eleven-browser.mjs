@@ -405,9 +405,15 @@ await withBrowser(async page => {
       await page.selectOption('#camera', 'Touchline')
       await page.selectOption('#speed', '8')
       await seek.fill(String(cut - TICK_HZ))
-      await page.click('#play')
-      await page.waitForFunction(t => document.querySelector('#seek').valueAsNumber >= t, cut)
-      await page.click('#play')
+      // Pause on the crossing frame before a round trip can outlast the goal hold.
+      await Promise.all([
+        page.waitForFunction(t => {
+          if (document.querySelector('#seek').valueAsNumber < t) return false
+          document.querySelector('#play').click()
+          return true
+        }, cut),
+        page.click('#play'),
+      ])
       const goalFrame = () => page.evaluate(async () => {
         await new Promise(requestAnimationFrame)
         return {
@@ -463,7 +469,47 @@ await withBrowser(async page => {
     assert.match(workers[0], /^\/assets\/worker-.+\.js$/)
   } else assert.deepEqual(workers, ['/src/eleven/worker.ts'])
   recording = await page.evaluate(() => window.recording)
-  if (!full) {
+  if (full) {
+    // Return in the same JS job so collection cannot make the weak hit flaky.
+    // The worker observer replaces window.recording on every construction.
+    const returnTo = suffix => page.evaluate(({ other, url }) => {
+      const first = window.recording
+      document.querySelector('#seed').click()
+      document.querySelector('#number').valueAsNumber = other
+      document.querySelector('#settings').requestSubmit()
+      const interrupted = window.recording
+      history.replaceState(null, '', url)
+      dispatchEvent(new PopStateEvent('popstate'))
+      return {
+        switched: first !== interrupted, restarted: interrupted !== window.recording,
+        ready: document.querySelector('#seek').style.getPropertyValue('--ready'),
+        marks: performance.getEntriesByName('match-full-time-ready').length,
+      }
+    }, { other: otherSeed, url: '?seed=' + fixture.seed + suffix })
+    const restored = await returnTo('')
+    assert.deepEqual(restored, { switched: true, restarted: false, ready: '100%', marks: 1 })
+    await page.waitForSelector('#play')
+    assert.equal(await page.textContent('#seed'), 'Seed ' + fixture.seed)
+    assert.deepEqual(await page.locator('#player option').evaluateAll(options => options.map(o => o.value)), ids)
+    await seek.press('End')
+    await picture(finish, 'FT')
+    assert.equal(await page.locator('#marks i').count(), recording.events.filter(e => e.kind === 'goal').length)
+
+    // The worker input is identical at kickoff. A passage must still end
+    // at 30 seconds, and a full match must keep recording past that limit.
+    for (const passage of [true, false]) {
+      const result = await returnTo(passage ? '&passage=0&tick=0' : '&tick=0')
+      assert(result.switched && result.restarted && !result.marks)
+      await page.waitForSelector('#play')
+      const target = passage ? 30 * TICK_HZ - 1 : 35 * TICK_HZ
+      assert.equal(await seek.getAttribute('max'), String(passage ? target : finish))
+      await page.waitForFunction(tick => window.recording.end >= tick, target + lookahead)
+      await seek.fill(String(target))
+      await picture(target, '1H')
+      if (passage) assert.equal(await page.textContent('#announcement'), 'End of passage')
+      assert.equal(await page.evaluate(() => performance.getEntriesByName('match-full-time-ready').length), 0)
+    }
+  } else {
     assert.equal(recording.end, prefix)
     // Stall only packet delivery in a fresh run. The original first packet
     // and all user interaction still use the live controller.

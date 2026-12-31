@@ -9,7 +9,7 @@ import { match, reference } from '../src/eleven/match.ts'
 import { lookahead, packetRows, playbackRows, stripTicks } from '../src/eleven/playback.ts'
 import { checkDeltas, packPoses, unpackPoses } from '../src/eleven/poses.ts'
 import { Archive, packetArrays, record, traceStep } from '../src/eleven/recording.ts'
-import { strip } from '../src/eleven-view/presentation.ts'
+import { Playback, strip } from '../src/eleven-view/presentation.ts'
 import { TICK_HZ } from '../src/types.ts'
 
 test('the archive rejects incompatible or incomplete transfers before publishing any ticks', () => {
@@ -504,6 +504,11 @@ test('a final interval goal keeps its crossing at full time and only halftime st
     assert.deepEqual(half.events.map(e => e.kind), ['goal', 'restart'])
     assert.deepEqual(end.events.map(e => e.kind), ['goal'])
     assert.equal(end.frame.restart, undefined)
+    const playback = new Playback(game)
+    for (const packet of record(game, 17)) playback.append(packet)
+    assert.deepEqual(playback.goals, [half, end].map(sample => ({ tick: sample.frame.tick, event: sample.events[0] })))
+    playback.ballX = () => assert.fail('Switching to Behind goal should not scan the completed match')
+    assert.equal(playback.behind(playback.end), Math.sign(end.frame.ball.x))
     // Stopping a recording at that instant must not end a longer half.
     game.halfSeconds = 4
     const prefix = [...match(game, { seconds: half.frame.tick / TICK_HZ })].at(-1)!
@@ -599,6 +604,13 @@ test('preparing spin advances one packet and shares the lazy seek history', () =
   sample(archive.end, q)
   sample.prepareNext()
   assert.deepEqual([...reads], [30, 40])
+
+  // A completed viewer recording can draw its last tick without replaying the turns.
+  const playback = new Playback(game)
+  for (const packet of archive.packets) playback.append(packet)
+  reads.clear()
+  assert.deepEqual(playback.orient(playback.end, new Quaternion()), q)
+  assert.equal(reads.size, 0)
 })
 
 test('transfers preserve boot poses, contact decisions and earlier aims', () => {
