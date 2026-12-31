@@ -6,6 +6,8 @@ import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
+const require = createRequire(import.meta.url)
+
 function testFiles() {
   return readdirSync('tests').filter(name => name.endsWith('.test.ts')).map(name => 'tests/' + name)
 }
@@ -28,23 +30,10 @@ const reviewed = new Set([
 
 function directory() {
   if (process.execArgv.length || process.env.NODE_OPTIONS || process.env.NODE_V8_COVERAGE ||
-      process.env.NODE_TEST_CONTEXT || process.env.GIT_DIR || process.env.GIT_WORK_TREE ||
-      process.env.GIT_COMMON_DIR) return
+      process.env.NODE_TEST_CONTEXT) return
   try {
-    // Recognize only a normal checkout or a linked worktree with a matching
-    // backlink. Unfamiliar layouts run fresh without starting Git on every hit.
-    const here = resolve('.git')
-    const stat = lstatSync(here)
-    if (stat.isDirectory()) return join(here, 'football-test-passes')
-    if (!stat.isFile()) return
-    const marker = readFileSync(here, 'utf8').trimEnd()
-    if (!marker.startsWith('gitdir: ')) return
-    const dir = resolve(marker.slice(8))
-    const pointer = name => resolve(dir, readFileSync(join(dir, name), 'utf8').trimEnd())
-    const common = pointer('commondir')
-    if (dirname(dir) !== join(common, 'worktrees') || pointer('gitdir') !== here) return
-    return join(common, 'football-test-passes')
-  } catch { /* Outside a Git worktree, always run fresh. */ }
+    return require('./git-cache.cjs').gitCacheDirectory(process.cwd(), 'football-test-passes')
+  } catch { /* A standalone runner can still run fresh. */ }
 }
 
 const cache = directory()
@@ -100,7 +89,6 @@ function cached(test) {
   }
 }
 
-const require = createRequire(import.meta.url)
 // Conservative checks for the audited inputs, not a general purity detector.
 // Revisit the allowlist when a test gains runtime or external inputs.
 function dependencies(file) {

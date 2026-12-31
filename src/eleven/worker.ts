@@ -8,9 +8,20 @@ self.addEventListener('messageerror', () => {
 
 type Setup = Fixture & { viewTick?: number }
 
-// Keep requests in order even while a match yields between packets.
+// Only the viewer sends these controls. They must bypass the fixture queue
+// so a waiting recording can resume without starting another match.
+let deferred = false
+let wake: (() => void) | undefined
 let pending = Promise.resolve()
-self.onmessage = ({ data }: MessageEvent<Setup>) => {
+self.onmessage = ({ data }: MessageEvent<Setup | 'defer' | 'resume'>) => {
+  if (data === 'defer' || data === 'resume') {
+    deferred = data === 'defer'
+    if (!deferred) {
+      wake?.()
+      wake = undefined
+    }
+    return
+  }
   pending = pending.then(() => simulate(data))
 }
 
@@ -24,13 +35,17 @@ async function simulate(data: Setup) {
       self.postMessage(packet, { transfer: packetArrays(packet).map(array => array.buffer) })
       // Give Chrome a task boundary for terminate() without throttling hidden tabs with timers.
       if (!packet.final) await new Promise<void>(resume => {
-        port1.onmessage = () => resume()
+        port1.onmessage = () => {
+          if (deferred) wake = resume
+          else resume()
+        }
         port2.postMessage(null)
       })
     }
   } catch (error) {
     self.postMessage({ error: error instanceof Error ? error.message : String(error) })
   } finally {
+    deferred = false
     port1.close()
     port2.close()
   }
