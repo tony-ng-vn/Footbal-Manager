@@ -6,7 +6,7 @@ import { displayRadius, stage } from '../match-view/stage.ts'
 import { matchMotion } from '../match-view/timeline.ts'
 import { TICK_HZ } from '../types.ts'
 import { lookahead as pad, stripTicks as span } from '../eleven/playback.ts'
-import type { Archive, Picture } from '../eleven/recording.ts'
+import { Archive, type Packet, type Picture } from '../eleven/recording.ts'
 import type { Fixture } from '../eleven/match.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import { cameraTrack, inspectionCamera, type View } from './camera.ts'
@@ -120,11 +120,32 @@ type Review = {
   originalStep?: boolean
 }
 
-// Strips, camera cuts and ball turns belong to one recording.
-export function presentation(scene: Awaited<ReturnType<typeof matchScene>>, archive: Archive, config: Fixture,
-  orient = ballOrientation(archive)) {
+// These indexes belong to the recording. A new presentation must still
+// prepare the shared player rigs, even when returning to the same strip.
+export class Playback extends Archive {
+  readonly orient = ballOrientation(this)
+  readonly goals: { tick: number, event: MatchEvent }[] = []
+  readonly behind: ReturnType<typeof goalTrack>
+
+  constructor(config: Fixture) {
+    super()
+    this.behind = goalTrack(this, config.pitch.length, 2 * config.halfSeconds * TICK_HZ + 1)
+  }
+
+  override append(data: Packet) {
+    super.append(data)
+    this.orient.prepareNext()
+    // A return may be the first use of Behind goal. Advance its history
+    // one packet at a time instead of scanning from kickoff on that draw.
+    this.behind(this.end)
+    for (const event of data.events) if (event.kind === 'goal')
+      this.goals.push({ tick: Math.ceil(event.time * TICK_HZ - 1e-9), event })
+  }
+}
+
+export function presentation(scene: Awaited<ReturnType<typeof matchScene>>, archive: Playback, config: Fixture) {
   const { canvas, pitch, cast, renderer, world, ball, visibility } = scene
-  const behind = goalTrack(archive, pitch.length, 2 * config.halfSeconds * TICK_HZ + 1)
+  const { orient, behind } = archive
   let current: ReturnType<typeof strip> | undefined
   let camera: Camera
   let shot: ((time: number) => Camera) | undefined
