@@ -32,22 +32,35 @@ export async function watchReference(client: DevEnvironment, html: string) {
   }
 }
 
-const pages = new WeakMap<ViteDevServer['watcher'], { revision: string, html: string }>()
+const pages = new WeakMap<ViteDevServer['watcher'], { revision: string, html: string, version: string }>()
+
+// A plugin can invalidate a dependency without a file event. Vite propagates
+// both kinds of invalidation to the entry, including after it recompiles.
+function watchVersion(client: DevEnvironment) {
+  const entry = client.moduleGraph.urlToModuleMap.get('/src/watch.ts')
+  return (entry?.lastInvalidationTimestamp ?? 0) + ':' + (entry?.lastHMRTimestamp ?? 0)
+}
+
+function currentPage({ watcher, environments }: ViteDevServer) {
+  const page = pages.get(watcher)
+  if (page?.version === watchVersion(environments.client)) return page
+}
 
 export const watchRevision: Plugin = {
   name: 'watch-sample-revision',
   apply: 'serve',
   enforce: 'post',
-  configureServer({ watcher, middlewares, environments }) {
+  configureServer(server) {
+    const { watcher, middlewares, environments } = server
     watcher.on('all', () => pages.delete(watcher))
     middlewares.use('/watch-revision', async (req, res) => {
       res.setHeader('Cache-Control', 'no-store')
-      const page = pages.get(watcher)
+      const page = currentPage(server)
       const revision = req.headers['x-watch-labels']
       if (!revision) return res.end(page?.revision ?? '')
       if (revision !== page?.revision) return res.writeHead(204).end()
       const labels = await watchReference(environments.client, page.html).catch(() => undefined)
-      if (!labels || page !== pages.get(watcher)) return res.writeHead(204).end()
+      if (!labels || page !== currentPage(server)) return res.writeHead(204).end()
       res.setHeader('Content-Type', 'application/json')
       res.end(JSON.stringify({ revision, ...labels }))
     })
@@ -57,10 +70,10 @@ export const watchRevision: Plugin = {
     handler(html, { path, server }) {
       if (path !== '/watch.html' || !server || server.config.server.watch === null || server.config.server.hmr === false) return
       // A later HTML hook could load a different entry or add another script.
-      if (server.config.getSortedPlugins('transformIndexHtml').at(-1)?.name !== watchRevision.name) return
-      let page = pages.get(server.watcher)
+      if (server.config.getSortedPlugins('transformIndexHtml').at(-1) !== watchRevision) return
+      let page = currentPage(server)
       if (page?.html !== html) {
-        page = { revision: randomUUID(), html }
+        page = { revision: randomUUID(), html, version: watchVersion(server.environments.client) }
         pages.set(server.watcher, page)
       }
       return [{ tag: 'meta', attrs: { name: 'watch-revision', content: page.revision } }]

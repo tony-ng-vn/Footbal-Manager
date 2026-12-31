@@ -7,7 +7,7 @@ import { build, createServer } from 'vite'
 import { fit, packRange, packSamples, type Update } from '../src/browser-fit.ts'
 import { encodeLabels, readLabels } from '../src/browser-samples.ts'
 import { entryRecovery } from '../tools/entry-recovery.ts'
-import { watchKey, watchReference } from '../tools/watch-reference.ts'
+import { watchKey, watchReference, watchRevision } from '../tools/watch-reference.ts'
 import config from '../vite.config.ts'
 
 test('a dev Watch reload can reuse samples only until the next edit', async t => {
@@ -87,6 +87,33 @@ test('a dev Watch reload can reuse samples only until the next edit', async t =>
   const next = await revision()
   assert.notEqual(next, first)
   assert.equal(await workerRevision(), next)
+
+  // A plugin can invalidate a dependency without changing any files.
+  const motion = client.moduleGraph.urlToModuleMap.get('/src/motion.ts')!
+  for (const hot of [false, true]) {
+    const previous = await revision()
+    client.moduleGraph.invalidateModule(motion, new Set(), Date.now(), hot)
+    assert.equal(await workerRevision(), '')
+    const current = await revision()
+    assert.notEqual(current, previous)
+    assert.equal(await revision(), current)
+    assert.equal(await workerRevision(), current)
+  }
+})
+
+test('a later HTML transform cannot share the Watch stamp by name', async t => {
+  const server = await createServer({
+    configFile: false, server: { middlewareMode: true },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    plugins: [watchRevision, {
+      name: watchRevision.name, enforce: 'post',
+      transformIndexHtml: { order: 'post', handler: html => html + '<script src="/extra.js"></script>' },
+    }],
+  })
+  t.after(() => server.close())
+  const html = await server.transformIndexHtml('/watch.html', '<head></head>')
+  assert.match(html, /extra\.js/)
+  assert.doesNotMatch(html, /watch-revision/)
 })
 
 test('a development reference matches the production sampler or falls back after edits', async t => {
