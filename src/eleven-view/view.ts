@@ -46,6 +46,7 @@ type Hold = { remainingMs: number, goal?: MatchEvent }
 let hold: Hold | undefined
 let review: { tick: number, paused: boolean, speed: string, camera: string, hold?: Hold } | undefined
 let drawn: ReturnType<typeof live.draw> | undefined
+let parkWhenHidden = false
 let recording: { source: Worker, deferred: boolean } | undefined
 let pending = false, changed = true, ready = false, resume = false, lastMark = 0
 const goals: { tick: number, event: MatchEvent }[] = []
@@ -611,6 +612,7 @@ function startMatch(historyReturn = false) {
   seek.style.removeProperty('--ready')
   number.valueAsNumber = config.seed
   set('seed', 'Seed ' + config.seed)
+  parkWhenHidden = args.get('park') === '1'
   pause(args.has('tick'))
   for (const mark of ['match-first-submit', 'match-first-frame', 'match-full-time-ready'])
     performance.clearMarks(mark)
@@ -695,7 +697,7 @@ function startWorker(orient: ReturnType<typeof ballOrientation>, retry?: 'cut' |
         stopWorker(source)
       }
       // Only a worker still extending the live archive can wait for demand.
-      if (active()) {
+      if (parkWhenHidden && active()) {
         recording ??= { source, deferred: false }
         syncRecording()
       }

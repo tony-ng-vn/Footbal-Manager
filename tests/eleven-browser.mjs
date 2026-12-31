@@ -601,13 +601,13 @@ await withBrowser(async page => {
 
     // Playwright keeps its pages visible. Drive visibility changes explicitly
     // and observe the commands sent to the real worker between packets.
-    await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=0#reserve')
+    await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=0&park=1#reserve')
     await page.waitForSelector('#play')
     await page.evaluate(() => {
       const send = Worker.prototype.postMessage
       window.commands = []
       Worker.prototype.postMessage = function (message, ...args) {
-        window.commands.push([message, window.recording.end])
+        if (typeof message === 'string') window.commands.push([message, window.recording.end])
         return send.call(this, message, ...args)
       }
       window.hide = hidden => {
@@ -633,9 +633,23 @@ await withBrowser(async page => {
       window.hide(true)
       document.querySelector('#play').click()
       window.hide(false)
-      return window.commands.map(([command]) => command)
+      return window.commands.splice(0).map(([command]) => command)
     })
     assert.deepEqual(controls, ['defer', 'resume', 'defer', 'resume', 'defer', 'resume'])
+
+    // A new seed opens a plain link. A hidden pause must keep preparing distant play.
+    await page.click('#seed')
+    await page.fill('#number', String(otherSeed))
+    await page.evaluate(() => document.querySelector('#settings').requestSubmit())
+    await page.waitForSelector('#play')
+    assert.equal(new URL(page.url()).search, '?seed=' + otherSeed)
+    await page.click('#play')
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'paused')
+    const pausedAt = Number(await seek.inputValue())
+    await page.evaluate(() => window.hide(true))
+    await page.waitForFunction(end => window.commands.length || window.recording.end >= end,
+      pausedAt + 120 * TICK_HZ + lookahead + 2 * packetRows)
+    assert.deepEqual(await page.evaluate(() => window.commands), [])
 
     // A link just past the first strip still fits in one compact packet.
     const linked = stripTicks + 1
