@@ -21,7 +21,7 @@ function sameJson(a: Json, b: Json): boolean {
     key === other[i] && sameJson(a[key], b[key]))
 }
 
-const limit = 1024 * 1024
+export const historyLimit = 1024 * 1024
 type Reply = { fileSize: number, key: string, range: string, prefix?: string, body: string }
 
 const comma = ','.charCodeAt(0)
@@ -62,9 +62,8 @@ export function createHistoryRange() {
   let parsed: { rows: Json[], digest: Hash } | undefined
   let published: Published | undefined
   let reply: Reply | undefined
-  return function historyRange(file: Buffer, range: string, prefix?: string) {
-    const text = file.length <= limit ? file.toString() : undefined
-    let fingerprint: string | undefined
+  function historyRange(file: Buffer, range: string, prefix?: string, fingerprint?: string) {
+    const text = file.length <= historyLimit ? file.toString() : undefined
     const fileHash = () => fingerprint ??= hash('sha256', file, 'base64url')
     const key = () => text ?? fileHash()
     if (reply?.range === range && reply.prefix === prefix && reply.fileSize === file.length &&
@@ -102,11 +101,18 @@ export function createHistoryRange() {
     if (rows?.append) fingerprint = rows.append.key
     published = rows && through + 1 === offset + snapshots.length
       ? { end: file.length - closing.length, count: through + 1, key: fileHash(), revision, digest } : undefined
-    parsed = !published && !offset && text !== undefined && Buffer.byteLength(text) <= limit
+    parsed = !published && !offset && text !== undefined && Buffer.byteLength(text) <= historyLimit
       ? { rows: snapshots.slice(0, through + 1), digest } : undefined
     const bytes = range.length + Buffer.byteLength(prefix ?? '') + Buffer.byteLength(body)
-    reply = bytes < limit && bytes + Buffer.byteLength(key()) <= limit
+    reply = bytes < historyLimit && bytes + Buffer.byteLength(key()) <= historyLimit
       ? { fileSize: file.length, key: key(), range, prefix, body } : undefined
     return body
   }
+
+  // A short read can displace the verified prefix. Only skip validation if a
+  // full read would leave the same prefix in place for the trainer's next append.
+  historyRange.initialKey = (size: number, range: string) =>
+    published && published.end + closing.length === size && range === '0-' + (published.count - 1)
+      ? published.key : undefined
+  return historyRange
 }

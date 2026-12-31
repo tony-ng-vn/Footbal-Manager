@@ -55,6 +55,46 @@ test('large Watch updates and training histories negotiate gzip and preserve the
     return body.toString()
   }
 
+  // A new reader can reopen a history too large to keep as normalized text.
+  const steps = 'artifacts/intelligence/steps.json'
+  const rows = [{ epoch: 0, score: 2 }, { epoch: 1, hits: '1'.repeat(1024 * 1024) }]
+  const publish = (end = '\n') => writeFile(steps, JSON.stringify({ id: 'run', snapshots: rows }) + end)
+  const reopen = (gzip = true) => download('/steps.json', 'gzip', gzip, { 'X-Training-Epochs': '0-1' })
+  await publish()
+  const initial = await reopen()
+  const parses = t.mock.method(JSON, 'parse')
+  const parsedHistory = () => parses.mock.calls.some(call => call.arguments[0].length > 1024 * 1024)
+  assert.equal(await reopen(), initial)
+  assert.equal(parsedHistory(), false)
+  rows[0].score = 3
+  await publish()
+  const corrected = await reopen()
+  assert.deepEqual(JSON.parse(corrected).snapshots, rows)
+
+  // Drop a stale candidate even when the replacement cannot be parsed.
+  await publish('!')
+  assert.equal(await reopen(false), 'null')
+  await publish()
+  parses.mock.resetCalls()
+  assert.equal(await reopen(), corrected)
+  assert.equal(parsedHistory(), true)
+
+  // A short read can displace the verified prefix needed for the next append.
+  const short = await download('/steps.json', 'gzip', false, { 'X-Training-Epochs': '0-0' })
+  assert.deepEqual(JSON.parse(short).snapshots, rows.slice(0, 1))
+  assert.equal(await reopen(), corrected)
+  const prefix = JSON.parse(corrected).revision
+  rows.push({ epoch: 2, score: 4 })
+  await publish()
+  parses.mock.resetCalls()
+  const suffix = await download('/steps.json', 'gzip', false, {
+    'X-Training-Epochs': '2-2', 'X-Training-Prefix': prefix,
+  })
+  parses.mock.restore()
+  assert.equal(parsedHistory(), false)
+  assert.deepEqual(JSON.parse(suffix).snapshots, [rows[2]])
+  await writeFile(steps, history)
+
   assert.equal(await download('/updates/1', 'br, GZip; q=0.5', true), large)
   assert.equal(await download('/updates/1', '*', true), large)
   for (const encoding of [undefined, 'br', 'gzip;q=0, *', 'identity, gzip;q=0.2']) {
