@@ -693,8 +693,9 @@ function startWorker(orient: ReturnType<typeof ballOrientation>, retry?: 'cut' |
       if (data.final) {
         performance.mark('match-full-time-ready')
         stopWorker(source)
-      } else {
-        // A retry or history return must first join the live archive.
+      }
+      // Only a worker still extending the live archive can wait for demand.
+      if (active()) {
         recording ??= { source, deferred: false }
         syncRecording()
       }
