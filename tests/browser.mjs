@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { withBrowser } from '../tools/body-browser.mjs'
 import { checkPausedRestore } from './webgl-restore.mjs'
 import sharp from 'sharp'
@@ -384,6 +385,27 @@ await withBrowser(async page => {
     assert.deepEqual(errors, [])
     await drill.close()
   }
+
+  // Pause the standalone report at the training history, without relying on network timing.
+  assert.equal(await page.getAttribute('#lesson', 'href'), '/results.html')
+  const report = readFileSync('results.html', 'utf8')
+  const split = report.indexOf('"steps":[')
+  assert.ok(split > 0)
+  await page.goto('about:blank')
+  await page.evaluate(start => { document.open(); document.write(start) }, report.slice(0, split))
+  const wait = page.getByRole('button', {name:'Wait 0.2 s'})
+  await wait.click()
+  assert.equal(await wait.getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.textContent('#verdict strong'), 'Pass complete')
+  await page.locator('#research > summary').click()
+  assert.equal(await page.getByRole('status').isVisible(), true)
+  assert.equal(await page.locator('#next').isVisible(), false)
+  await page.evaluate(end => { document.write(end); document.close() }, report.slice(split))
+  assert.equal(await wait.getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.getByRole('status').isVisible(), false)
+  assert.equal(await page.textContent('#epoch'), 'Epoch 36 / 40')
+  await page.click('#next')
+  assert.equal(await page.inputValue('#steps'), '1184')
 
   // A changed live file can have the same epoch and byte length while history is unavailable.
   const snapshots = [{...epochs[0],hits:'1'}, {...epochs[1],hits:'0'}]

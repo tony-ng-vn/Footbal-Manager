@@ -1,0 +1,215 @@
+{
+  "scope": "later",
+  "menu": [
+    "hold",
+    "accept",
+    "press+",
+    "press-",
+    "direct+",
+    "direct-",
+    "width+",
+    "width-"
+  ],
+  "missing": [
+    1100020061
+  ],
+  "narrow": {
+    "rules": {
+      "hold": {
+        "action": 0
+      },
+      "accept": {
+        "action": 1
+      },
+      "five": {
+        "feature": "fiveNow",
+        "threshold": 0.5,
+        "left": {
+          "action": 0
+        },
+        "right": {
+          "action": 1
+        }
+      },
+      "constant": {
+        "action": 0
+      },
+      "phase": {
+        "feature": "ours",
+        "threshold": 0.5,
+        "left": {
+          "action": 0
+        },
+        "right": {
+          "action": 1
+        }
+      },
+      "shipped": {
+        "feature": "shipped",
+        "threshold": 0.5,
+        "left": {
+          "action": 0
+        },
+        "right": {
+          "action": 1
+        }
+      },
+      "pressureSpace": {
+        "feature": "pressureSpace",
+        "threshold": 0.5,
+        "left": {
+          "action": 0
+        },
+        "right": {
+          "action": 1
+        }
+      }
+    },
+    "reference": "phase",
+    "tree": {
+      "feature": "escapeRate",
+      "threshold": -0.5,
+      "left": {
+        "feature": "secondsLeft",
+        "threshold": 5236,
+        "left": {
+          "action": 1
+        },
+        "right": {
+          "action": 0
+        }
+      },
+      "right": {
+        "feature": "buildAge",
+        "threshold": 25.5,
+        "left": {
+          "action": 0
+        },
+        "right": {
+          "action": 1
+        }
+      }
+    }
+  },
+  "wide": {
+    "rules": {
+      "hold": {
+        "action": 0
+      },
+      "accept": {
+        "action": 1
+      },
+      "five": {
+        "feature": "fiveNow",
+        "threshold": 0.5,
+        "left": {
+          "action": 0
+        },
+        "right": {
+          "action": 1
+        }
+      },
+      "constant": {
+        "action": 4
+      },
+      "phase": {
+        "feature": "ours",
+        "threshold": 0.5,
+        "left": {
+          "action": 4
+        },
+        "right": {
+          "action": 2
+        }
+      },
+      "shipped": {
+        "feature": "shipped",
+        "threshold": 0.5,
+        "left": {
+          "action": 0
+        },
+        "right": {
+          "action": 1
+        }
+      },
+      "pressureSpace": {
+        "feature": "pressureSpace",
+        "threshold": 0.5,
+        "left": {
+          "action": 0
+        },
+        "right": {
+          "action": 1
+        }
+      }
+    },
+    "reference": "phase",
+    "tree": {
+      "feature": "escapeRate",
+      "threshold": -0.5,
+      "left": {
+        "feature": "buildAge",
+        "threshold": 6,
+        "left": {
+          "action": 1
+        },
+        "right": {
+          "action": 2
+        }
+      },
+      "right": {
+        "feature": "progress",
+        "threshold": -0.43876042692259576,
+        "left": {
+          "action": 6
+        },
+        "right": {
+          "action": 4
+        }
+      }
+    }
+  },
+  "controls": {
+    "narrow": {
+      "feature": "buildAge",
+      "threshold": 4.5,
+      "left": {
+        "action": 1
+      },
+      "right": {
+        "feature": "buildAge",
+        "threshold": 28.5,
+        "left": {
+          "action": 0
+        },
+        "right": {
+          "action": 1
+        }
+      }
+    },
+    "wide": {
+      "feature": "secondsLeft",
+      "threshold": 5268,
+      "left": {
+        "feature": "buildAge",
+        "threshold": 6.5,
+        "left": {
+          "action": 1
+        },
+        "right": {
+          "action": 2
+        }
+      },
+      "right": {
+        "feature": "buildAge",
+        "threshold": 22,
+        "left": {
+          "action": 6
+        },
+        "right": {
+          "action": 4
+        }
+      }
+    }
+  }
+}

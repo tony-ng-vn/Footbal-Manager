@@ -88,20 +88,27 @@ async function downloadJson(
   }
 }
 
-// Both sides transform only the trainer's parameter rows. Leave indices, loss,
-// learning rate and other metadata in JSON, and retain the original row shapes.
+type Weights<T> = { w1: T[], w2: T[], b1: T, b2: T }
+
+// Both trainers publish two dense layers. Hidden width and input count can vary.
+export function validWeightShape(w: Weights<number[]>) {
+  return w.w1.length > 0 && w.w2.length > 0 && w.b1.length === w.w1.length && w.b2.length === w.w2.length &&
+    w.w1.every(row => row.length === w.w1[0].length) && w.w2.every(row => row.length === w.w1.length)
+}
+
+export function mapWeights<T, U>(w: Weights<T>, convert: (row: T) => U) {
+  return { ...w, w1: w.w1.map(convert), b1: convert(w.b1), w2: w.w2.map(convert), b2: convert(w.b2) }
+}
+
+// Only optimizer updates carry parameter rows outside weights. In Timing
+// checkpoints the gradient is a scalar and must stay in JSON.
 export function mapUpdateRows<T, U>(batches: {
-  gradient: T, m: T, v: T, weights: { w1: T[], w2: T[], b1: T, b2: T },
+  gradient: T, m: T, v: T, weights: Weights<T>,
 }[], convert: (row: T) => U) {
-  return batches.map(batch => {
-    const w = batch.weights
-    return {
-      ...batch, gradient: convert(batch.gradient), m: convert(batch.m), v: convert(batch.v),
-      weights: {
-        ...w, w1: w.w1.map(convert), b1: convert(w.b1), w2: w.w2.map(convert), b2: convert(w.b2),
-      },
-    }
-  })
+  return batches.map(batch => ({
+    ...batch, gradient: convert(batch.gradient), m: convert(batch.m), v: convert(batch.v),
+    weights: mapWeights(batch.weights, convert),
+  }))
 }
 
 function decode(row: string) {
@@ -111,7 +118,11 @@ function decode(row: string) {
   const view = new DataView(new ArrayBuffer(raw.length))
   for (let i = 0; i < raw.length; i++) view.setUint8(i, raw.charCodeAt(i))
   const values = []
-  for (let i = 0; i < raw.length; i += 4) values.push(view.getFloat32(i, true))
+  for (let i = 0; i < raw.length; i += 4) {
+    const value = view.getFloat32(i, true)
+    if (!Number.isFinite(value)) throw new Error('Invalid parameter')
+    values.push(value)
+  }
   return values
 }
 
@@ -138,10 +149,10 @@ async function fetchHistory(url: string, range: string, live: Live, prefix?: str
   const replacement = new AbortController()
   const check = monitor && watchReplacement(monitor, live, () => replacement.abort())
   try {
-    const headers = new Headers({ 'X-Training-Epochs': range })
+    const headers = new Headers({ 'X-Training-Epochs': range, 'X-Training-Weights': 'f32' })
     if (prefix) headers.set('X-Training-Prefix', prefix)
-    const { data } = await downloadJson(url, replacement.signal, { headers, onChunk: check?.progress })
-    if (!replacement.signal.aborted) return data
+    const reply = await downloadJson(url, replacement.signal, { headers, onChunk: check?.progress })
+    if (!replacement.signal.aborted) return reply
   } catch (error) {
     if (!replacement.signal.aborted) throw error
   } finally {
@@ -157,20 +168,27 @@ export async function readHistory<T extends Checkpoint>(
   const from = previous.length
   if (!Number.isSafeInteger(live.epoch) || live.epoch < from || !live.id) return null
   const prefix = from ? revisions.get(previous) ?? 'unknown' : undefined
-  const data = await fetchHistory(url, from + '-' + live.epoch, live, prefix, monitor)
-  if (data === undefined) return // Superseded. Do not display the old live fallback.
+  const reply = await fetchHistory(url, from + '-' + live.epoch, live, prefix, monitor)
+  if (reply === undefined) return // Superseded. Do not display the old live fallback.
+  const { data, response } = reply
   if (data?.id !== live.id || !Array.isArray(data.snapshots)) return null
 
   // Static hosts and older monitors ignore the header and send a full file.
   if (data.from !== undefined && data.from !== from) return null
   const start = data.from ?? 0
   const count = live.epoch + 1 - start
-  const rows: T[] = data.snapshots
+  const rows = data.snapshots
   if (rows.length < count) return null
+  const packed = response.headers.get('X-Training-Weights') === 'f32'
   for (let i = 0; i < count; i++) {
-    if (rows[i]?.epoch !== start + i) return null
+    const row = rows[i]
+    if (row?.epoch !== start + i) return null
+    if (packed) {
+      row.weights = mapWeights(row.weights, decode)
+      if (!validWeightShape(row.weights)) return null
+    }
   }
-  const next = rows.length === count ? rows : rows.slice(0, count)
+  const next: T[] = rows.length === count ? rows : rows.slice(0, count)
   const history = start === 0 ? next : previous.concat(next)
   if (typeof data.revision === 'string') revisions.set(history, data.revision)
   return history

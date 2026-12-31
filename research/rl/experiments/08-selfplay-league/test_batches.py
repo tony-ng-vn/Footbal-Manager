@@ -1,10 +1,12 @@
 import os
 import unittest
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import numpy as np
 
+import knockout
 from adapt import switch_games
 from common import BASELINE, Bridge, fixed_dna, switching, team, versus, with_genes
 from league import meet
@@ -23,6 +25,25 @@ class Matches:
 
 
 class LeagueBatchTest(unittest.TestCase):
+    def test_knockout_reuses_both_opponents_only_with_a_cache(self):
+        args = ["knockout.py", "--team", str(knockout.SPECS / "main-g040.json"), "--tag", "test", "--count", "1"]
+        # One opening, both sides. The intact team plays the baseline and the variant plays both.
+        with (TemporaryDirectory() as folder, patch.dict(os.environ, RL08_SANDBOX="1", RL_WORKERS="1", FM_RL_CACHE_DIR=folder),
+              patch.object(knockout, "HERE", Path(folder)), patch.object(knockout, "searched_genes", return_value=["range"]),
+              patch("sys.argv", args), patch("common.ledger") as ledger, patch("builtins.print")):
+            report = Path(folder) / "evidence" / "knockout-test.json"
+            knockout.main()
+            first = report.read_bytes()
+            self.assertGreater(ledger.call_args.args[3], 0)
+            report.unlink()
+            knockout.main()
+            ledger.assert_called_with("knockout", 6, 60, 0, tag="test")
+            self.assertEqual(report.read_bytes(), first)
+            del os.environ["FM_RL_CACHE_DIR"]
+            knockout.main()
+            self.assertGreater(ledger.call_args.args[3], 0)
+            self.assertEqual(report.read_bytes(), first)
+
     def test_only_fixed_lever_evaluations_reuse_matches(self):
         dna = with_genes(wait=.6)
         us = team("wait", dna)

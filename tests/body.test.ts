@@ -421,6 +421,29 @@ function crossStep(forward: number, lateral: number) {
   return { speed, sample:contacts(runner.id,frames,{events:[],radius:RADIUS}) }
 }
 
+test('the swing clears a loaded heel without dragging it sideways on release', () => {
+  const mirror = leftFooted(motion), actor = player(mirror)
+  const {speed,sample} = crossStep(1,4)
+  const at = (frame: number, original = false) => {
+    const t = frame/60
+    const p = {...initialWorld(motion).player,x:t,y:-4*t,facing:0,speed,phase:(.75+2*t)%1}
+    p.weights.Idle = 0
+    p.weights.Jog = 1
+    actor.pose(p,undefined,sample(t,p,motion,mirror,original))
+    return actor.joints.LeftFoot.getWorldPosition(new Vector3())
+  }
+  const heel = at(8)
+  const lifted = at(9)
+  // At 60 Hz the old correction moves a loaded ankle by more than a boot's
+  // width in one sample. Keep the replacement under ten centimetres.
+  assert(lifted.distanceTo(heel)<.10)
+  // The blind comparison can still reproduce the unmodified step. Playing
+  // it or seeking backwards must leave the regular pose untouched.
+  assert(at(9,true).distanceTo(at(8,true))>.12)
+  assert(at(9).distanceTo(lifted)<1e-8)
+  assert(at(8).distanceTo(heel)<1e-8)
+})
+
 test('a crossover step settles without snapping the landing knee', () => {
   const mirror = leftFooted(motion), actor = player(mirror)
   const {speed,sample} = crossStep(0,4)

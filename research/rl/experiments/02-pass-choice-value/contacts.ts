@@ -14,8 +14,9 @@
 import { parseArgs } from 'node:util'
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { play3 } from '../../core/arena.ts'
+import { play3, type PlayOptions } from '../../core/arena.ts'
 import { panel3 } from '../../core/plans.ts'
+import { reportSides } from '../../core/report-sides.ts'
 import { seeds, type Split } from '../../core/seeds.ts'
 import { readSpec, type TeamSpec } from '../../core/spec.ts'
 
@@ -23,6 +24,7 @@ const { values: v } = parseArgs({ options: {
   spec: { type: 'string' }, split: { type: 'string', default: 'validation' }, count: { type: 'string', default: '32' },
   offset: { type: 'string', default: '0' }, opponent: { type: 'string', default: 'baseline' }, out: { type: 'string' },
   audit: { type: 'boolean' }, // also run the shared replay audit on every game (slower: keeps frames)
+  stats: { type: 'boolean' }, // physical games for the manual simulation budget
 } })
 if (v.split === 'final') throw new RangeError('This tool inspects games. It must not be run on final seeds.')
 const here = 'research/rl/experiments/02-pass-choice-value'
@@ -32,6 +34,7 @@ if (!opponent) throw new RangeError('Unknown opponent ' + v.opponent)
 // --spec takes one file or a comma-separated list. Each is measured against the same opponent on the same openings.
 const files = v.spec!.split(',')
 const list = seeds('02-pass-choice-value', v.split as Split, Number(v.count), Number(v.offset))
+let simulated = 0
 
 type Goal = { seed: number, side: number, time: number, kind: 'clean' | 'deflected' | 'no-shot', range?: number, flight?: number,
   contactsBefore: number } // contacts by anyone in the half second before the scoring strike or, with no shot, before the goal
@@ -46,9 +49,10 @@ async function measure(team: TeamSpec) {
   const burstRequest: Record<string, number> = {}, contactRequest: Record<string, number> = {}
   // What the team does with its own restarts: the first strike after each, and goals that come straight from it.
   const restarts: Record<string, { taken: number, shot: number, goal: number }> = {}
-  for (const seed of list) for (const side of [0, 1] as const) {
-    const options = { events: true, audit: v.audit }
-    const r = side ? await play3(opponent!, team, seed, options) : await play3(team, opponent!, seed, options)
+  const play = (seed: number, side: 0 | 1, options: PlayOptions) =>
+    side ? play3(opponent!, team, seed, options) : play3(team, opponent!, seed, options)
+  simulated += await reportSides(team, opponent!, list, { events: true, audit: v.audit }, play, (r, side) => {
+    const seed = r.seed
     for (const [code, n] of Object.entries(r.audit?.errors ?? {})) errors[code] = n + (errors[code] ?? 0)
     for (const [code, n] of Object.entries(r.audit?.warnings ?? {})) warnings[code] = n + (warnings[code] ?? 0)
     const sign = side ? -1 : 1, mine = r.metrics[side], flag = r.flags[side]
@@ -116,7 +120,7 @@ async function measure(team: TeamSpec) {
       else { sum.clean++; sum.cleanRange += range; sum.cleanFlight += g.time - shot.time }
       if (before >= 3) sum.crowded++
     }
-  }
+  })
   const g = sum.games, contactsTotal = sum.touches + sum.strikes
   const round = (x: number, n = 3) => Math.round(x * 10 ** n) / 10 ** n
   return {
@@ -147,3 +151,4 @@ const out = { opponent: opponent.label, split: v.split, seeds: [list[0], list[li
 if (v.out) writeFileSync(resolve(here, v.out), JSON.stringify(out, null, 1) + '\n')
 const brief = Object.fromEntries(Object.entries(arms).map(([id, { goalList, ...rest }]) => [id, rest]))
 console.log(JSON.stringify({ opponent: out.opponent, split: out.split, seeds: out.seeds, arms: brief }))
+if (v.stats) console.error(`Simulated ${simulated} games.`)

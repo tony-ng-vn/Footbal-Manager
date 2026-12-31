@@ -1,7 +1,7 @@
 // What render-all and the grand reel share: cached segment rendering, and the
 // one adapter that turns a media.json clip side into a replay file.
 import { execFileSync, execSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { fileHash, hash, loadReplay, manifest, mediaDir, rendererVersion, span } from './io.mjs'
 import { probe } from './encode.mjs'
@@ -22,7 +22,7 @@ export function drawingHash() {
 //      A side that names its file, left: { ..., recording: "a.left.json.gz" }, was
 //      recorded by the experiment's own tool (a drill, say, which the match recorder
 //      cannot play). It is looked up in the same folders and never recorded here.
-//   3. the recorder. By default one call records every clip of the manifest:
+//   3. the recorder. By default one call records the requested sides:
 //        node research/rl/core/cli.ts record --media <experimentDir>/media.json --out <DIR>
 //      A --recorder template (or RL_RECORDER) replaces it, run once per missing side with
 //      {env} {seed} {home} {away} {from} {to} {seconds} {out} filled in.
@@ -61,7 +61,7 @@ function problemWith(replay, clip) {
     return `holds ${held.start}..${held.end} s, the clip asks for ${clip.from ?? 0}..${clip.to} s`
 }
 
-function runRecorder(experimentDir, sides, dest, template, log) {
+function runRecorder(experimentDir, sides, dest, template, log, partial) {
   mkdirSync(dest, { recursive: true })
   const repo = checkoutOf(experimentDir), recorderCli = resolve(repo, 'research/rl/core/cli.ts')
   if (template) {
@@ -82,16 +82,22 @@ function runRecorder(experimentDir, sides, dest, template, log) {
   }
   const manifest = resolve(experimentDir, 'media.json')
   if (!existsSync(recorderCli)) throw new Error(`No recorder at ${recorderCli}. Merge the foundation branch, pass --recorder, or put the recordings in ${dest}.`)
-  // One call records the whole manifest. Record beside the destination and
-  // move in only what was asked for, so recordings already there stay as they are.
-  const scratch = resolve(dest, `.recording-${process.pid}`)
+  // Keep the original manifest and its spec paths. Older checkouts can
+  // ignore the file list and still write the full set in scratch.
+  const files = sides.map(({ clip, side }) => sideFile(clip, side))
   log(`  recording ${sides.length} clip side${sides.length === 1 ? '' : 's'} with ${recorderCli}`)
+  const scratch = mkdtempSync(resolve(dest, '.recording-'))
   try {
-    execFileSync(process.execPath, [recorderCli, 'record', '--media', manifest, '--out', scratch], { stdio: ['ignore', 'ignore', 'inherit'], cwd: repo })
-    for (const { clip, side } of sides) {
-      const made = resolve(scratch, sideFile(clip, side))
-      if (!existsSync(made)) throw new Error(`The recorder ran but wrote no ${sideFile(clip, side)}.`)
-      renameSync(made, resolve(dest, sideFile(clip, side)))
+    const list = partial && resolve(scratch, 'requested.json')
+    if (list) writeFileSync(list, JSON.stringify(files))
+    execFileSync(process.execPath, [recorderCli, 'record', '--media', manifest, '--out', scratch], {
+      cwd: repo, stdio: ['ignore', 'ignore', 'inherit'],
+      env: list ? { ...process.env, FM_RL_RECORD_LIST: list } : process.env,
+    })
+    for (const file of files) {
+      const made = resolve(scratch, file)
+      if (!existsSync(made)) throw new Error(`The recorder ran but wrote no ${file}.`)
+      renameSync(made, resolve(dest, file))
     }
   } finally {
     rmSync(scratch, { recursive: true, force: true })
@@ -113,7 +119,7 @@ export function replaysFor(experimentDir, media, { out, replays, shared, recorde
   const wanted = rerecord ? sides.filter(s => !theirs(s)) : found.filter(s => !s.file)
   if (wanted.length) {
     if (!record) throw new Error(`No recording for ${wanted.map(s => sideFile(s.clip, s.side)).join(', ')} in ${dirs.join(' or ')}.`)
-    runRecorder(experimentDir, wanted, dest, recorder, log)
+    runRecorder(experimentDir, wanted, dest, recorder, log, wanted.length < sides.length)
     found = look([dest, ...dirs])
   }
   const warnings = []

@@ -21,7 +21,8 @@ test('the archive rejects incompatible or incomplete transfers before publishing
   Reflect.deleteProperty(unversioned, 'layout')
   const archive = new Archive()
   for (const packet of [
-    unversioned, { ...first, layout: 1 }, { ...first, layout: first.layout + 1 }, sender, { ...first, roster: undefined },
+    unversioned, { ...first, layout: 1 }, { ...first, layout: 3 }, { ...first, layout: first.layout + 1 },
+    sender, { ...first, roster: undefined },
     { ...first, poses: first.poses.slice(1) }, { ...first, turns: first.turns.slice(1) },
     { ...first, bootIndex: first.bootIndex.slice(0, -1) },
     { ...first, bootIndex: first.bootIndex.with(1, first.bootIndex[1] + 1) },
@@ -54,11 +55,16 @@ test('pose differences preserve Float32 bits at width changes and fall back on e
   bits.set([0, -2147483648, -32768, 32767, -32769, 32768, -8388608, 8388607,
     -8388609, 8388608, 2147483647, 0x7faacdef], 6)
   bits.copyWithin(stride, 0, stride)
+  bits[stride + 6] = 0x7faacdef
+  bits[stride + 7] = 0
   bits[2 * stride + 7] = 2147483647
   bits[bits.length - 1] = -1
   const packed = packPoses(new Float32Array(bits.buffer), count, stride)!
   // Pin the layout independently of the reader's interpretation of each width.
-  assert.deepEqual([...packed.deltas.subarray(0, 3)], [0x5c, 0xaa, 0xff])
+  assert.deepEqual([...packed.deltas.subarray(0, 3)], [0x5c, 0xea, 0xff])
+  // A NaN velocity on row one and a NaN x on row two both predict zero.
+  assert.equal(packed.deltas[3] >>> 6, 0)
+  assert.equal(packed.deltas[7] & 3, 0)
   checkDeltas(packed.deltas, count, stride)
   const decoded = new Int32Array(bits.length).fill(42)
   unpackPoses(packed.poses, packed.deltas, stride, new Float32Array(decoded.buffer))
@@ -66,6 +72,24 @@ test('pose differences preserve Float32 bits at width changes and fall back on e
   bits.fill(0x40000000)
   bits.fill(0, stride, 2 * stride)
   assert.equal(packPoses(new Float32Array(bits.buffer), count, stride), undefined)
+})
+
+test('position corrections use both velocities and can end on a single signed byte', () => {
+  const stride = 13, count = 3
+  const poses = new Float32Array(stride * count), bits = new Int32Array(poses.buffer)
+  poses.set([1, -1, 0, 3, -3], 6)
+  poses.set([1.5, -1.5, 0, 15, -15], stride + 6)
+  poses.set([2.25, -2.25, 0, 15, -15], 2 * stride + 6)
+  bits[2 * stride + 6] += 128
+  bits[2 * stride + 7] -= 128
+  const packed = packPoses(poses, count, stride)!
+  // The middle row needs no x or y bytes. The last uses two and one, then padding.
+  assert.deepEqual([...packed.deltas.subarray(0, 6)], [0xcf, 3, 0xf0, 0x60, 0, 0])
+  assert.deepEqual([...packed.deltas.subarray(-6)], [128, 0, 128, 0, 0, 0])
+  checkDeltas(packed.deltas, count, stride)
+  const output = new Float32Array(poses.length)
+  unpackPoses(packed.poses, packed.deltas, stride, output)
+  assert.deepEqual(new Int32Array(output.buffer), bits)
 })
 
 test('compressed packets reject damaged transfers and seek across earlier keeper traces', () => {
@@ -87,9 +111,9 @@ test('compressed packets reject damaged transfers and seek across earlier keeper
   const detached = structuredClone(next)
   structuredClone(detached.deltas, { transfer: [detached.deltas!.buffer] })
   for (const invalid of [
-    detached, { ...next, layout: 2 }, rest[0], { ...next, poses: next.poses.slice(1) },
+    detached, { ...next, layout: 2 }, { ...next, layout: 3 }, rest[0], { ...next, poses: next.poses.slice(1) },
     { ...next, deltas: undefined }, { ...next, deltas: d.slice(0, -1) },
-    { ...next, deltas: d.with(0, d[0] ^ 1) }, { ...next, deltas: d.with(-1, 1) },
+    { ...next, deltas: d.with(0, d[0] ^ 1) }, { ...next, deltas: d.with(-1, 1) }, { ...next, deltas: d.with(-3, 1) },
   ]) {
     assert.throws(() => archive.append(invalid), /recording/)
     assert.equal(archive.end, 20)
@@ -245,6 +269,31 @@ test('long links can reuse a complete opening weakly, with bounded restore work'
   assert.equal(opening(archive, 51 * rows - lookahead), undefined)
 })
 
+test('each trace stores one copy of each distinct private ball sighting', () => {
+  // This opening includes sightings that differ only in the sign of zero velocity.
+  const config = reference(42)
+  const [packet] = record(config, packetRows)
+  const words = new Uint32Array(packet.decisions.buffer)
+  const views: Belief[] = []
+  const seconds = (packet.count - 1) / TICK_HZ
+  for (const { frame } of match(config, { seconds, observe(view) { views.push(view) } })) {
+    assert.equal(views.length, frame.players.length)
+    const row = packet.rows[frame.tick]
+    const locations = new Map<string, number>()
+    if (row >= 0) for (const [i, { ball }] of views.entries()) {
+      const start = row + 4 * i, offset = words[start + 3] >>> 24
+      if (!ball) { assert.equal(offset, 0); continue }
+      const expected = Float32Array.of(ball.age, ball.x, ball.y, ball.vx, ball.vy)
+      const key = new Uint32Array(expected.buffer).join()
+      const at = start + offset
+      assert.deepEqual(packet.decisions.subarray(at, at + 5), expected)
+      if (locations.has(key)) assert.equal(at, locations.get(key))
+      else locations.set(key, at)
+    }
+    views.length = 0
+  }
+})
+
 test('transferred decisions agree across the packet reason limit', () => {
   const config = reference(42)
   config.halfSeconds = 4.65 // 187 ticks. Only 186 * 22 possible reasons fit in 12 bits.
@@ -268,9 +317,9 @@ test('transferred decisions agree across the packet reason limit', () => {
   assert.equal(bytes(wide) - bytes(compact), 12 * decisions)
 })
 
-test('layout 3 reads a compact decision independently of the current writer', () => {
+test('layout 4 reads a compact decision independently of the current writer', () => {
   const [packet] = record(reference(42), 161)
-  assert.equal(packet.layout, 3)
+  assert.equal(packet.layout, 4)
   // After eight players with distinct kicks and sightings, the ninth player's
   // kick is 4 * (22 - 8) + 9 * 8 = 128 words from its row. The sight follows.
   const row = packet.rows[160] + 8 * 4

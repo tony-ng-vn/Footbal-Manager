@@ -1,0 +1,167 @@
+{
+  "scope": "initial",
+  "menu": [
+    "hold",
+    "accept",
+    "press+",
+    "press-",
+    "direct+",
+    "direct-",
+    "width+",
+    "width-"
+  ],
+  "missing": [
+    1100010000,
+    1100010001,
+    1100010002,
+    1100010003,
+    1100010004,
+    1100010005,
+    1100010006,
+    1100010007,
+    1100010008,
+    1100010009,
+    1100010010,
+    1100010011,
+    1100010012,
+    1100010013,
+    1100010015,
+    1100010016,
+    1100010019,
+    1100010021,
+    1100010022,
+    1100010023,
+    1100010025,
+    1100010026,
+    1100010027,
+    1100010032,
+    1100010033,
+    1100010034,
+    1100010035,
+    1100010036,
+    1100010038,
+    1100010039,
+    1100010043,
+    1100010044,
+    1100010046,
+    1100010048,
+    1100010050,
+    1100010053,
+    1100010054,
+    1100010055,
+    1100010056,
+    1100010058,
+    1100010061,
+    1100010062,
+    1100010063
+  ],
+  "narrow": {
+    "rules": {
+      "hold": {
+        "action": 0
+      },
+      "accept": {
+        "action": 1
+      },
+      "five": {
+        "feature": "ours",
+        "threshold": 0.5,
+        "left": {
+          "feature": "defendRisk",
+          "threshold": 4.5,
+          "left": {
+            "action": 0
+          },
+          "right": {
+            "action": 1
+          }
+        },
+        "right": {
+          "feature": "buildRisk",
+          "threshold": 4.5,
+          "left": {
+            "action": 0
+          },
+          "right": {
+            "action": 1
+          }
+        }
+      },
+      "constant": {
+        "action": 0
+      },
+      "phase": {
+        "feature": "ours",
+        "threshold": 0.5,
+        "left": {
+          "action": 0
+        },
+        "right": {
+          "action": 0
+        }
+      }
+    },
+    "reference": "hold",
+    "tree": {
+      "action": 0
+    }
+  },
+  "wide": {
+    "rules": {
+      "hold": {
+        "action": 0
+      },
+      "accept": {
+        "action": 1
+      },
+      "five": {
+        "feature": "ours",
+        "threshold": 0.5,
+        "left": {
+          "feature": "defendRisk",
+          "threshold": 4.5,
+          "left": {
+            "action": 0
+          },
+          "right": {
+            "action": 1
+          }
+        },
+        "right": {
+          "feature": "buildRisk",
+          "threshold": 4.5,
+          "left": {
+            "action": 0
+          },
+          "right": {
+            "action": 1
+          }
+        }
+      },
+      "constant": {
+        "action": 2
+      },
+      "phase": {
+        "feature": "ours",
+        "threshold": 0.5,
+        "left": {
+          "action": 2
+        },
+        "right": {
+          "action": 2
+        }
+      }
+    },
+    "reference": "constant",
+    "tree": {
+      "feature": "secondsLeft",
+      "threshold": 5340,
+      "left": {
+        "action": 6
+      },
+      "right": {
+        "action": 2
+      }
+    }
+  }
+}

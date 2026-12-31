@@ -32,7 +32,7 @@ variants = [
 measures = ["shots", "shotsAgainst", "goals", "conceded", "fitness", "possession", "territory", "finalThird", "passes", "turnovers", "offsides", "coach"]
 
 with Lab("trace") as lab:
-    rows = versus(lab, variants, [INTENSITY], dev)
+    rows = versus(lab, variants, [INTENSITY], dev, reuse_plans=True)
     print(f"seeds {dev[0]}..{dev[-1]} ({count} openings, both ends, 900 s) fresh {lab.fresh} cached {lab.cached}")
     print(table([v["label"] for v in variants], [r[0] for r in rows], measures))
     out = {"seeds": [dev[0], dev[-1]], "seconds": 900, "opponent": "intensity",

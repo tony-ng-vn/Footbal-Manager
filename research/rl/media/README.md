@@ -34,13 +34,15 @@ A clip needs a recording per side, named `<clipId>.left.json.gz` and `<clipId>.r
 3. in the output's own `replays/` folder, `artifacts/rl-showcase/<experiment>/replays/`, which is where experiments leave their recordings,
 4. in `<experimentDir>/replays/`.
 
-Whatever is still missing is recorded into the output's `replays/` folder with one call for the whole manifest:
+The renderer requests all missing sides in one call and moves only those recordings into the output's `replays/` folder.
+Running the recorder directly still records the whole manifest:
 
 ```sh
 node research/rl/core/cli.ts record --media <experimentDir>/media.json --out <DIR>
 ```
 
 The recorder is the one in the experiment's own checkout (found by walking up from `<experimentDir>`), so `render-all` can be run from any checkout that has this folder and pointed at an experiment in another worktree.
+Older recorders can ignore the selection and generate extra files in the temporary folder. The renderer discards those files.
 A recording that is already there is never overwritten. `--rerecord` records every clip again, and `--no-record` fails instead of recording.
 `render-all` stops when a recording has the wrong seed or does not hold the clip's window, and it prints a note when a recording is older than `media.json` or the spec files it was made from.
 A side that names its own file, `"left": { ..., "recording": "<clipId>.left.json.gz" }`, was recorded by the experiment's own tool: a drill, for instance, which the match recorder cannot play. That file is looked up in the same folders and is never recorded here, with or without `--rerecord`. If it is missing, `render-all` stops and says so.

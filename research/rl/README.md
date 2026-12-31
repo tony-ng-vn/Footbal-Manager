@@ -192,10 +192,22 @@ $cli seeds
 - `ladder` reads entries `{ id, label, kind, step, spec }` and seeds from a config. `mode` is `roundrobin` or `anchored` (every entry meets only the baseline and opponent entries, cheaper for many checkpoints).
 - For repeated evaluations in trusted worktrees on one machine, export the same absolute directory in each shell, for example `export FM_RL_CACHE_DIR="$HOME/.cache/football-match-lab/rl"`. This replaces the local cache while set. Use a private directory for this project. Only share deterministic jobs with fully tracked inputs. On macOS and Linux, simultaneous misses for a shared match wait for its owner and reuse the completed result. A failed or dead owner leaves the match eligible for retry. Use a local POSIX filesystem in the same PID namespace. Do not share across hosts, containers or network drives. A stalled owner or reused process ID can delay a waiter. Windows only reuses completed results. Clear the directory when idle to reclaim space. Unset the variable to use the local cache again.
 - Both cache finished matches under `artifacts/rl/cache`, keyed by the job, Node version and relative imports of the worker, team modules and reward. Import local data such as JSON directly or include it in job parameters. Runtime file reads and computed imports inside a policy are invisible to the scanner. Identical requests within a batch share one simulation and still count separately in the report. A fully cached batch starts no new match workers. Rerun the same command to resume. Add `--no-cache` to force fresh matches.
-- With `FM_RL_CACHE_DIR` set, two Python evaluations can reuse matches. Experiment 02's `paired_table` accepts built-in behaviour and the deterministic pass-value module without noise. Experiment 08's `levers.py` accepts the baseline and fixed DNA teams. Python training, audits and other bridge callers stay fresh.
+- The Python bridge reuses matches only when the caller opts in and `FM_RL_CACHE_DIR` is set. Training and audits stay fresh.
+  - Experiment 01's [compare.py](experiments/01-coach-plan-es/compare.py), `levers.py` and `swap.py` can share 900-second openings from the training split with built-in possession and intensity plans, including plan values, roles and abilities.
+    Shared comparisons bypass the study's local cache and run unrecognized requests fresh. Only newly simulated matches enter the ledger.
+    Unset the variable for the faster local lookup when the engine is unchanged. Use a disposable checkout for repeats since these scripts write reports under `logs/`.
+  - Experiment 02's `paired_table` accepts built-in behaviour and the deterministic pass-value module without noise.
+  - Experiment 05's [profiles.py](experiments/05-offball-mappo/profiles.py) reuses only built-in support profiles and the baseline. Run `profiles.py` then `profiles.py --refine` to repeat the same search. Refinement reads the current winner from `profiles.json`.
+  - Experiment 08's `levers.py` and [knockout.py](experiments/08-selfplay-league/knockout.py) can reuse matches involving only the baseline and fixed DNA teams. For a knockout rerun in a disposable checkout, set `RL08_SANDBOX=1` to skip ledger writes and use a new `--tag` to preserve the published report.
 - The Python bridge keeps one pool across eligible batches. Its `verified` subdirectory stores a checksum over each complete result and job key, separate from older pool files. Damaged entries run again. Checksums detect accidental damage and still require trusted storage. Keep sources and data stable during a run. A cold run can cost more. Unset the variable for independent reruns.
 - To repeat a lever study without updating its reference report or ledger, use a disposable checkout and set `RL08_SANDBOX=1` and `--out artifacts/rl/lever-check.json`. Each setting still reports both sides of every opening. Reused games add zero simulation CPU time.
 - `flags` in every result count contact bursts, repeat strikes, concentrated contacts and how far a runner left the pitch. Compare them between arms before trusting a gain.
+
+The [02 contact report](experiments/02-pass-choice-value/contacts.ts) and [05 heat map](experiments/05-offball-mappo/heat.ts)
+read both sides of one game when swapping identical built-in teams leaves the inputs unchanged.
+Their JSON counts both views. Add `--stats` to print the number of games actually simulated to stderr.
+Use that count once in a new manual budget for contact readings or for the heat map portion of `heatMapAuditClips`.
+Keep the published totals with the runs that produced them.
 
 File formats for `results.json`, `ladder.json`, `media.json` and the replay file are in [SCHEMAS.md](TEMPLATE/SCHEMAS.md).
 

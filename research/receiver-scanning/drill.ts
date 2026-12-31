@@ -43,15 +43,33 @@ type Event = { time: number, who: number, kind: 'touch' | 'strike' | 'control' |
 export type Contact = Pick<typeof import('../../src/small-match/ankle.ts'), 'recover' | 'yieldToBall'> & {
   beforeKick: boolean
 }
-type Options = { record?: boolean, plan?: typeof receive, response?: Response, forgetDefender?: boolean,
+type Options = { record?: boolean | { throughTick: number }, plan?: typeof receive, response?: Response, forgetDefender?: boolean,
   centralRival?: boolean, retainFor?: number, contact?: Contact }
 export type Scan = { at: number, side: Look, back: number | null, blind: number }
 const point = ({ x, y }: Point) => ({ x, y })
 
+function checkedTick(tick: number) {
+  if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError('Expected a nonnegative whole observation tick')
+  return tick
+}
+
+// Limiting the recording never shortens a scored play.
 export function play(start: Start, attention: Attention, options: Options = {}) {
+  return simulate(start, attention, options)
+}
+
+// An opening can establish scan onset, but neither the return nor the final result.
+export function observeOpening(start: Start, attention: Attention, throughTick: number, options: Omit<Options, 'record'> = {}) {
+  const { frames, outcome } = simulate(start, attention, { ...options, record: true }, checkedTick(throughTick))
+  return { frames, onsets: outcome.scans.map(({ at, side }) => ({ at, side })) }
+}
+
+function simulate(start: Start, attention: Attention, options: Options, throughTick?: number) {
   const { lens, direction, power } = start
   const hold = options.retainFor ?? .6
   const limit = Math.round((4.5 + (hold - .6)) * TICK_HZ)
+  const { record } = options
+  const lastFrame = record === true ? limit : record ? checkedTick(record.throughTick) : -1
   const passer = { ...start.passer }, self = { ...start.receiver }, defender = { ...start.defender }
   const players = [passer, self, defender]
   const home = point(self)
@@ -105,9 +123,10 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
     if (touch !== null) look = 0
     else if (!terminal && tick % decisionTicks === 0) look = attention.decide(mind, tick / decisionTicks)
     const intent = (options.plan ?? receive)(mind, home, touch !== null, options.response ?? {})
-    if (options.record) frames.push({ tick, players: players.map(p => ({ ...p })), ball: point(path),
+    if (tick <= lastFrame) frames.push({ tick, players: players.map(p => ({ ...p })), ball: point(path),
       boots: boots.map(point), mind, look, intent })
-    if (terminal) break
+    // The last requested tick still measures the achieved gaze and takes a decision.
+    if (terminal || tick === throughTick) break
     const centre = mind.ball ? bearing(self, mind.ball) : self.facing
     const intents = [pass(passer, direction, power, kick !== null, start.pace, start.approach), intent,
       defend(tick, defender, self, passer, path)]

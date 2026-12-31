@@ -2,7 +2,7 @@ import { TICK_HZ, type Player } from '../types.ts'
 import { cos, sin } from '../small-match/angles.ts'
 import { substeps } from '../small-match/engine.ts'
 import { OFFSET, type Action, type Belief, type Boot, type FrameImpact, type MatchEvent, type MatchFrame, type Runner } from '../small-match/model.ts'
-import { checkDeltas, header, packPoses, unpackPoses } from './poses.ts'
+import { body, checkDeltas, header, packPoses, unpackPoses } from './poses.ts'
 import { match, type Command, type Fixture, type HalfEnd } from './match.ts'
 
 // Keep exact events and the final frame. Sample decisions every four ticks and at key actions.
@@ -10,7 +10,7 @@ export const traceStep = 4
 const requiredTrace = (tick: number, last?: number) => tick % traceStep === 0 || tick === last
 const turnStride = 3 * substeps
 // Record achieved gaze at the body rate, independent of sparse decision traces.
-const bearing = 6, body = bearing + 1
+const bearing = body - 1
 // One payload offset per tick. Each group of 32 boots has three masks
 // (plant magnitude, plant sign, swing present) and one correction byte per boot.
 const bootWords = 3 + 32 / 4
@@ -58,6 +58,11 @@ export function compactDecisions(config: Fixture, rows: number) {
   return decisionStride(rows, playerCount(config)) === 4
 }
 
+function sameSight(words: Uint32Array, a: number, b: number) {
+  for (let i = 0; i < sight; i++) if (words[a + i] !== words[b + i]) return false
+  return true
+}
+
 // Each observer has a byte offset into the older ages. Two bits per
 // track encode 0, 1, an exact older byte, or absence. Keep the dense
 // trace if packing would grow it or an observer offset would overflow.
@@ -90,7 +95,7 @@ function packAges(ages: Uint8Array, start: number, tracks: Uint8Array, n: number
 
 type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
 // Bump when the same buffers would decode differently in an older reader.
-const packetLayout = 3
+const packetLayout = 4
 export type Packet = {
   layout: number, first: number, count: number, roster?: Identity[]
   turns: Float32Array // x, y, z in radians for each 120 Hz interval following the pose
@@ -136,6 +141,7 @@ export function* record(config: Fixture, size = defaultPacketRows): Generator<Pa
   const packLater = last + 1 >= 6 * ticks
   const decisions = new Float32Array(capacity * (decisionStride(ticks, n) + kick + sight))
   const codes = new Uint32Array(decisions.buffer)
+  const sights = new Uint32Array(n)
   const ages = new Uint8Array(capacity * n)
   const tracks = new Uint8Array(n * n)
   const bootValues = new Float32Array(3 * capacity)
@@ -180,7 +186,7 @@ export function* record(config: Fixture, size = defaultPacketRows): Generator<Pa
       const row = stride * k
       poses.set([ball.x, ball.y, ball.z, score[0], score[1], period], row)
       bootIndex[k] = bootCount
-      let lastSight = -1
+      let sightCount = 0
       for (let i = 0; i < n; i++) {
         const p = players[i], boot = boots[i], view = eyes[i]
         if (!view || view.tick !== tick || view.self.id !== p.id || identities.get(p.id) !== i) throw new Error('Decision order changed.')
@@ -213,14 +219,19 @@ export function* record(config: Fixture, size = defaultPacketRows): Generator<Pa
         }
         const seen = view.ball
         if (seen) {
-          // Compare stored Float32 values including age, velocity and signed zero.
-          const values = [seen.age, seen.x, seen.y, seen.vx, seen.vy]
-          if (lastSight < 0 || values.some((v, j) => !Object.is(decisions[lastSight + j], Math.fround(v)))) {
-            decisions.set(values, used)
-            lastSight = used
+          // Stage in the unused tail to compare exact Float32 bits, including signed zero.
+          decisions[used] = seen.age
+          decisions[used + 1] = seen.x
+          decisions[used + 2] = seen.y
+          decisions[used + 3] = seen.vx
+          decisions[used + 4] = seen.vy
+          let j = 0
+          while (j < sightCount && !sameSight(codes, sights[j], used)) j++
+          if (j === sightCount) {
+            sights[sightCount++] = used
             used += sight
           }
-          sightOffset = lastSight - start
+          sightOffset = sights[j] - start
         }
         const action = actions.indexOf(plan.action) + 1
         if (mind === 4) codes[start+3] = action | code << 4 | kickOffset << 16 | sightOffset << 24

@@ -22,6 +22,15 @@ In Tactical, select a shirt number to see that player's information and intentio
 The simulation runs through two 45-minute halves with a change of ends.
 Keepers use their feet, touchline restarts are kicked, and fouls and cards are outside the current rules.
 
+### Study a passage with the staff
+
+Run `npm run film` for a [short 11v11 passage](docs/FILM_ROOM.md) from the same engine.
+Watch City 8 below the centre circle at normal speed. Press V, choose **The run beside City 6**
+and ask "Why did we get trapped here?" Try **Play through**, then "Move him three metres wider."
+Drag the dotted shirt to revise the idea. **Back to match** restores the game.
+The offline demo works locally. **Ask Codex** uses an existing ChatGPT sign-in only when selected.
+V also opens review in the usual full match. R keeps its ten-second replay.
+
 Run `npm run build:match` to type-check the 11v11 viewer and its worker and bundle them without the research directory.
 Run `npm run test:eleven -- --built` to compare that bundle with the Node simulation.
 Serve `artifacts/build/match` at the site root and open `/eleven.html`.
@@ -150,7 +159,9 @@ Only reviewed deterministic tests with static local inputs qualify. The runner c
 
 On macOS and Linux start `node tools/test-reuse.mjs [test paths...]` directly. Matching passes need no slot. When all requested tests are eligible, linked worktrees requesting the same set take turns before joining the check queue. Each verifies its own inputs again. Only remaining misses use Python 3 and the check slot, which rechecks after admission. Waiting for the first checkout counts against the queue budget. Use this on one local filesystem with a common PID namespace. Use `FM_COMPUTE_WAIT=300` for a longer queue. Inside a scheduled job the runner uses the existing reservation.
 
-Linked worktrees of one trusted Git repository share one small pass record per eligible test under `football-test-passes` in the Git common directory. Separate clones are independent. To discard records, remove that directory when idle. Review the allowlist in `tools/test-reuse.mjs` when a test gains runtime inputs. The static checks cannot prove determinism.
+Linked worktrees of one trusted Git repository share up to two distinct passing input sets per eligible test under `football-test-passes` in the Git common directory. Each lookup checks the recorded inputs against the current checkout. A third successful version replaces the oldest saved pass. Hits leave the order unchanged. Each test's record is limited to 64 KiB. Older runners can replace this history with a single record, causing a fresh run on the next switch. Separate clones are independent.
+
+To discard records, remove that directory when idle. Review the allowlist in `tools/test-reuse.mjs` when a test gains runtime inputs. The static checks cannot prove determinism.
 
 ### Working on a shared machine
 

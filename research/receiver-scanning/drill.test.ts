@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { opening, play } from './drill.ts'
-import { full, track, fixed, random } from './attention.ts'
+import { TICK_HZ } from '../../src/types.ts'
+import { decisionTicks, observeOpening, opening, play } from './drill.ts'
+import { full, track, fixed, random, twoLooks } from './attention.ts'
 
 test('replay is repeatable and recording cannot affect a contact', () => {
   const world = opening(47000001)
@@ -9,9 +10,31 @@ test('replay is repeatable and recording cannot affect a contact', () => {
   const a = play(world, random(19), { record: true })
   assert.deepEqual(a, play(world, random(19), { record: true }))
   assert.deepEqual(a.outcome, play(world, random(19)).outcome)
+  assert.deepEqual(play(world, random(19), { record: { throughTick: decisionTicks } }),
+    { ...a, frames: a.frames.slice(0, decisionTicks + 1) })
   assert.deepEqual(world, copy)
   assert.ok(a.outcome.kick !== null && a.outcome.kick > .05)
   assert.ok(a.frames.some(f => f.ball.x > a.frames[0].ball.x + 2))
+})
+
+test('an opening includes the last scan onset and decision without playing on', () => {
+  const start = opening(47000001), actor = twoLooks(4)
+  const { frames, outcome } = play(start, actor, { record: true })
+  const { at, side } = outcome.scans[0]
+  const onsetTick = Math.round(at * TICK_HZ)
+  assert.deepEqual(observeOpening(start, actor, onsetTick).onsets, [{ at, side }])
+
+  const last = 4 * decisionTicks
+  const decisions: number[] = []
+  const observed = observeOpening(start, { decide(mind, i) {
+    decisions.push(i)
+    return actor.decide(mind, i)
+  } }, last)
+  assert.deepEqual(decisions, [0, 1, 2, 3, 4])
+  assert.equal(observed.frames[last].look, -1)
+  assert.deepEqual(observed, { frames: frames.slice(0, last + 1), onsets: [{ at, side }] })
+  assert.deepEqual(observeOpening(start, actor, 0).frames, [frames[0]])
+  assert.throws(() => observeOpening(start, actor, 1.5), RangeError)
 })
 
 test('gaze cannot change physics directly, even when tracking a moving ball', () => {

@@ -19,7 +19,7 @@ if reverse:
     variants += [spec(f"all but {k}", values={**theirs, k: own[k]}) for k in NUMBERS]
 measures = ["shots", "shotsAgainst", "goals", "conceded", "fitness", "possession", "territory", "finalThird", "passes", "turnovers", "coach"]
 with Lab("trace") as lab:
-    rows = versus(lab, variants, [INTENSITY], dev)
+    rows = versus(lab, variants, [INTENSITY], dev, reuse_plans=True)
     print(f"seeds {dev[0]}..{dev[-1]} ({count} openings, both ends, 900 s) fresh {lab.fresh} cached {lab.cached}")
     print(table([v["label"] for v in variants], [r[0] for r in rows], measures))
     (HERE / "logs").mkdir(exist_ok=True)

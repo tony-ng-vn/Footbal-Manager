@@ -11,6 +11,21 @@ from bridge import REPO, Bridge, indexed_jobs, job, paired_fitness, paired_jobs
 
 
 class BridgeTests(unittest.TestCase):
+    def test_arena_approvals_are_independent_and_never_admit_11v11_modules(self):
+        team = {"label": "a", "plan": "possession"}
+        plan = job("11v11", team, team, 100000000, seconds=900)
+        small = dict(plan, env="3v3")
+        private = dict(plan, away=dict(team, modules=[{"module": "private.ts"}]))
+        with (TemporaryDirectory() as folder, patch.dict(os.environ, FM_RL_CACHE_DIR=folder), Bridge(1) as bridge,
+              patch.object(bridge, "_evaluate") as verified,
+              patch.object(bridge, "_fresh", side_effect=lambda jobs: [{"ms": 1} for _ in jobs]) as fresh):
+            bridge.run([plan], cache_module=lambda _: True)
+            bridge.run([small], cache_plan=lambda _: True)
+            bridge.run([plan, private], cache_plan=lambda _: True)
+            self.assertEqual(fresh.call_count, 3)
+            fresh.assert_called_with([plan, private])
+            verified.assert_not_called()
+
     def test_verified_batch_reuses_only_identical_evaluations(self):
         with TemporaryDirectory(dir=REPO) as folder, patch.dict(os.environ, FM_RL_CACHE_DIR=folder):
             policy = Path(folder) / "policy.ts"

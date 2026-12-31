@@ -3,7 +3,7 @@ import { entryRecovery } from './tools/entry-recovery.ts'
 import { createHistoryRange } from './tools/history-range.ts'
 import { packedAthlete } from './tools/pack-athlete.ts'
 import { packedMotion } from './tools/pack-motion.ts'
-import { previewAssets } from './tools/preview-assets.ts'
+import { serveAssets } from './tools/preview-assets.ts'
 import { watchRevision } from './tools/watch-reference.ts'
 import { defineConfig, runnerImport, type Connect } from 'vite'
 import { hash } from 'node:crypto'
@@ -11,7 +11,7 @@ import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { promisify } from 'node:util'
 import { constants, gzip } from 'node:zlib'
-import { packUpdate } from './tools/pack-update.ts'
+import { packTraining } from './tools/pack-update.ts'
 import { packWeights } from './tools/pack-weights.ts'
 
 const liveFile = 'artifacts/intelligence/live.json'
@@ -42,14 +42,25 @@ async function monitorFile(path: string, req: IncomingMessage) {
   return historyRange(file, range, prefix) ?? 'null'
 }
 
-let lastGzip: { body: Buffer | string, f32: boolean, encoded: Buffer, packed: boolean } | undefined
+type MonitorInput = { body: Buffer | string, f32: boolean }
+let lastGzip: (MonitorInput & { encoded: Buffer, packed: boolean }) | undefined
+const pendingGzip = new Set<MonitorInput & { reply: ReturnType<typeof encodeMonitor> }>()
 
-async function gzipMonitor(body: Buffer | string, size: number, f32: boolean) {
+function gzipMonitor(body: Buffer | string, size: number, f32: boolean) {
   // Compare the fresh file or validated range. A run can replace an epoch in place.
-  if (lastGzip?.f32 === f32 && (lastGzip.body === body ||
-      Buffer.isBuffer(body) && Buffer.isBuffer(lastGzip.body) && body.equals(lastGzip.body))) return lastGzip
+  const matches = (entry: MonitorInput) => entry.f32 === f32 && (entry.body === body ||
+    Buffer.isBuffer(body) && Buffer.isBuffer(entry.body) && body.equals(entry.body))
+  if (lastGzip && matches(lastGzip)) return lastGzip
+  for (const job of pendingGzip) if (matches(job)) return job.reply
 
-  const packed = f32 && Buffer.isBuffer(body) ? packUpdate(body) : undefined
+  // Different epochs and formats can be in flight together. Share only the encoding work.
+  const job = { body, f32, reply: encodeMonitor(body, size, f32) }
+  pendingGzip.add(job)
+  return job.reply.finally(() => pendingGzip.delete(job))
+}
+
+async function encodeMonitor(body: Buffer | string, size: number, f32: boolean) {
+  const packed = f32 ? packTraining(body, size) : undefined
   const encoded = await compress(packed ?? body, { level: 1 }).catch(() => undefined)
   if (!encoded || encoded.length >= size) return
 
@@ -70,13 +81,15 @@ async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
   if (size >= 64 * 1024) {
     if (res.destroyed) return
     res.appendHeader('Vary', 'Accept-Encoding')
-    const update = path?.startsWith(watchUpdates)
-    if (update) res.appendHeader('Vary', 'X-Watch-Update')
+    // Only negotiated ranges can change representation. Bound the extra synchronous parse.
+    const format = path?.startsWith(watchUpdates) ? 'X-Watch-Update'
+      : typeof body === 'string' && size <= 1024 * 1024 ? 'X-Training-Weights' : undefined
+    if (format) res.appendHeader('Vary', format)
     if (acceptsGzip(req.headers['accept-encoding'])) {
-      const reply = await gzipMonitor(body, size, !!update && req.headers['x-watch-update'] === 'f32')
+      const reply = await gzipMonitor(body, size, !!format && req.headers[format.toLowerCase()] === 'f32')
       if (res.destroyed) return
       if (reply) {
-        if (reply.packed) res.setHeader('X-Watch-Update', 'f32')
+        if (reply.packed && format) res.setHeader(format, 'f32')
         res.setHeader('Content-Encoding', 'gzip')
         return res.end(reply.encoded)
       }
@@ -94,6 +107,8 @@ async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
   res.end(body)
 }
 
+const pages = ['index.html', 'eleven.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html']
+
 const labs = defineConfig({
   // Keep JSDoc in the original sources for DevTools. Preserve line breaks
   // so Vite's rewritten imports don't shift breakpoints in the code after them.
@@ -106,30 +121,41 @@ const labs = defineConfig({
   // many thousands of files that never participate in browser hot reload.
   server: { watch: { ignored: ['**/artifacts/**', '**/.venv/**', '**/cloud/.tools/**'] } },
   plugins: [{
-    name: 'compress-dev-modules',
+    name: 'compress-dev-responses',
     apply: 'serve',
-    async configureServer({ middlewares, environments }) {
+    async configureServer({ middlewares, environments, config }) {
       const { default: compression } = await import('compression')
-      const encode = compression({
-        threshold: 8 * 1024, level: 1,
-        brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 1 } },
-        // Vite can validate a module before setting its type. Keep Vary on empty 304s.
-        filter: (_, res) => res.statusCode === 304 ||
-          (res.statusCode === 200 && res.getHeader('Content-Type') === 'text/javascript' &&
-            !res.hasHeader('Content-Encoding') && !res.hasHeader('Content-Range')),
-      }) as Connect.NextHandleFunction
-      middlewares.use((req, res, next) => {
-        if ((req.method !== 'GET' && req.method !== 'HEAD') || req.headers.range !== undefined) return next()
-        const url = req.url ?? ''
+      function useCompression(type: string, matches: (url: string, original: string) => boolean) {
+        const encode = compression({
+          threshold: 8 * 1024, level: 1,
+          brotli: { params: { [constants.BROTLI_PARAM_QUALITY]: 1 } },
+          // Vite validates before setting the type. Keep Vary on empty 304s.
+          filter: (_, res) => res.statusCode === 304 ||
+            (res.statusCode === 200 && res.getHeader('Content-Type') === type &&
+              !res.hasHeader('Content-Encoding') && !res.hasHeader('Content-Range')),
+        }) as Connect.NextHandleFunction
+        middlewares.use((req, res, next) => {
+          if ((req.method !== 'GET' && req.method !== 'HEAD') || req.headers.range !== undefined ||
+              !matches(req.url ?? '', req.originalUrl ?? '')) return next()
+          // The middleware's negotiator only recognizes a lowercase q parameter.
+          const accept = req.headers['accept-encoding']
+          if (accept?.includes(';')) req.headers['accept-encoding'] = accept.replace(/;\s*q\s*=/gi, ';q=')
+          encode(req, res, next)
+        })
+      }
+      useCompression('text/javascript', url => {
         const source = /^\/src\/[^?]+\.[jt]s$/.test(url)
         // Vite serves imported results as JavaScript. Leave raw JSON and hot updates alone.
         const resultImport = /^\/research\/[^?]+\/results\/[^/?]+\.json\?import$/.test(url)
         const dependency = environments.client.depsOptimizer?.isOptimizedDepUrl(url) && /\.js\?v=[\w-]+$/.test(url)
-        if (!source && !resultImport && !dependency && url !== '/@vite/client') return next()
-        // The middleware's negotiator only recognizes a lowercase q parameter.
-        const accept = req.headers['accept-encoding']
-        if (accept?.includes(';')) req.headers['accept-encoding'] = accept.replace(/;\s*q\s*=/gi, ';q=')
-        encode(req, res, next)
+        return source || resultImport || dependency || url === '/@vite/client'
+      })
+      // Run after proxies, public files and Vite's HTML fallback. An unknown
+      // URL can also resolve to index.html, so check the requested path too.
+      return () => useCompression('text/html', (url, original) => {
+        const file = url.slice(1)
+        const path = original.split('?', 1)[0]
+        return pages.includes(file) && (path === config.base + file || (file === 'index.html' && path === config.base))
       })
     },
   }, {
@@ -189,10 +215,10 @@ const labs = defineConfig({
       server.middlewares.use('/training.json', (req, res) => serve(req, res, liveFile))
       server.middlewares.use('/steps.json', (req, res) => serve(req, res, watchSteps))
     },
-  }, deferDevMaps(), packedMotion(['actions', 'recordings']), packedAthlete(), entryRecovery, previewAssets],
+  }, deferDevMaps(), packedMotion(['actions', 'recordings']), packedAthlete(), entryRecovery, serveAssets],
   build: {
     rolldownOptions: {
-      input: ['index.html', 'eleven.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html'],
+      input: pages,
       // Keep the loader for optional imports in the existing preload request.
       // Otherwise even a packed match must fetch another script before it can draw.
       output: { codeSplitting: { groups: [
@@ -210,7 +236,7 @@ const labs = defineConfig({
 })
 
 export default defineConfig(({ mode }) => mode === 'match' ? {
-  plugins: [packedMotion(['actions']), packedAthlete(), entryRecovery, previewAssets],
+  plugins: [packedMotion(['actions']), packedAthlete(), entryRecovery, serveAssets],
   build: {
     outDir: 'artifacts/build/match',
     copyPublicDir: false,
