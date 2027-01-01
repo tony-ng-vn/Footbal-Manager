@@ -10,10 +10,9 @@ import { appendFileSync, existsSync, writeFileSync } from 'node:fs'
 import { readRows } from '../../core/json-lines.ts'
 import { parseArgs } from 'node:util'
 import { RADIUS } from '../../../../src/physics/types.ts'
-import { TICK_HZ } from '../../../../src/types.ts'
 import { atan2, cos, sin } from '../../../../src/small-match/angles.ts'
-import type { MatchEvent, MatchFrame, Pitch, Point } from '../../../../src/small-match/model.ts'
-import { departureFrames } from './departure.ts'
+import type { Pitch, Point } from '../../../../src/small-match/model.ts'
+import { departure, departureFrames, isAimStrike } from './departure.ts'
 import { play } from '../../core/arena.ts'
 import { seeds, type Split } from '../../core/seeds.ts'
 import type { Env, TeamSpec } from '../../core/spec.ts'
@@ -26,19 +25,11 @@ const round = (x: number) => +x.toFixed(4)
 const counts = ['goals', 'conceded', 'shots', 'onTarget', 'shotsAgainst', 'onTargetAgainst', 'passes', 'direct', 'completed', 'turnovers',
   'contactBursts', 'repeatStrikes'] as const
 type Count = typeof counts[number]
-type TeamRow = Record<Count, number> & { outside: number, concentrated: number, passError: number[], shotError: number[] }
+type TeamRow = Record<Count, number> & { outside: number, concentrated: number, passError: number[], shotError: number[], aimExclusions?: Record<string, number> }
 type GameRow = { key: string, seed: number, labels: [string, string], score: [number, number], seconds: number, decisions: number, ms: number, teams: [TeamRow, TeamRow] }
 
-// Where a struck ball went, from the two frames after the strike, unless someone else touched it by then.
-function departure(frames: readonly MatchFrame[], events: readonly MatchEvent[], e: MatchEvent) {
-  const first = frames[0].tick, i = Math.floor(e.time * TICK_HZ + 1e-9) - first
-  const a = frames[i + 1]?.ball, c = frames[i + 2]?.ball
-  if (i < 0 || !a || !c || Math.hypot(c.x - a.x, c.y - a.y) < .05) return
-  const until = (first + i + 2) / TICK_HZ + 1e-9
-  if (events.some(o => o !== e && (o.kind === 'touch' || o.kind === 'strike') && o.time > e.time - 1e-9 && o.time <= until)) return
-  const index = frames[i].players.findIndex(p => p.id === e.player)
-  return { from: a, direction: atan2(c.y - a.y, c.x - a.x), aim: frames[i].intents[index]?.aim }
-}
+// Legacy rows predate the decision-based sample. Do not silently pool the two definitions.
+const hasCoverage = (row: GameRow) => row.teams.every(team => team.aimExclusions !== undefined)
 
 async function played(env: Env, home: TeamSpec, away: TeamSpec, seed: number, seconds: number, key: string): Promise<GameRow> {
   const started = process.cpuUsage()
@@ -49,11 +40,16 @@ async function played(env: Env, home: TeamSpec, away: TeamSpec, seed: number, se
     const m = r.metrics[t], f = r.flags[t], other = r.metrics[1 - t]
     return { goals: r.score[t], conceded: r.score[1 - t], shots: m.shots, onTarget: 0, shotsAgainst: other.shots, onTargetAgainst: 0, passes: m.passes,
       direct: m.direct, completed: m.completed, turnovers: m.turnovers, contactBursts: f.contactBursts, repeatStrikes: f.repeatStrikes,
-      outside: f.outside, concentrated: f.concentrated.length, passError: [] as number[], shotError: [] as number[] }
+      outside: f.outside, concentrated: f.concentrated.length, passError: [] as number[], shotError: [] as number[], aimExclusions: {} }
   }) as [TeamRow, TeamRow]
   for (const e of events) {
-    if (e.kind !== 'strike' || (e.action !== 'shoot' && e.action !== 'pass')) continue
-    const d = departure(frames, events, e)
+    if (!isAimStrike(e)) continue
+    const { line: d, aim, excluded } = departure(frames, events, tape.hits, e)
+    if (excluded) {
+      const skipped = teams[e.team].aimExclusions!
+      const reason = e.action + ': ' + excluded
+      skipped[reason] = (skipped[reason] ?? 0) + 1
+    }
     if (e.action === 'shoot') {
       // On target: the line the ball leaves on crosses the goal line it is heading for between the posts.
       if (d && Math.abs(cos(d.direction)) > 1e-6) {
@@ -61,8 +57,8 @@ async function played(env: Env, home: TeamSpec, away: TeamSpec, seed: number, se
         const y = d.from.y + (goalX - d.from.x) * Math.tan(d.direction)
         if (Math.abs(y) < pitch.goalWidth / 2 - RADIUS) { teams[e.team].onTarget++; teams[1 - e.team].onTargetAgainst++ }
       }
-      if (d?.aim) teams[e.team].shotError.push(round(wrap(d.direction - angle(e.position, d.aim))))
-    } else if (d?.aim && !e.restart) teams[e.team].passError.push(round(wrap(d.direction - angle(e.position, d.aim))))
+      if (d && aim) teams[e.team].shotError.push(round(wrap(d.direction - angle(e.position, aim))))
+    } else if (d && aim) teams[e.team].passError.push(round(wrap(d.direction - angle(e.position, aim))))
   }
   const used = process.cpuUsage(started)
   return { key, seed, labels: r.labels, score: r.score, seconds: r.seconds, decisions: tape.count * frames[0].players.length,
@@ -89,7 +85,10 @@ if (command === 'play') {
   const list = seeds('07-finishing-vs-keeper', v.split as Split, Number(v.count), Number(v.offset))
   const [shard, of] = v.shard!.split('/').map(Number)
   const done = new Set<string>()
-  if (existsSync(v.rows!)) for await (const row of readRows<GameRow>(v.rows!)) done.add(row.key)
+  if (existsSync(v.rows!)) for await (const row of readRows<GameRow>(v.rows!)) {
+    if (!hasCoverage(row)) throw new Error('Legacy aim sample. Start a separate rows file.')
+    done.add(row.key)
+  }
   for (const [i, seed] of list.entries()) {
     if (i % of !== shard) continue
     for (const name of v.opponents!.split(',')) {
@@ -109,8 +108,13 @@ if (command === 'play') {
   }
 } else if (command === 'summarize') {
   const rows = new Map<string, GameRow>()
+  let measured: boolean | undefined
   for (const file of v.rows!.split(',')) {
-    for await (const row of readRows<GameRow>(file)) rows.set(row.key, row)
+    for await (const row of readRows<GameRow>(file)) {
+      measured ??= hasCoverage(row)
+      if (hasCoverage(row) !== measured) throw new Error('Cannot combine legacy and decision-based aim samples')
+      rows.set(row.key, row)
+    }
   }
   const names = [...new Set([...rows.keys()].map(k => k.split(':')[0]))]
   const spread = (xs: number[]) => {
@@ -120,7 +124,7 @@ if (command === 'play') {
   }
   const games = [...rows.values()]
   const opponents: Record<string, unknown> = {}
-  const out = { env, label: v.label, seconds: games[0].seconds, games: rows.size,
+  const out = { env, aimSample: measured ? 'open-play decision, two-frame estimate' : 'legacy', label: v.label, seconds: games[0].seconds, games: rows.size,
     simulatedMinutes: round(games.reduce((n, r) => n + r.seconds, 0) / 60), decisions: games.reduce((n, r) => n + r.decisions, 0),
     cpuSeconds: round(games.reduce((n, r) => n + r.ms, 0) / 1000), opponents }
   for (const name of names) {
@@ -134,7 +138,10 @@ if (command === 'play') {
     const on = list.flatMap(seed => [view(seed, 'on', 0), view(seed, 'on', 1)])
     const off = list.flatMap(seed => [view(seed, 'off', 0), view(seed, 'off', 1)])
     const total = (all: TeamRow[]) => {
-      return { ...Object.fromEntries(counts.map(c => [c, all.reduce((n, t) => n + t[c], 0)])), outside: round(Math.max(...all.map(t => t.outside))),
+      const aimExclusions: Record<string, number> = {}
+      for (const row of all) for (const [reason, n] of Object.entries(row.aimExclusions ?? {}))
+        aimExclusions[reason] = (aimExclusions[reason] ?? 0) + n
+      return { aimExclusions: measured ? aimExclusions : undefined, ...Object.fromEntries(counts.map(c => [c, all.reduce((n, t) => n + t[c], 0)])), outside: round(Math.max(...all.map(t => t.outside))),
         concentrated: all.reduce((n, t) => n + t.concentrated, 0), passAimError: spread(all.flatMap(t => t.passError)), shotAimError: spread(all.flatMap(t => t.shotError)) }
     }
     // Per seed: the mean over sides of (option on minus option off). One seed is one independent unit.
