@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Movement study B</title>
+<style>
+body{background:#10212a;color:#f5f1e4;font:16px system-ui;margin:4vh auto;width:min(94vw,960px)}
+header,footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+strong{margin-right:auto}select,button{background:#23424b;color:inherit;font:inherit;padding:8px;border:0;border-radius:6px}
+canvas{width:100%;display:block;margin:18px 0;border-radius:12px}
+input{flex:1;accent-color:#86eed3}output,p{color:#86eed3;font-variant-numeric:tabular-nums}
+</style>
+<header><strong>B &nbsp; / &nbsp; Motion capture</strong>
+<select id="take"><option value="motion">Match replay</option><option value="drill">Solo drill</option></select>
+<button id="view">Front / side</button></header>
+<canvas></canvas>
+<footer><button id="play">Pause</button><input type="range" min="0" value="0"><output></output></footer>
+<p>Filtered joints · Rig fit &nbsp; / &nbsp; Camera relative, in place · Half speed · Orange marks low visibility</p>
+<script type="module" src="./view.js"></script>
