@@ -29,6 +29,10 @@ This applies to every part of the project, including AI, physics, UI, data and t
 - Reuse matching research checkpoints and simulation caches. For repeated deterministic RL evaluations in trusted checkouts, see `FM_RL_CACHE_DIR` in the [RL guide](research/rl/README.md). See [shared machine guidance](README.md#working-on-a-shared-machine).
 - Before publishing code, run `npm test`, `npm run build` and the relevant browser or research checks. Report the commands and any failures or skipped coverage.
 
+## Pull requests
+
+When drafting, creating or updating a pull request, read and follow [docs/PR.md](docs/PR.md).
+
 ## Working together
 
 - Read the [roadmap](docs/ROADMAP.md) and [handoff](docs/HANDOFF.md) for direction, responsibilities and shared interfaces.
