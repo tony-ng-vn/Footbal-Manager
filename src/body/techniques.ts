@@ -2,6 +2,7 @@ import { MathUtils, Quaternion, type Bone } from 'three'
 import { TICK_HZ, type Frame } from '../types.ts'
 import type { MatchEvent } from '../small-match/model.ts'
 import type { Library, Take } from './athlete.ts'
+import { footImpact } from './contacts.ts'
 
 // A replay records impulses, not technique names. Use the short outgoing
 // segment only to choose a performance, never to steer a foot or the ball.
@@ -29,7 +30,7 @@ export function performances(library: Library, id: string, frames: Frame[], even
   footAt: (time: number, player: Frame['players'][number]) => number | undefined) {
   const cues: Cue[] = []
   for (const event of events) {
-    if (event.player!==id || (event.kind!=='strike' && event.kind!=='touch')) continue
+    if (event.player!==id || !footImpact(event)) continue
     const i = Math.floor(event.time*TICK_HZ)
     const frame = frames[i], player = frame?.players.find(p=>p.id===id)
     if (!player) continue

@@ -8,6 +8,11 @@ import type { BallTarget } from './boots.ts'
 import { oppositeBones } from './mirror.ts'
 import { sole } from './rig.ts'
 
+// Handling shares the touch record with boot impacts, including a keeper's throw.
+export function footImpact(e: MatchEvent) {
+  return e.handling == null && (e.kind === 'strike' || e.kind === 'touch')
+}
+
 type Snapshot = Frame & { boots?: Boot[] }
 export type Impacts = {
   events: readonly MatchEvent[]
@@ -150,7 +155,7 @@ const burstGap = .09 // seconds between impulses that can belong to one touch
 
 function sequence(id: string, frames: Snapshot[], impacts: Impacts) {
   const keys = impacts.events.flatMap(e => {
-    if (e.player !== id || (e.kind !== 'strike' && e.kind !== 'touch')) return []
+    if (e.player !== id || !footImpact(e)) return []
     const t = e.time * TICK_HZ
     const i = Math.floor(t), frame = frames[i], next = frames[i+1] ?? frame
     if (!frame) return []
